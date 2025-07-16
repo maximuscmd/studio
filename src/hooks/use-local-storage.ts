@@ -1,47 +1,70 @@
 // Inspired by https://usehooks.com/useLocalStorage
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
-// This is a client-side only hook.
-// It will throw an error if used on the server.
 function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
-  if (typeof window === 'undefined') {
-    // Return initial value if on the server
-    return [initialValue, () => {}];
-  }
   
-  // State to store our value
-  // Pass initial state function to useState so logic is only executed once
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    try {
-      // Get from local storage by key
-      const item = window.localStorage.getItem(key);
-      // Parse stored json or if none return initialValue
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      // If error also return initialValue
-      console.log(error);
+  const readValue = useCallback((): T => {
+    // Prevent build errors "window is not defined" but keep keep working
+    if (typeof window === 'undefined') {
       return initialValue;
     }
-  });
 
-  // useEffect to update local storage when the state changes
-  useEffect(() => {
+    try {
+      const item = window.localStorage.getItem(key);
+      return item ? (JSON.parse(item) as T) : initialValue;
+    } catch (error) {
+      console.warn(`Error reading localStorage key “${key}”:`, error);
+      return initialValue;
+    }
+  }, [initialValue, key]);
+  
+  // State to store our value
+  const [storedValue, setStoredValue] = useState<T>(readValue);
+
+  const setValue = useCallback((value: T | ((val: T) => T)) => {
+     // Prevent build errors "window is not defined" but keeps working
+    if (typeof window == 'undefined') {
+      console.warn(
+        `Tried setting localStorage key “${key}” even though environment is not a client`
+      );
+    }
+
     try {
       // Allow value to be a function so we have same API as useState
-      const valueToStore =
-        typeof storedValue === 'function'
-          ? storedValue(storedValue)
-          : storedValue;
-      // Save state to local storage
-      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      const newValue = value instanceof Function ? value(storedValue) : value;
+      // Save to local storage
+      window.localStorage.setItem(key, JSON.stringify(newValue));
+      // Save state
+      setStoredValue(newValue);
+      // We dispatch a custom event so every useLocalStorage hook are notified
+      window.dispatchEvent(new Event("local-storage"));
     } catch (error) {
-      // A more advanced implementation would handle the error case
-      console.log(error);
+      console.warn(`Error setting localStorage key “${key}”:`, error);
     }
   }, [key, storedValue]);
 
-  return [storedValue, setStoredValue];
+
+  useEffect(() => {
+    setStoredValue(readValue());
+    
+    const handleStorageChange = () => {
+      setStoredValue(readValue());
+    };
+
+    // this only works for other documents, not the current one
+    window.addEventListener('storage', handleStorageChange);
+    // this is for the current document
+    window.addEventListener('local-storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('local-storage', handleStorageChange);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return [storedValue, setValue];
 }
 
 export { useLocalStorage };
