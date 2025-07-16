@@ -9,22 +9,19 @@ import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PlusCircle, MapPin } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { MapSelector } from '@/components/map-selector';
 
 const clientSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
   phone: z.string().optional(),
-  address: z.string().optional(),
 });
 
 type ClientFormValues = z.infer<typeof clientSchema>;
 
 export default function ClientDataPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isMapOpen, setIsMapOpen] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<ClientFormValues>({
@@ -33,7 +30,6 @@ export default function ClientDataPage() {
       name: "",
       email: "",
       phone: "",
-      address: "",
     },
   });
 
@@ -47,11 +43,6 @@ export default function ClientDataPage() {
     setIsDialogOpen(false);
     form.reset();
   };
-
-  const handleAddressSelect = (address: string) => {
-    form.setValue("address", address);
-    setIsMapOpen(false);
-  }
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -123,24 +114,6 @@ export default function ClientDataPage() {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address (Optional)</FormLabel>
-                    <div className="flex gap-2">
-                       <FormControl>
-                        <Input placeholder="Select from map" {...field} readOnly />
-                      </FormControl>
-                      <Button type="button" variant="outline" onClick={() => setIsMapOpen(true)}>
-                        <MapPin className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">
@@ -153,21 +126,6 @@ export default function ClientDataPage() {
           </Form>
         </DialogContent>
       </Dialog>
-      
-      <Dialog open={isMapOpen} onOpenChange={setIsMapOpen}>
-        <DialogContent className="sm:max-w-3xl h-[80vh]">
-          <DialogHeader>
-            <DialogTitle>Select Address</DialogTitle>
-            <DialogDescription>
-              Search for an address or click on the map.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="h-full py-4">
-             <MapSelector onSelect={handleAddressSelect} />
-          </div>
-        </DialogContent>
-      </Dialog>
-
     </main>
   );
 }
