@@ -4,25 +4,14 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { PlusCircle, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addClient, getClients, deleteClient } from '@/lib/actions';
+import { getClients, deleteClient } from '@/lib/actions';
 import type { Client } from '@/lib/schema';
-import { clientFormSchema } from '@/lib/schema';
-
-type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function ClientDataPage() {
   const [clients, setClients] = useState<Client[]>([]);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -32,27 +21,6 @@ export default function ClientDataPage() {
     }
     fetchClients();
   }, []);
-
-  const addForm = useForm<ClientFormValues>({
-    resolver: zodResolver(clientFormSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-    },
-  });
-
-  const onAddSubmit = async (data: ClientFormValues) => {
-    const newClient = await addClient(data);
-    setClients(prevClients => [...prevClients, newClient]);
-    toast({
-      title: "Client Added",
-      description: `${data.name} has been successfully added.`,
-    });
-    setIsAddDialogOpen(false);
-    addForm.reset();
-  };
   
   const handleDeleteClient = async (clientId: string) => {
     const success = await deleteClient(clientId);
@@ -81,17 +49,19 @@ export default function ClientDataPage() {
                <span className="sr-only">Back</span>
              </Button>
            </Link>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">New Client</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          New Client
+        <Button asChild>
+          <Link href="/client-data/new">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            New Client
+          </Link>
         </Button>
       </div>
       <div className="grid gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Client Information</CardTitle>
+            <CardTitle>Client List</CardTitle>
             <CardDescription>Manage your client data here.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -135,86 +105,6 @@ export default function ClientDataPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Add Client Dialog */}
-      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>New Client</DialogTitle>
-            <DialogDescription>
-              Fill in the details below to add a new client.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...addForm}>
-            <form onSubmit={addForm.handleSubmit(onAddSubmit)} className="grid gap-4 py-4">
-              <FormField
-                control={addForm.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Company Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Acme Inc." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={addForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="john.doe@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={addForm.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={addForm.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="123 Main St, Anytown, USA"
-                        className="resize-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary">
-                    Cancel
-                  </Button>
-                </DialogClose>
-                <Button type="submit">Save Client</Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }

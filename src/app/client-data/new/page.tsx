@@ -1,0 +1,138 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { addClient } from '@/lib/actions';
+import { clientFormSchema } from '@/lib/schema';
+import { ArrowLeft } from 'lucide-react';
+
+type ClientFormValues = z.infer<typeof clientFormSchema>;
+
+export default function NewClientPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const form = useForm<ClientFormValues>({
+    resolver: zodResolver(clientFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      phone: '',
+      address: '',
+    },
+  });
+
+  const onSubmit = async (data: ClientFormValues) => {
+    const newClient = await addClient(data);
+    if (newClient) {
+      toast({
+        title: 'Client Added',
+        description: `${data.name} has been successfully added.`,
+      });
+      router.push('/client-data');
+    } else {
+       toast({
+        title: 'Error',
+        description: 'Failed to add client.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <main className="flex-1 p-6 md:p-8">
+      <div className="flex items-center gap-4 mb-8">
+        <Button variant="outline" size="icon" asChild>
+          <Link href="/client-data">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="sr-only">Back</span>
+          </Link>
+        </Button>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight">New Client</h1>
+      </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Client Information</CardTitle>
+              <CardDescription>Fill in the details below to add a new client.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Acme Inc." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email (Optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="john.doe@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone (Optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+1 234 567 890" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Address (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="123 Main St, Anytown, USA"
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+            <CardFooter className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" asChild>
+                <Link href="/client-data">Cancel</Link>
+              </Button>
+              <Button type="submit">Save Client</Button>
+            </CardFooter>
+          </Card>
+        </form>
+      </Form>
+    </main>
+  );
+}
