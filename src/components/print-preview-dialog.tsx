@@ -153,13 +153,16 @@ export function PrintPreviewDialog({ isOpen, onClose, clients }: PrintPreviewDia
   };
   
   const renderPreviewContent = () => {
-    let contentHtml = '';
+    let contentHtml = '<div class="card-grid">';
     clients.forEach((client, index) => {
       contentHtml += generatePrintContent(client);
+      // Assuming 4 cards per A4 page in a 2x2 layout is a good fit.
+      // This adds a page break after the 4th, 8th, 12th card, etc.
       if ((index + 1) % 4 === 0 && index < clients.length - 1) {
         contentHtml += `</div><div class="page-break"></div><div class="card-grid">`;
       }
     });
+    contentHtml += '</div>';
     return contentHtml;
   }
 
@@ -170,7 +173,7 @@ export function PrintPreviewDialog({ isOpen, onClose, clients }: PrintPreviewDia
           <DialogTitle>Print Preview</DialogTitle>
         </DialogHeader>
         <div className="flex-grow overflow-auto bg-gray-100 dark:bg-gray-800 p-4 rounded-md">
-           <div id="print-preview-content" className="card-grid" dangerouslySetInnerHTML={{ __html: renderPreviewContent() }}/>
+           <div id="print-preview-content" dangerouslySetInnerHTML={{ __html: renderPreviewContent() }}/>
         </div>
         <DialogFooter>
           <DialogClose asChild>
