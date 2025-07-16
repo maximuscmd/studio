@@ -30,7 +30,7 @@ export default function NewClientPage() {
       email: '',
       phone: '',
       address: '',
-      contactPersons: [{ name: '', email: '', phone: '', address: '' }],
+      contactPersons: [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
     },
   });
 
@@ -154,7 +154,7 @@ export default function NewClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', email: '', phone: '', address: '' })}
+                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person
@@ -175,12 +175,25 @@ export default function NewClientPage() {
                     )}
                     <FormField
                       control={form.control}
-                      name={`contactPersons.${index}.name`}
+                      name={`contactPersons.${index}.firstName`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Name (Optional)</FormLabel>
+                          <FormLabel>First Name (Optional)</FormLabel>
                           <FormControl>
-                            <Input placeholder="e.g. Jane Doe" {...field} />
+                            <Input placeholder="e.g. Jane" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.lastName`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Last Name (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Doe" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

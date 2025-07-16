@@ -40,6 +40,15 @@ export default function ClientDataPage() {
     }
   };
 
+  const getContactPersonName = (client: Client) => {
+    if (!client.contactPersons || client.contactPersons.length === 0) {
+      return 'N/A';
+    }
+    const firstContact = client.contactPersons[0];
+    const name = [firstContact.firstName, firstContact.lastName].filter(Boolean).join(' ');
+    return name || 'N/A';
+  }
+
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center justify-between mb-8">
@@ -88,14 +97,12 @@ export default function ClientDataPage() {
                       <TableCell>{client.email || 'N/A'}</TableCell>
                       <TableCell>{client.phone || 'N/A'}</TableCell>
                       <TableCell>
-                        {client.contactPersons && client.contactPersons.length > 0 && client.contactPersons[0].name ? (
-                          <div className='flex items-center gap-2'>
-                            <span>{client.contactPersons[0].name}</span>
-                            {client.contactPersons.length > 1 && (
-                              <Badge variant="secondary">+{client.contactPersons.length - 1}</Badge>
-                            )}
-                          </div>
-                        ) : 'N/A'}
+                        <div className='flex items-center gap-2'>
+                          <span>{getContactPersonName(client)}</span>
+                          {client.contactPersons && client.contactPersons.length > 1 && (
+                            <Badge variant="secondary">+{client.contactPersons.length - 1}</Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right space-x-2">
                         <Link href={`/client-data/${client.id}/edit`} passHref>

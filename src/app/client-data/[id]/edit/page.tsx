@@ -38,7 +38,7 @@ export default function EditClientPage() {
       if (client) {
         return {
           ...client,
-          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ name: '', email: '', phone: '', address: '' }],
+          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
         };
       }
       router.push('/client-data');
@@ -59,7 +59,7 @@ export default function EditClientPage() {
       if (client) {
         form.reset({
           ...client,
-          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ name: '', email: '', phone: '', address: '' }],
+          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
         });
       } else {
         toast({
@@ -220,7 +220,7 @@ export default function EditClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', email: '', phone: '', address: '' })}
+                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person
@@ -241,12 +241,25 @@ export default function EditClientPage() {
                     )}
                     <FormField
                       control={form.control}
-                      name={`contactPersons.${index}.name`}
+                      name={`contactPersons.${index}.firstName`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Name (Optional)</FormLabel>
+                          <FormLabel>First Name (Optional)</FormLabel>
                           <FormControl>
-                            <Input placeholder="e.g. Jane Doe" {...field} />
+                            <Input placeholder="e.g. Jane" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.lastName`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Last Name (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Doe" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
