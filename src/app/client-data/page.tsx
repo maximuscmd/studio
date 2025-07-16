@@ -14,17 +14,15 @@ import { PlusCircle, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addClient, getClients, updateClient, deleteClient } from '@/lib/actions';
+import { addClient, getClients, deleteClient } from '@/lib/actions';
 import type { Client } from '@/lib/schema';
-import { clientSchema } from '@/lib/schema';
+import { clientFormSchema } from '@/lib/schema';
 
-type ClientFormValues = z.infer<typeof clientSchema>;
+type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function ClientDataPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -36,18 +34,13 @@ export default function ClientDataPage() {
   }, []);
 
   const addForm = useForm<ClientFormValues>({
-    resolver: zodResolver(clientSchema),
+    resolver: zodResolver(clientFormSchema),
     defaultValues: {
-      id: '',
       name: "",
       email: "",
       phone: "",
       address: "",
     },
-  });
-
-  const editForm = useForm<ClientFormValues>({
-    resolver: zodResolver(clientSchema),
   });
 
   const onAddSubmit = async (data: ClientFormValues) => {
@@ -59,38 +52,6 @@ export default function ClientDataPage() {
     });
     setIsAddDialogOpen(false);
     addForm.reset();
-  };
-
-  const onEditSubmit = async (data: ClientFormValues) => {
-    if (!editingClient) return;
-
-    const updatedClient = await updateClient(editingClient.id, data);
-    if(updatedClient) {
-        setClients(prevClients => 
-            prevClients.map(client => 
-                client.id === updatedClient.id ? updatedClient : client
-            )
-        );
-        toast({
-            title: "Client Updated",
-            description: `${data.name} has been successfully updated.`,
-        });
-    } else {
-        toast({
-            title: "Error",
-            description: `Could not update client.`,
-            variant: "destructive"
-        });
-    }
-    
-    setIsEditDialogOpen(false);
-    setEditingClient(null);
-  };
-
-  const openEditDialog = (client: Client) => {
-    setEditingClient(client);
-    editForm.reset(client);
-    setIsEditDialogOpen(true);
   };
   
   const handleDeleteClient = async (clientId: string) => {
@@ -155,10 +116,12 @@ export default function ClientDataPage() {
                       <TableCell>{client.phone || 'N/A'}</TableCell>
                       <TableCell>{client.address || 'N/A'}</TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(client)}>
-                          <Pencil className="h-4 w-4" />
-                          <span className="sr-only">Edit</span>
-                        </Button>
+                        <Link href={`/client-data/${client.id}/edit`} passHref>
+                            <Button variant="ghost" size="icon">
+                                <Pencil className="h-4 w-4" />
+                                <span className="sr-only">Edit</span>
+                            </Button>
+                        </Link>
                          <Button variant="ghost" size="icon" onClick={() => handleDeleteClient(client.id)}>
                           <Trash2 className="h-4 w-4" />
                           <span className="sr-only">Delete</span>
@@ -247,86 +210,6 @@ export default function ClientDataPage() {
                   </Button>
                 </DialogClose>
                 <Button type="submit">Save Client</Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-      
-      {/* Edit Client Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Edit Client</DialogTitle>
-            <DialogDescription>
-              Update the client details below.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...editForm}>
-            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="grid gap-4 py-4">
-              <FormField
-                control={editForm.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Company Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Acme Inc." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="john.doe@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="123 Main St, Anytown, USA"
-                        className="resize-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary" onClick={() => setIsEditDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                </DialogClose>
-                <Button type="submit">Save Changes</Button>
               </DialogFooter>
             </form>
           </Form>

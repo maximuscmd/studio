@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import type { Client } from '@/lib/schema';
-import { clientSchema } from '@/lib/schema';
+import { clientFormSchema } from '@/lib/schema';
 
 // Simulasi database di memori server
 let clients: Client[] = [];
@@ -14,8 +14,13 @@ export async function getClients(): Promise<Client[]> {
   return clients;
 }
 
+// Server Action untuk mendapatkan klien berdasarkan ID
+export async function getClientById(id: string): Promise<Client | undefined> {
+  return clients.find(c => c.id === id);
+}
+
 // Server Action untuk menambahkan klien baru
-export async function addClient(clientData: z.infer<typeof clientSchema>): Promise<Client> {
+export async function addClient(clientData: z.infer<typeof clientFormSchema>): Promise<Client> {
   const newClient: Client = {
     ...clientData,
     id: (nextId++).toString(),
@@ -26,7 +31,7 @@ export async function addClient(clientData: z.infer<typeof clientSchema>): Promi
 }
 
 // Server Action untuk memperbarui klien yang ada
-export async function updateClient(id: string, clientData: Partial<Client>): Promise<Client | null> {
+export async function updateClient(id: string, clientData: Partial<Omit<Client, 'id'>>): Promise<Client | null> {
     const clientIndex = clients.findIndex(c => c.id === id);
     if (clientIndex === -1) {
         return null;

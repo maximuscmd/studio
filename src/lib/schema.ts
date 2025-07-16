@@ -1,12 +1,17 @@
 import { z } from 'zod';
 
-// Schema untuk data klien, sekarang dengan ID.
-export const clientSchema = z.object({
-  id: z.string().optional(), // ID akan dibuat di server
+// Skema untuk validasi formulir (tanpa ID)
+export const clientFormSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
 });
 
-export type Client = z.infer<typeof clientSchema> & { id: string };
+// Tipe data klien lengkap (dengan ID)
+export type Client = z.infer<typeof clientFormSchema> & { id: string };
+
+// Skema lengkap klien (dengan ID)
+export const clientSchema = clientFormSchema.extend({
+  id: z.string(),
+});
