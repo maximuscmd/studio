@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -16,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type ReportFormValues, type Client, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, CheckIcon, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, CheckIcon, ChevronsUpDown, Mail, Phone, MapPin, Building } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -29,10 +30,8 @@ export default function NewReportPage() {
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
   const [isClient, setIsClient] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -45,6 +44,22 @@ export default function NewReportPage() {
       content: '',
     },
   });
+  
+  const clientId = form.watch('clientId');
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (clientId) {
+      const client = clients.find(c => c.id === clientId);
+      setSelectedClient(client || null);
+    } else {
+      setSelectedClient(null);
+    }
+  }, [clientId, clients]);
+
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -110,7 +125,7 @@ export default function NewReportPage() {
         <h1 className="font-headline text-3xl font-semibold tracking-tight">New Report</h1>
       </div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card>
             <CardHeader>
               <CardTitle>Report Details</CardTitle>
@@ -168,6 +183,20 @@ export default function NewReportPage() {
                     </FormItem>
                   )}
                 />
+
+                {selectedClient && (
+                  <div className="space-y-4 rounded-md border p-4">
+                     <h3 className="text-lg font-medium flex items-center gap-2">
+                        <Building className="h-5 w-5" />
+                        Company Information
+                    </h3>
+                    <div className="text-sm text-muted-foreground space-y-2 ml-7">
+                        {selectedClient.email && <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedClient.email}</p>}
+                        {selectedClient.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {selectedClient.phone}</p>}
+                        {selectedClient.address && <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {selectedClient.address}</p>}
+                    </div>
+                  </div>
+                )}
 
                 <FormField
                     control={form.control}
