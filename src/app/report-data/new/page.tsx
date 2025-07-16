@@ -12,8 +12,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type ReportFormValues, type Client, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, Mail, Phone, MapPin } from 'lucide-react';
+import { reportFormSchema, type Report, type ReportFormValues, type Engineer } from '@/lib/schema';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -21,16 +21,16 @@ import { Calendar } from '@/components/ui/calendar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
+
 
 export default function NewReportPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
   const [isClient, setIsClient] = useState(false);
-  const [openClientPopover, setOpenClientPopover] = useState(false);
-  
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -40,15 +40,18 @@ export default function NewReportPage() {
     defaultValues: {
       title: '',
       reportNumber: '',
-      clientId: undefined,
+      client: {
+        name: '',
+        code: '',
+        email: '',
+        phone: '',
+        address: ''
+      },
       engineerIds: [],
       reportDate: undefined,
       content: '',
     },
   });
-
-  const selectedClientId = form.watch('clientId');
-  const selectedClient = clients.find(c => c.id === selectedClientId);
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -56,7 +59,6 @@ export default function NewReportPage() {
         ...data,
         id: Date.now().toString(),
         reportDate: data.reportDate.toISOString(), // Store date as ISO string
-        clientId: data.clientId || undefined,
       };
       setReports([...reports, newReport]);
       toast({
@@ -127,82 +129,71 @@ export default function NewReportPage() {
             <CardContent className="space-y-6">
                 <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium">Client Company</h3>
-                    <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                        <FormLabel>Company Name</FormLabel>
-                        <Popover open={openClientPopover} onOpenChange={setOpenClientPopover}>
-                            <PopoverTrigger asChild>
+                     <FormField
+                        control={form.control}
+                        name="client.name"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Company Name</FormLabel>
                             <FormControl>
-                                <Button
-                                variant="outline"
-                                role="combobox"
-                                className={cn(
-                                    "w-full justify-between",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                >
-                                {field.value
-                                    ? clients.find(
-                                        (client) => client.id === field.value
-                                    )?.name
-                                    : "Select company..."}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
+                                <Input placeholder="e.g. Acme Inc." {...field} />
                             </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                            <Command>
-                                <CommandInput placeholder="Search client..." />
-                                <CommandList>
-                                <CommandEmpty>No client found.</CommandEmpty>
-                                <CommandGroup>
-                                    {clients.map((client) => (
-                                    <CommandItem
-                                        value={client.name}
-                                        key={client.id}
-                                        onSelect={() => {
-                                          form.setValue("clientId", client.id);
-                                          setOpenClientPopover(false);
-                                        }}
-                                    >
-                                        <Check
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            client.id === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
-                                        />
-                                        {client.name}
-                                    </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                                </CommandList>
-                            </Command>
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    {selectedClient && (
-                         <Card className="bg-muted/50">
-                            <CardContent className="pt-6 text-sm space-y-2">
-                               {selectedClient.email && (
-                                <p className="flex items-center gap-2 text-muted-foreground"><Mail className="h-4 w-4" /> {selectedClient.email}</p>
-                                )}
-                                {selectedClient.phone && (
-                                <p className="flex items-center gap-2 text-muted-foreground"><Phone className="h-4 w-4" /> {selectedClient.phone}</p>
-                                )}
-                                {selectedClient.address && (
-                                <p className="flex items-start gap-2 text-muted-foreground"><MapPin className="h-4 w-4 mt-1" /> {selectedClient.address}</p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    )}
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="client.code"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Code (Optional)</FormLabel>
+                            <FormControl>
+                                <Input placeholder="e.g. ACME-001" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="client.email"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Email (Optional)</FormLabel>
+                            <FormControl>
+                                <Input placeholder="contact@acme.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="client.phone"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Phone (Optional)</FormLabel>
+                            <FormControl>
+                                <Input placeholder="+1 234 567 890" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="client.address"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Address (Optional)</FormLabel>
+                            <FormControl>
+                                <Textarea placeholder="123 Main St, Anytown, USA" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                 </div>
 
                 <Separator />
