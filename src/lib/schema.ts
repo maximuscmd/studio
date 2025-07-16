@@ -54,12 +54,3 @@ export type Report = {
     reportDate: string; // Stored as ISO string
     content?: string;
 };
-
-export const reportFormSchema = z.object({
-    clientId: z.string().min(1, { message: "Please select a client." }),
-    // The following fields are placeholders for now and will be re-integrated.
-    title: z.string(),
-    reportDate: z.date(),
-});
-
-export type ReportFormValues = z.infer<typeof reportFormSchema>;
