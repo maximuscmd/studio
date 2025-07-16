@@ -51,28 +51,28 @@ export default function ClientDataPage() {
 
   return (
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-           <Link href="/" passHref>
-             <Button variant="outline" size="icon">
-               <Home className="h-4 w-4" />
-               <span className="sr-only">Home</span>
-             </Button>
-           </Link>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
-        </div>
-        <Button asChild>
-          <Link href="/client-data/new">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            New Client
-          </Link>
-        </Button>
+      <div className="flex items-center gap-4 mb-8">
+         <Link href="/" passHref>
+           <Button variant="outline" size="icon">
+             <Home className="h-4 w-4" />
+             <span className="sr-only">Home</span>
+           </Button>
+         </Link>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
       </div>
       <div className="grid gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Client List</CardTitle>
-            <CardDescription>Manage your client data here.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Client List</CardTitle>
+              <CardDescription>Manage your client data here.</CardDescription>
+            </div>
+            <Button asChild>
+              <Link href="/client-data/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                New Client
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent>
             {clients.length === 0 ? (
