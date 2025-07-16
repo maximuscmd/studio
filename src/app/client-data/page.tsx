@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PlusCircle, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -112,7 +113,15 @@ export default function ClientDataPage() {
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Data</h1>
+        <div className="flex items-center gap-4">
+           <Link href="/" passHref>
+             <Button variant="outline" size="icon">
+               <ArrowLeft className="h-4 w-4" />
+               <span className="sr-only">Back</span>
+             </Button>
+           </Link>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Data</h1>
+        </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
           Add New Client
