@@ -20,6 +20,7 @@ import { ArrowLeft, Home, CalendarIcon, CheckIcon, ChevronsUpDown } from 'lucide
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function NewReportPage() {
   const router = useRouter();
