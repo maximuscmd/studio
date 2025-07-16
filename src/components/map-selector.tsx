@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { GoogleMap, useLoadScript, Marker, Autocomplete } from '@react-google-maps/api';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,9 +25,23 @@ interface MapSelectorProps {
 }
 
 export function MapSelector({ onSelect }: MapSelectorProps) {
+  const [apiKey, setApiKey] = useState('');
+
+  useEffect(() => {
+    // Client-side check for the environment variable
+    const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    if (key) {
+      setApiKey(key);
+    }
+  }, []);
+
   const { isLoaded, loadError } = useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    googleMapsApiKey: apiKey,
     libraries,
+    preventGoogleFontsLoading: true,
+    // Do not load the script if the key is not available
+    id: 'google-map-script',
+    skip: !apiKey,
   });
 
   const [marker, setMarker] = useState(center);
@@ -75,6 +90,15 @@ export function MapSelector({ onSelect }: MapSelectorProps) {
   const onMapLoad = useCallback((map: google.maps.Map) => {
     mapRef.current = map;
   }, []);
+
+  if (!apiKey) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center">
+          <p className="font-semibold text-destructive">Google Maps API Key is missing.</p>
+          <p className="text-sm text-muted-foreground">Please add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to your .env file.</p>
+      </div>
+    );
+  }
 
 
   if (loadError) {
