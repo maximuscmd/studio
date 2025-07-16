@@ -12,6 +12,7 @@ import { z } from "zod";
 import { PlusCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const clientSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
@@ -21,8 +22,10 @@ const clientSchema = z.object({
 });
 
 type ClientFormValues = z.infer<typeof clientSchema>;
+type Client = ClientFormValues;
 
 export default function ClientDataPage() {
+  const [clients, setClients] = useState<Client[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
 
@@ -37,8 +40,7 @@ export default function ClientDataPage() {
   });
 
   const onSubmit = (data: ClientFormValues) => {
-    console.log("New client data:", data);
-    // Here you would typically handle the form submission, e.g., save to a database.
+    setClients(prevClients => [...prevClients, data]);
     toast({
       title: "Client Added",
       description: `${data.name} has been successfully added.`,
@@ -63,7 +65,30 @@ export default function ClientDataPage() {
             <CardDescription>Manage your client data here.</CardDescription>
           </CardHeader>
           <CardContent>
-            <p>This is where the client data will be displayed.</p>
+            {clients.length === 0 ? (
+              <p className="text-muted-foreground">No clients added yet. Click "Add New Client" to get started.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Company Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Address</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {clients.map((client, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{client.name}</TableCell>
+                      <TableCell>{client.email || 'N/A'}</TableCell>
+                      <TableCell>{client.phone || 'N/A'}</TableCell>
+                      <TableCell>{client.address || 'N/A'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>
