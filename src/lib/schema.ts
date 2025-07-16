@@ -26,3 +26,20 @@ export type Client = z.infer<typeof clientFormSchema> & { id: string };
 export const clientSchema = clientFormSchema.extend({
   id: z.string(),
 });
+
+// Engineer schema
+export const engineerFormSchema = z.object({
+  firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
+  lastName: z.string().optional(),
+  code: z.string().optional(),
+  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  specialization: z.string().optional(),
+});
+
+export type Engineer = z.infer<typeof engineerFormSchema> & { id: string };
+
+export const engineerSchema = engineerFormSchema.extend({
+  id: z.string(),
+});

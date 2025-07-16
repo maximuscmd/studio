@@ -1,0 +1,245 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { engineerFormSchema, type Engineer } from '@/lib/schema';
+import { ArrowLeft } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+
+type EngineerFormValues = z.infer<typeof engineerFormSchema>;
+
+export default function EditEngineerPage() {
+  const router = useRouter();
+  const params = useParams();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
+  const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
+
+  const form = useForm<EngineerFormValues>({
+    resolver: zodResolver(engineerFormSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      code: '',
+      email: '',
+      phone: '',
+      address: '',
+      specialization: '',
+    },
+  });
+
+  useEffect(() => {
+    if (!engineerId) {
+      setLoading(false);
+      return;
+    };
+    const engineer = engineers.find(c => c.id === engineerId);
+    if (engineer) {
+      form.reset(engineer);
+    } else {
+      toast({
+        title: 'Error',
+        description: 'Engineer not found.',
+        variant: 'destructive',
+      });
+      router.push('/engineer-data');
+    }
+    setLoading(false);
+  }, [engineerId, engineers, form, router, toast]);
+
+  const onSubmit = (data: EngineerFormValues) => {
+    try {
+      setEngineers(engineers.map(e => 
+        e.id === engineerId 
+          ? { ...e, ...data } 
+          : e
+      ));
+      toast({
+        title: 'Engineer Updated',
+        description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
+      });
+      router.push('/engineer-data');
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to update engineer.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="flex-1 p-6 md:p-8">
+        <div className="flex items-center gap-4 mb-8">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/engineer-data">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Engineer</h1>
+        </div>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-4 w-3/4" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </CardContent>
+          <CardFooter className="flex justify-end gap-2">
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-32" />
+          </CardFooter>
+        </Card>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 p-6 md:p-8">
+      <div className="flex items-center gap-4 mb-8">
+        <Button variant="outline" size="icon" asChild>
+          <Link href="/engineer-data">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="sr-only">Back</span>
+          </Link>
+        </Button>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Engineer</h1>
+      </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Engineer Information</CardTitle>
+              <CardDescription>Update the engineer details below.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+               <div className="space-y-4 rounded-md border p-4">
+                <FormField
+                  control={form.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>First Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. John" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last Name (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. Doe" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Code (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. ENG-001" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="specialization"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Specialization (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. Electrical Engineer" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="john.doe@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="+1 234 567 890" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        This number will be linked to WhatsApp.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Address (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="123 Main St, Anytown, USA"
+                          className="resize-none"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" asChild>
+                <Link href="/engineer-data">Cancel</Link>
+              </Button>
+              <Button type="submit">Save Changes</Button>
+            </CardFooter>
+          </Card>
+        </form>
+      </Form>
+    </main>
+  );
+}
