@@ -1,28 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { PlusCircle, Home, Printer, Trash2 } from 'lucide-react';
-import { useToast } from "@/hooks/use-toast";
-import { getClients } from '@/lib/actions';
+import { PlusCircle, Home } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function ClientDataPage() {
-  const [clients, setClients] = useState<Client[]>([]);
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    async function fetchClients() {
-      const fetchedClients = await getClients();
-      setClients(fetchedClients);
-    }
-    fetchClients();
-  }, []);
 
   const handleSelectClient = (clientId: string, isSelected: boolean) => {
     if (isSelected) {

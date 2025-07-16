@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { deleteClient } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface ClientActionsProps {
   selectedClients: Client[];
@@ -17,31 +17,21 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
-  const handleDeleteSelected = async () => {
+  const handleDeleteSelected = () => {
     if (confirm(`Are you sure you want to delete ${selectedClients.length} selected client(s)?`)) {
       setIsDeleting(true);
       try {
-        const deletedIds: string[] = [];
-        for (const client of selectedClients) {
-          const success = await deleteClient(client.id);
-          if (success) {
-            deletedIds.push(client.id);
-          } else {
-            toast({
-              title: 'Error',
-              description: `Failed to delete ${client.name}.`,
-              variant: 'destructive',
-            });
-          }
-        }
-        if (deletedIds.length > 0) {
-          toast({
-            title: 'Clients Deleted',
-            description: `${deletedIds.length} client(s) have been successfully deleted.`,
-          });
-          onClientsDeleted(deletedIds);
-        }
+        const selectedIds = selectedClients.map(c => c.id);
+        setClients(clients.filter(c => !selectedIds.includes(c.id)));
+        
+        toast({
+          title: 'Clients Deleted',
+          description: `${selectedIds.length} client(s) have been successfully deleted.`,
+        });
+        onClientsDeleted(selectedIds);
+
       } catch (error) {
         toast({
           title: 'Error',

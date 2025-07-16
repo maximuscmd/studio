@@ -12,11 +12,11 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { getClientById, updateClient } from '@/lib/actions';
-import { clientFormSchema } from '@/lib/schema';
+import { clientFormSchema, type Client } from '@/lib/schema';
 import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -25,6 +25,7 @@ export default function EditClientPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   const form = useForm<ClientFormValues>({
@@ -45,46 +46,45 @@ export default function EditClientPage() {
   });
 
   useEffect(() => {
-    if (!clientId) return;
-    async function fetchClient() {
-      try {
-        const client = await getClientById(clientId);
-        if (client) {
-          form.reset({
-            ...client,
-            contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
-          });
-        } else {
-          toast({
-            title: 'Error',
-            description: 'Client not found.',
-            variant: 'destructive',
-          });
-          router.push('/client-data');
-        }
-      } catch (error) {
-        toast({
-          title: 'Error',
-          description: 'Failed to fetch client data.',
-          variant: 'destructive',
-        });
-        router.push('/client-data');
-      } finally {
-        setLoading(false);
-      }
+    if (!clientId) {
+      setLoading(false);
+      return;
+    };
+    const client = clients.find(c => c.id === clientId);
+    if (client) {
+      form.reset({
+        ...client,
+        contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+      });
+    } else {
+      toast({
+        title: 'Error',
+        description: 'Client not found.',
+        variant: 'destructive',
+      });
+      router.push('/client-data');
     }
-    fetchClient();
-  }, [clientId, form, router, toast]);
+    setLoading(false);
+  }, [clientId, clients, form, router, toast]);
 
-  const onSubmit = async (data: ClientFormValues) => {
-    const updatedClient = await updateClient(clientId, data);
-    if (updatedClient) {
+  const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
+    if (!contactPersons) return [];
+    return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
+  };
+  
+  const onSubmit = (data: ClientFormValues) => {
+    try {
+      setClients(clients.map(c => 
+        c.id === clientId 
+          ? { ...c, ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) } 
+          : c
+      ));
       toast({
         title: 'Client Updated',
         description: `${data.name} has been successfully updated.`,
       });
       router.push('/client-data');
-    } else {
+    } catch (error) {
       toast({
         title: 'Error',
         description: 'Failed to update client.',
@@ -249,7 +249,7 @@ export default function EditClientPage() {
                       name={`contactPersons.${index}.firstName`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>First Name (Optional)</FormLabel>
+                          <FormLabel>First Name</FormLabel>
                           <FormControl>
                             <Input placeholder="e.g. Jane" {...field} />
                           </FormControl>

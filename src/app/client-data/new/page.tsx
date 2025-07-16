@@ -11,16 +11,17 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { addClient } from '@/lib/actions';
-import { clientFormSchema } from '@/lib/schema';
+import { clientFormSchema, type Client } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -38,23 +39,25 @@ export default function NewClientPage() {
     control: form.control,
     name: "contactPersons",
   });
+  
+  const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
+    if (!contactPersons) return [];
+    return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
+  };
 
-  const onSubmit = async (data: ClientFormValues) => {
+  const onSubmit = (data: ClientFormValues) => {
     try {
-      const newClient = await addClient(data);
-      if (newClient) {
-        toast({
-          title: 'Client Added',
-          description: `${data.name} has been successfully added.`,
-        });
-        router.push('/client-data');
-      } else {
-         toast({
-          title: 'Error',
-          description: 'Failed to add client.',
-          variant: 'destructive',
-        });
-      }
+      const newClient: Client = {
+        ...data,
+        contactPersons: filterEmptyContactPersons(data.contactPersons),
+        id: Date.now().toString(),
+      };
+      setClients([...clients, newClient]);
+      toast({
+        title: 'Client Added',
+        description: `${data.name} has been successfully added.`,
+      });
+      router.push('/client-data');
     } catch (error) {
        toast({
         title: 'Error',
@@ -195,7 +198,7 @@ export default function NewClientPage() {
                       name={`contactPersons.${index}.firstName`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>First Name (Optional)</FormLabel>
+                          <FormLabel>First Name</FormLabel>
                           <FormControl>
                             <Input placeholder="e.g. Jane" {...field} />
                           </FormControl>

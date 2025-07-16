@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const contactPersonSchema = z.object({
-  firstName: z.string().optional(),
+  firstName: z.string(),
   lastName: z.string().optional(),
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),

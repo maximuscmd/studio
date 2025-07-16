@@ -8,9 +8,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreVertical, Pencil, Trash2, Printer, Building, Mail, Phone, User, Briefcase, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { deleteClient } from '@/lib/actions';
 import { Separator } from './ui/separator';
 import { formatWhatsAppLink } from '@/lib/utils';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface ClientCardProps {
   client: Client;
@@ -21,6 +21,7 @@ interface ClientCardProps {
 
 export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted }: ClientCardProps) {
   const { toast } = useToast();
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
   const handlePrint = () => {
     const printWindow = window.open('', '', 'height=800,width=800');
@@ -45,15 +46,11 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      const success = await deleteClient(client.id);
-      if (success) {
-        toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
-        onClientDeleted([client.id]);
-      } else {
-        toast({ title: "Error", description: `Could not delete ${client.name}.`, variant: "destructive" });
-      }
+      setClients(clients.filter(c => c.id !== client.id));
+      toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
+      onClientDeleted([client.id]);
     }
   };
 
