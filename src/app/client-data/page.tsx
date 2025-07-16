@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { PlusCircle, Pencil, Trash2, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2, Home } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getClients, deleteClient } from '@/lib/actions';
@@ -55,8 +55,8 @@ export default function ClientDataPage() {
         <div className="flex items-center gap-4">
            <Link href="/" passHref>
              <Button variant="outline" size="icon">
-               <ArrowLeft className="h-4 w-4" />
-               <span className="sr-only">Back</span>
+               <Home className="h-4 w-4" />
+               <span className="sr-only">Home</span>
              </Button>
            </Link>
           <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
