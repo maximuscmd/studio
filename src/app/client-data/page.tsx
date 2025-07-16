@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -9,10 +9,17 @@ import type { Client } from '@/lib/schema';
 import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ClientDataPage() {
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
 
   const handleSelectClient = (clientId: string, isSelected: boolean) => {
     if (isSelected) {
@@ -38,6 +45,24 @@ export default function ClientDataPage() {
       setSelectedClients([]);
     }
   };
+
+  const renderLoadingSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {[...Array(4)].map((_, i) => (
+        <Card key={i}>
+          <CardHeader className="pt-12">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-full" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
 
 
   return (
@@ -78,7 +103,9 @@ export default function ClientDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {clients.length === 0 ? (
+          {!isClient ? (
+             renderLoadingSkeleton()
+          ) : clients.length === 0 ? (
             <div className="text-center py-12">
                 <p className="text-muted-foreground">No clients added yet.</p>
             </div>
