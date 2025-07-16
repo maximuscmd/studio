@@ -30,7 +30,7 @@ export default function NewClientPage() {
       email: '',
       phone: '',
       address: '',
-      contactPersons: [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
+      contactPersons: [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
     },
   });
 
@@ -168,7 +168,7 @@ export default function NewClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '' })}
+                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person
@@ -208,6 +208,19 @@ export default function NewClientPage() {
                           <FormLabel>Last Name (Optional)</FormLabel>
                           <FormControl>
                             <Input placeholder="e.g. Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.occupation`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Occupation/Position (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Project Manager" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

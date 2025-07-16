@@ -52,7 +52,7 @@ export default function EditClientPage() {
         if (client) {
           form.reset({
             ...client,
-            contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
+            contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
           });
         } else {
           toast({
@@ -222,7 +222,7 @@ export default function EditClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '' })}
+                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person
@@ -262,6 +262,19 @@ export default function EditClientPage() {
                           <FormLabel>Last Name (Optional)</FormLabel>
                           <FormControl>
                             <Input placeholder="e.g. Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.occupation`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Occupation/Position (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Project Manager" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

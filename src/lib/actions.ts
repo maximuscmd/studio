@@ -11,7 +11,7 @@ let nextId = 1;
 // Helper function to filter out empty contact persons
 const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
   if (!contactPersons) return [];
-  return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address);
+  return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
 };
 
 // Server Action untuk mendapatkan semua klien

@@ -6,6 +6,7 @@ const contactPersonSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
+  occupation: z.string().optional(),
 });
 
 // Skema untuk validasi formulir (tanpa ID)
