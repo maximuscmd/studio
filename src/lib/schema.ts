@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 const contactPersonSchema = z.object({
@@ -44,9 +45,8 @@ export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
 
-// Report Schema Validation for Form
+// Report Schema (Legacy - from report-data)
 export const reportFormSchema = z.object({
-  id: z.string().optional(), // ID will be added on creation
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportNumber: z.string().optional(),
   reportDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
@@ -55,14 +55,41 @@ export const reportFormSchema = z.object({
   content: z.string().optional(),
 });
 
-
-// Report Data Type
 export type Report = {
     id: string;
     reportNumber?: string;
     title: string;
     client: Client;
     engineerIds: string[];
-    reportDate: string; // Stored as ISO string
+    reportDate: string; 
     content?: string;
 };
+
+
+// New Activity Report Schema for "Data Input Laporan"
+const fileSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  size: z.number(),
+});
+
+export const activityReportSchema = z.object({
+  reportCode: z.string(),
+  projectName: z.string().min(3, { message: "Project name is required." }),
+  clientId: z.string().min(1, { message: "Client is required." }),
+  employeeId: z.string().min(1, { message: "Employee is required." }),
+  date: z.date({ required_error: "Date is required." }),
+  activity: z.string().min(10, { message: "Activity description is required." }),
+  startTime: z.date({ required_error: "Start time is required." }),
+  endTime: z.date({ required_error: "End time is required." }),
+  notes: z.string().optional(),
+  signature: z.string({ required_error: "Signature is required." }).min(1, "Signature is required."),
+  attachments: z.array(fileSchema).optional(),
+}).refine(data => data.endTime > data.startTime, {
+  message: "End time must be after start time.",
+  path: ["endTime"],
+});
+
+export type ActivityReport = z.infer<typeof activityReportSchema> & { id: string };
+
+    

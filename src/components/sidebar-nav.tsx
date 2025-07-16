@@ -1,18 +1,20 @@
+
 'use client';
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Wrench, FileText } from "lucide-react";
+import { LayoutDashboard, Users, Wrench, FileText, Edit } from "lucide-react";
 
 export function SidebarNav() {
     const pathname = usePathname();
 
     const navItems = [
         { href: "/", label: "Dashboard", icon: <LayoutDashboard />, active: pathname === '/' },
-        { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname === '/client-data' },
-        { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname === '/engineer-data' },
-        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname === '/report-data' },
+        { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname.startsWith('/client-data') },
+        { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname.startsWith('/engineer-data') },
+        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname.startsWith('/report-data') },
+        { href: "/report-input", label: "Report Input", icon: <Edit />, active: pathname.startsWith('/report-input') },
     ]
 
     return (
@@ -30,3 +32,5 @@ export function SidebarNav() {
         </SidebarMenu>
     )
 }
+
+    
