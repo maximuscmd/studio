@@ -108,6 +108,9 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
             {client.phone && (
               <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {client.phone}</p>
             )}
+             {client.address && (
+              <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {client.address}</p>
+            )}
            </div>
 
           {contact && (
@@ -135,6 +138,9 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
                             <Phone className="h-4 w-4" />
                            {contact.phone}
                         </p>
+                    )}
+                    {contact.address && (
+                       <p className="flex items-start gap-2 pl-[24px]"><MapPin className="h-4 w-4 mt-1" /> {contact.address}</p>
                     )}
                 </div>
             </>
