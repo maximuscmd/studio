@@ -13,8 +13,8 @@ import { PlusCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 const clientSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Invalid email address." }),
+  name: z.string().min(2, { message: "Nama perusahaan harus terdiri dari minimal 2 karakter." }),
+  email: z.string().email({ message: "Alamat email tidak valid." }),
   phone: z.string().optional(),
   address: z.string().optional(),
 });
@@ -39,8 +39,8 @@ export default function ClientDataPage() {
     console.log("New client data:", data);
     // Here you would typically handle the form submission, e.g., save to a database.
     toast({
-      title: "Client Added",
-      description: `${data.name} has been successfully added.`,
+      title: "Klien Ditambahkan",
+      description: `${data.name} telah berhasil ditambahkan.`,
     });
     setIsDialogOpen(false);
     form.reset();
@@ -82,9 +82,9 @@ export default function ClientDataPage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>Nama Perusahaan</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" {...field} />
+                      <Input placeholder="PT. Jaya Abadi" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
