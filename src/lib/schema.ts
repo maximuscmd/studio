@@ -44,7 +44,19 @@ export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
 
-// Report Schema
+// Report Schema Validation for Form
+export const reportFormSchema = z.object({
+  id: z.string().optional(), // ID will be added on creation
+  title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+  reportNumber: z.string().optional(),
+  reportDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
+  clientId: z.string({ required_error: "Please select a client." }).min(1, { message: "Please select a client." }),
+  engineerIds: z.array(z.string()).min(1, { message: "Please select at least one engineer." }),
+  content: z.string().optional(),
+});
+
+
+// Report Data Type
 export type Report = {
     id: string;
     reportNumber?: string;
