@@ -74,7 +74,7 @@ export default function ClientDataPage() {
                     <TableHead>Company Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
-                    <TableHead>Address</TableHead>
+                    <TableHead>Contact Person</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -84,7 +84,7 @@ export default function ClientDataPage() {
                       <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell>{client.email || 'N/A'}</TableCell>
                       <TableCell>{client.phone || 'N/A'}</TableCell>
-                      <TableCell>{client.address || 'N/A'}</TableCell>
+                      <TableCell>{client.contactName || 'N/A'}</TableCell>
                       <TableCell className="text-right space-x-2">
                         <Link href={`/client-data/${client.id}/edit`} passHref>
                             <Button variant="ghost" size="icon">
