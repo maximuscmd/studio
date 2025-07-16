@@ -13,7 +13,9 @@ import { PlusCircle, Pencil, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addClient, getClients, updateClient, deleteClient, Client, clientSchema } from '@/lib/actions';
+import { addClient, getClients, updateClient, deleteClient } from '@/lib/actions';
+import type { Client } from '@/lib/schema';
+import { clientSchema } from '@/lib/schema';
 
 type ClientFormValues = z.infer<typeof clientSchema>;
 
