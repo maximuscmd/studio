@@ -62,12 +62,6 @@ export default function ClientDataPage() {
             </Link>
             <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
          </div>
-         <Button asChild>
-            <Link href="/client-data/new">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              New Client
-            </Link>
-          </Button>
       </div>
 
       <Card>
@@ -77,24 +71,26 @@ export default function ClientDataPage() {
               <CardTitle>Client List</CardTitle>
               <CardDescription>Manage your client data here. Select clients to print or delete.</CardDescription>
             </div>
-             {selectedClients.length > 0 && (
-                <ClientActions 
-                    selectedClients={getSelectedClientData()} 
-                    onClientsDeleted={onClientsDeleted}
-                />
-            )}
+            <div className="flex items-center gap-2">
+                {selectedClients.length > 0 && (
+                    <ClientActions 
+                        selectedClients={getSelectedClientData()} 
+                        onClientsDeleted={onClientsDeleted}
+                    />
+                )}
+                <Button asChild>
+                    <Link href="/client-data/new">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Client
+                    </Link>
+                </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
           {clients.length === 0 ? (
             <div className="text-center py-12">
                 <p className="text-muted-foreground">No clients added yet.</p>
-                <Button asChild className="mt-4">
-                <Link href="/client-data/new">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Your First Client
-                </Link>
-                </Button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
