@@ -37,6 +37,7 @@ export default function EditClientPage() {
       contactName: '',
       contactEmail: '',
       contactPhone: '',
+      contactAddress: '',
     },
   });
 
@@ -221,6 +222,23 @@ export default function EditClientPage() {
                       <FormLabel>Phone (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="+1 987 654 321" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="contactAddress"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Address (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="456 Oak Ave, Anytown, USA"
+                          className="resize-none"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

@@ -9,6 +9,7 @@ export const clientFormSchema = z.object({
   contactName: z.string().optional(),
   contactEmail: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   contactPhone: z.string().optional(),
+  contactAddress: z.string().optional(),
 });
 
 // Tipe data klien lengkap (dengan ID)
