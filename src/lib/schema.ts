@@ -46,11 +46,11 @@ export const engineerSchema = engineerFormSchema.extend({
 
 // Report Schema
 
-// Schema for the client data embedded within a report
+// This is for the fields that are populated automatically when a client is selected.
 const reportClientSchema = z.object({
-    name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
+    name: z.string(),
     code: z.string().optional(),
-    email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+    email: z.string().optional(),
     phone: z.string().optional(),
     address: z.string().optional(),
 });
@@ -58,13 +58,22 @@ const reportClientSchema = z.object({
 export const reportFormSchema = z.object({
     reportNumber: z.string().optional(),
     title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+    clientId: z.string().min(1, { message: "Please select a client company." }),
     client: reportClientSchema,
     engineerIds: z.array(z.string()).min(1, { message: "Please select at least one engineer." }),
     reportDate: z.date({ required_error: "A report date is required."}),
     content: z.string().optional(),
 });
 
-export type Report = Omit<z.infer<typeof reportFormSchema>, 'reportDate'> & { id: string, reportDate: string };
-
 // We need a specific type for form values because react-hook-form handles dates as Date objects
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
+
+export type Report = {
+    id: string;
+    reportNumber?: string;
+    title: string;
+    client: Client;
+    engineerIds: string[];
+    reportDate: string; // Stored as ISO string
+    content?: string;
+};
