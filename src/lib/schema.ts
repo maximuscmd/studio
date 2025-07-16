@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+const contactPersonSchema = z.object({
+  name: z.string().optional(),
+  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+});
+
 // Skema untuk validasi formulir (tanpa ID)
 export const clientFormSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
@@ -7,10 +14,7 @@ export const clientFormSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
-  contactName: z.string().optional(),
-  contactEmail: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
-  contactPhone: z.string().optional(),
-  contactAddress: z.string().optional(),
+  contactPersons: z.array(contactPersonSchema).optional(),
 });
 
 // Tipe data klien lengkap (dengan ID)

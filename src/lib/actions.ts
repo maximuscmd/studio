@@ -23,6 +23,7 @@ export async function getClientById(id: string): Promise<Client | undefined> {
 export async function addClient(clientData: z.infer<typeof clientFormSchema>): Promise<Client> {
   const newClient: Client = {
     ...clientData,
+    contactPersons: clientData.contactPersons?.filter(p => p.name || p.email || p.phone || p.address),
     id: (nextId++).toString(),
   };
   clients.push(newClient);
@@ -36,7 +37,11 @@ export async function updateClient(id: string, clientData: Partial<Omit<Client, 
     if (clientIndex === -1) {
         return null;
     }
-    const updatedClient = { ...clients[clientIndex], ...clientData };
+    const updatedClient = { 
+      ...clients[clientIndex], 
+      ...clientData,
+      contactPersons: clientData.contactPersons?.filter(p => p.name || p.email || p.phone || p.address),
+    };
     clients[clientIndex] = updatedClient;
     // Dalam aplikasi nyata, ini akan memperbarui data di database.
     return updatedClient;

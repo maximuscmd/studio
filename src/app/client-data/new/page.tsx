@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { addClient } from '@/lib/actions';
 import { clientFormSchema } from '@/lib/schema';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -29,11 +30,13 @@ export default function NewClientPage() {
       email: '',
       phone: '',
       address: '',
-      contactName: '',
-      contactEmail: '',
-      contactPhone: '',
-      contactAddress: '',
+      contactPersons: [{ name: '', email: '', phone: '', address: '' }],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "contactPersons",
   });
 
   const onSubmit = async (data: ClientFormValues) => {
@@ -87,7 +90,7 @@ export default function NewClientPage() {
                     </FormItem>
                   )}
                 />
-                <FormField
+                 <FormField
                   control={form.control}
                   name="code"
                   render={({ field }) => (
@@ -145,63 +148,90 @@ export default function NewClientPage() {
                 />
               </div>
                <div className="space-y-4 rounded-md border p-4">
-                <h3 className="text-lg font-medium">Contact Person</h3>
-                <FormField
-                  control={form.control}
-                  name="contactName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Jane Doe" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="contactEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="jane.doe@example.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="contactPhone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Phone (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="+1 987 654 321" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="contactAddress"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Address (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="456 Oak Ave, Anytown, USA"
-                          className="resize-none"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-medium">Contact Person</h3>
+                   <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => append({ name: '', email: '', phone: '', address: '' })}
+                    >
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Add Contact Person
+                    </Button>
+                </div>
+                {fields.map((field, index) => (
+                  <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
+                     {fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                        onClick={() => remove(index)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.name`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Name (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Jane Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.email`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="jane.doe@example.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.phone`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="+1 987 654 321" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.address`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="456 Oak Ave, Anytown, USA"
+                              className="resize-none"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {index < fields.length - 1 && <Separator className="my-4"/>}
+                  </div>
+                ))}
               </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">

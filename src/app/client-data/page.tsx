@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getClients, deleteClient } from '@/lib/actions';
 import type { Client } from '@/lib/schema';
+import { Badge } from '@/components/ui/badge';
 
 export default function ClientDataPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -86,7 +87,16 @@ export default function ClientDataPage() {
                       <TableCell>{client.code || 'N/A'}</TableCell>
                       <TableCell>{client.email || 'N/A'}</TableCell>
                       <TableCell>{client.phone || 'N/A'}</TableCell>
-                      <TableCell>{client.contactName || 'N/A'}</TableCell>
+                      <TableCell>
+                        {client.contactPersons && client.contactPersons.length > 0 && client.contactPersons[0].name ? (
+                          <div className='flex items-center gap-2'>
+                            <span>{client.contactPersons[0].name}</span>
+                            {client.contactPersons.length > 1 && (
+                              <Badge variant="secondary">+{client.contactPersons.length - 1}</Badge>
+                            )}
+                          </div>
+                        ) : 'N/A'}
+                      </TableCell>
                       <TableCell className="text-right space-x-2">
                         <Link href={`/client-data/${client.id}/edit`} passHref>
                             <Button variant="ghost" size="icon">
