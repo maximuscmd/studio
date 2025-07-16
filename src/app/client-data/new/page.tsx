@@ -40,17 +40,25 @@ export default function NewClientPage() {
   });
 
   const onSubmit = async (data: ClientFormValues) => {
-    const newClient = await addClient(data);
-    if (newClient) {
-      toast({
-        title: 'Client Added',
-        description: `${data.name} has been successfully added.`,
-      });
-      router.push('/client-data');
-    } else {
+    try {
+      const newClient = await addClient(data);
+      if (newClient) {
+        toast({
+          title: 'Client Added',
+          description: `${data.name} has been successfully added.`,
+        });
+        router.push('/client-data');
+      } else {
+         toast({
+          title: 'Error',
+          description: 'Failed to add client.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
        toast({
         title: 'Error',
-        description: 'Failed to add client.',
+        description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
     }

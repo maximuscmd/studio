@@ -29,22 +29,14 @@ export default function EditClientPage() {
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
-    defaultValues: async () => {
-      if (!clientId) {
-        router.push('/client-data');
-        return { name: '', code: '', email: '', phone: '', address: '', contactPersons: [] };
-      }
-      const client = await getClientById(clientId);
-      if (client) {
-        return {
-          ...client,
-          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
-        };
-      }
-      router.push('/client-data');
-      toast({ title: 'Error', description: 'Client not found.', variant: 'destructive' });
-      return { name: '', code: '', email: '', phone: '', address: '', contactPersons: [] };
-    }
+    defaultValues: {
+      name: '',
+      code: '',
+      email: '',
+      phone: '',
+      address: '',
+      contactPersons: [],
+    },
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -55,21 +47,31 @@ export default function EditClientPage() {
   useEffect(() => {
     if (!clientId) return;
     async function fetchClient() {
-      const client = await getClientById(clientId);
-      if (client) {
-        form.reset({
-          ...client,
-          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
-        });
-      } else {
+      try {
+        const client = await getClientById(clientId);
+        if (client) {
+          form.reset({
+            ...client,
+            contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '' }],
+          });
+        } else {
+          toast({
+            title: 'Error',
+            description: 'Client not found.',
+            variant: 'destructive',
+          });
+          router.push('/client-data');
+        }
+      } catch (error) {
         toast({
           title: 'Error',
-          description: 'Client not found.',
+          description: 'Failed to fetch client data.',
           variant: 'destructive',
         });
         router.push('/client-data');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     fetchClient();
   }, [clientId, form, router, toast]);
