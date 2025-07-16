@@ -11,11 +11,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PlusCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from '@/components/ui/textarea';
 
 const clientSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
   phone: z.string().optional(),
+  address: z.string().optional(),
 });
 
 type ClientFormValues = z.infer<typeof clientSchema>;
@@ -30,6 +32,7 @@ export default function ClientDataPage() {
       name: "",
       email: "",
       phone: "",
+      address: "",
     },
   });
 
@@ -109,6 +112,23 @@ export default function ClientDataPage() {
                     <FormLabel>Phone (Optional)</FormLabel>
                     <FormControl>
                       <Input placeholder="+1 234 567 890" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Address (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="123 Main St, Anytown, USA"
+                        className="resize-none"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
