@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
@@ -9,31 +9,33 @@ import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PlusCircle, Pencil } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const clientSchema = z.object({
-  name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
-  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
-  phone: z.string().optional(),
-  address: z.string().optional(),
-});
+import { addClient, getClients, updateClient, deleteClient, Client, clientSchema } from '@/lib/actions';
 
 type ClientFormValues = z.infer<typeof clientSchema>;
-type Client = ClientFormValues;
 
 export default function ClientDataPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingClientIndex, setEditingClientIndex] = useState<number | null>(null);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchClients() {
+      const fetchedClients = await getClients();
+      setClients(fetchedClients);
+    }
+    fetchClients();
+  }, []);
 
   const addForm = useForm<ClientFormValues>({
     resolver: zodResolver(clientSchema),
     defaultValues: {
+      id: '',
       name: "",
       email: "",
       phone: "",
@@ -45,8 +47,9 @@ export default function ClientDataPage() {
     resolver: zodResolver(clientSchema),
   });
 
-  const onAddSubmit = (data: ClientFormValues) => {
-    setClients(prevClients => [...prevClients, data]);
+  const onAddSubmit = async (data: ClientFormValues) => {
+    const newClient = await addClient(data);
+    setClients(prevClients => [...prevClients, newClient]);
     toast({
       title: "Client Added",
       description: `${data.name} has been successfully added.`,
@@ -55,27 +58,53 @@ export default function ClientDataPage() {
     addForm.reset();
   };
 
-  const onEditSubmit = (data: ClientFormValues) => {
-    if (editingClientIndex === null) return;
+  const onEditSubmit = async (data: ClientFormValues) => {
+    if (!editingClient) return;
 
-    setClients(prevClients => {
-      const updatedClients = [...prevClients];
-      updatedClients[editingClientIndex] = data;
-      return updatedClients;
-    });
-
-    toast({
-      title: "Client Updated",
-      description: `${data.name} has been successfully updated.`,
-    });
+    const updatedClient = await updateClient(editingClient.id, data);
+    if(updatedClient) {
+        setClients(prevClients => 
+            prevClients.map(client => 
+                client.id === updatedClient.id ? updatedClient : client
+            )
+        );
+        toast({
+            title: "Client Updated",
+            description: `${data.name} has been successfully updated.`,
+        });
+    } else {
+        toast({
+            title: "Error",
+            description: `Could not update client.`,
+            variant: "destructive"
+        });
+    }
+    
     setIsEditDialogOpen(false);
-    setEditingClientIndex(null);
+    setEditingClient(null);
   };
 
-  const openEditDialog = (client: Client, index: number) => {
-    setEditingClientIndex(index);
+  const openEditDialog = (client: Client) => {
+    setEditingClient(client);
     editForm.reset(client);
     setIsEditDialogOpen(true);
+  };
+  
+  const handleDeleteClient = async (clientId: string) => {
+    const success = await deleteClient(clientId);
+    if (success) {
+      setClients(prevClients => prevClients.filter(client => client.id !== clientId));
+      toast({
+        title: "Client Deleted",
+        description: `Client has been successfully deleted.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: `Could not delete client.`,
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -108,16 +137,20 @@ export default function ClientDataPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {clients.map((client, index) => (
-                    <TableRow key={index}>
+                  {clients.map((client) => (
+                    <TableRow key={client.id}>
                       <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell>{client.email || 'N/A'}</TableCell>
                       <TableCell>{client.phone || 'N/A'}</TableCell>
                       <TableCell>{client.address || 'N/A'}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(client, index)}>
+                      <TableCell className="text-right space-x-2">
+                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(client)}>
                           <Pencil className="h-4 w-4" />
                           <span className="sr-only">Edit</span>
+                        </Button>
+                         <Button variant="ghost" size="icon" onClick={() => handleDeleteClient(client.id)}>
+                          <Trash2 className="h-4 w-4" />
+                          <span className="sr-only">Delete</span>
                         </Button>
                       </TableCell>
                     </TableRow>
