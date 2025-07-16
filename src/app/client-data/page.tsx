@@ -72,6 +72,7 @@ export default function ClientDataPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Company Name</TableHead>
+                    <TableHead>Code</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Contact Person</TableHead>
@@ -82,6 +83,7 @@ export default function ClientDataPage() {
                   {clients.map((client) => (
                     <TableRow key={client.id}>
                       <TableCell className="font-medium">{client.name}</TableCell>
+                      <TableCell>{client.code || 'N/A'}</TableCell>
                       <TableCell>{client.email || 'N/A'}</TableCell>
                       <TableCell>{client.phone || 'N/A'}</TableCell>
                       <TableCell>{client.contactName || 'N/A'}</TableCell>

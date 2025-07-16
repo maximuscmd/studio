@@ -25,6 +25,7 @@ export default function NewClientPage() {
     resolver: zodResolver(clientFormSchema),
     defaultValues: {
       name: '',
+      code: '',
       email: '',
       phone: '',
       address: '',
@@ -81,6 +82,19 @@ export default function NewClientPage() {
                       <FormLabel>Company Name</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. Acme Inc." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Code (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. ACME-001" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
