@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { deleteClient } from '@/lib/actions';
 import { Separator } from './ui/separator';
+import { formatWhatsAppLink } from '@/lib/utils';
 
 interface ClientCardProps {
   client: Client;
@@ -106,7 +107,9 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
               <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {client.email}</p>
             )}
             {client.phone && (
-              <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {client.phone}</p>
+              <a href={formatWhatsAppLink(client.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">
+                <Phone className="h-4 w-4" /> {client.phone}
+              </a>
             )}
              {client.address && (
               <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {client.address}</p>
@@ -134,10 +137,10 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
                         </p>
                     )}
                     {contact.phone && (
-                        <p className="flex items-center gap-2 pl-[24px]">
+                        <a href={formatWhatsAppLink(contact.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 pl-[24px] hover:underline">
                             <Phone className="h-4 w-4" />
                            {contact.phone}
-                        </p>
+                        </a>
                     )}
                     {contact.address && (
                        <p className="flex items-start gap-2 pl-[24px]"><MapPin className="h-4 w-4 mt-1" /> {contact.address}</p>

@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -193,6 +193,9 @@ export default function EditClientPage() {
                       <FormControl>
                         <Input placeholder="+1 234 567 890" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        This number will be linked to WhatsApp.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -302,6 +305,9 @@ export default function EditClientPage() {
                           <FormControl>
                             <Input placeholder="+1 987 654 321" {...field} />
                           </FormControl>
+                           <FormDescription>
+                            This number will be linked to WhatsApp.
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
