@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 import { generateColorPaletteAction } from '@/lib/actions';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ function SubmitButton() {
 }
 
 export function ColorPaletteGenerator() {
-  const [state, formAction] = useFormState(generateColorPaletteAction, initialState);
+  const [state, formAction] = useActionState(generateColorPaletteAction, initialState);
   const { toast } = useToast();
 
   useEffect(() => {

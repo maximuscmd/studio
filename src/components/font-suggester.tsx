@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 import { suggestFontsAction } from '@/lib/actions';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ function SubmitButton() {
 }
 
 export function FontSuggester() {
-  const [state, formAction] = useFormState(suggestFontsAction, initialState);
+  const [state, formAction] = useActionState(suggestFontsAction, initialState);
   const { toast } = useToast();
 
   useEffect(() => {
