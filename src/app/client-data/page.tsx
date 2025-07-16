@@ -85,7 +85,7 @@ export default function ClientDataPage() {
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add New Client
+          New Client
         </Button>
       </div>
       <div className="grid gap-6">
@@ -96,7 +96,7 @@ export default function ClientDataPage() {
           </CardHeader>
           <CardContent>
             {clients.length === 0 ? (
-              <p className="text-muted-foreground">No clients added yet. Click "Add New Client" to get started.</p>
+              <p className="text-muted-foreground">No clients added yet. Click "New Client" to get started.</p>
             ) : (
               <Table>
                 <TableHeader>
@@ -140,7 +140,7 @@ export default function ClientDataPage() {
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Add New Client</DialogTitle>
+            <DialogTitle>New Client</DialogTitle>
             <DialogDescription>
               Fill in the details below to add a new client.
             </DialogDescription>
