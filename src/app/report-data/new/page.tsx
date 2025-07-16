@@ -132,7 +132,7 @@ export default function NewReportPage() {
                     name="clientId"
                     render={({ field }) => (
                         <FormItem className="flex flex-col">
-                        <FormLabel>Select a client</FormLabel>
+                        <FormLabel>Company Name</FormLabel>
                         <Popover open={openClientPopover} onOpenChange={setOpenClientPopover}>
                             <PopoverTrigger asChild>
                             <FormControl>
@@ -148,7 +148,7 @@ export default function NewReportPage() {
                                     ? clients.find(
                                         (client) => client.id === field.value
                                     )?.name
-                                    : "Select client"}
+                                    : "Select company..."}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                 </Button>
                             </FormControl>
