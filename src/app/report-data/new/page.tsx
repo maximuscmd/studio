@@ -155,7 +155,7 @@ export default function NewReportPage() {
                               <SelectValue placeholder="Select a client" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent>
+                          <SelectContent position="popper">
                             {clients.map(client => (
                               <SelectItem key={client.id} value={client.id}>
                                 {client.name}
@@ -282,7 +282,7 @@ export default function NewReportPage() {
                               </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                             <div className="p-4">
                               {engineers.map((engineer) => (
                                 <FormField
