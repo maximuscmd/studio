@@ -81,7 +81,7 @@ export default function ClientDataPage() {
                <span className="sr-only">Back</span>
              </Button>
            </Link>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Data</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight">New Client</h1>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
