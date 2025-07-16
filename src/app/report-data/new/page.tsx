@@ -17,12 +17,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type ReportFormValues, type Client, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, ChevronsUpDown, Mail, Phone, MapPin, CheckIcon } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, ChevronsUpDown } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 
 export default function NewReportPage() {
@@ -32,33 +31,19 @@ export default function NewReportPage() {
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
   
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
-  const [clientPopoverOpen, setClientPopoverOpen] = useState(false);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
     defaultValues: {
       reportNumber: '',
       title: '',
-      clientId: '',
       engineerIds: [],
       reportDate: undefined,
       content: '',
     },
   });
 
-  const selectedClientId = form.watch('clientId');
-
-  useEffect(() => {
-    if (selectedClientId) {
-      const client = clients.find(c => c.id === selectedClientId);
-      setSelectedClient(client || null);
-    } else {
-      setSelectedClient(null);
-    }
-  }, [selectedClientId, clients]);
-  
   useEffect(() => {
     // Simulate loading data
     if (clients && engineers) {
@@ -143,92 +128,6 @@ export default function NewReportPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               
-              <div className="space-y-4 rounded-md border p-4">
-                <h3 className="text-lg font-medium">Company Information</h3>
-                  <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Client Company</FormLabel>
-                        <Popover open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                className={cn(
-                                  "w-full justify-between",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                              >
-                                {field.value
-                                  ? clients.find(
-                                      (client) => client.id === field.value
-                                    )?.name
-                                  : "Select client"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                            <Command>
-                              <CommandInput placeholder="Search client..." />
-                              <CommandList>
-                                <CommandEmpty>No client found.</CommandEmpty>
-                                <CommandGroup>
-                                  {clients.map((client) => (
-                                    <CommandItem
-                                      value={client.name}
-                                      key={client.id}
-                                      onSelect={() => {
-                                        form.setValue("clientId", client.id);
-                                        setClientPopoverOpen(false);
-                                      }}
-                                    >
-                                      <CheckIcon
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          client.id === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
-                                      />
-                                      {client.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-
-                  {selectedClient && (
-                    <Card className="bg-muted/50">
-                        <CardHeader>
-                            <CardTitle className="text-base">{selectedClient.name}</CardTitle>
-                            {selectedClient.code && <CardDescription>{selectedClient.code}</CardDescription>}
-                        </CardHeader>
-                        <CardContent className="text-sm text-muted-foreground space-y-2">
-                             {selectedClient.email && (
-                              <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedClient.email}</p>
-                            )}
-                            {selectedClient.phone && (
-                              <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {selectedClient.phone}</p>
-                            )}
-                             {selectedClient.address && (
-                              <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {selectedClient.address}</p>
-                            )}
-                        </CardContent>
-                    </Card>
-                  )}
-              </div>
-
               <div className="space-y-4 rounded-md border p-4">
                 <h3 className="text-lg font-medium">Report Information</h3>
                 <FormField
