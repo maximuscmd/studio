@@ -43,3 +43,18 @@ export type Engineer = z.infer<typeof engineerFormSchema> & { id: string };
 export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
+
+// Report Schema
+export const reportFormSchema = z.object({
+    reportNumber: z.string().optional(),
+    title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+    clientId: z.string({ required_error: "Please select a client." }),
+    engineerIds: z.array(z.string()).min(1, { message: "Please select at least one engineer." }),
+    reportDate: z.date({ required_error: "A report date is required."}),
+    content: z.string().optional(),
+});
+
+export type Report = z.infer<typeof reportFormSchema> & { id: string, reportDate: string }; // Storing date as ISO string
+
+// We need a specific type for form values because react-hook-form handles dates as Date objects
+export type ReportFormValues = z.infer<typeof reportFormSchema>;
