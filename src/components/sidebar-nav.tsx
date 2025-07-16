@@ -3,21 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, Users, Wrench, FileText } from "lucide-react";
 
 export function SidebarNav() {
     const pathname = usePathname();
 
+    const navItems = [
+        { href: "/", label: "Dashboard", icon: <LayoutDashboard />, active: pathname === '/' },
+        { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname === '/client-data' },
+        { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname === '/engineer-data' },
+        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname === '/report-data' },
+    ]
+
     return (
         <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/'}>
-                <Link href="/">
-                  <LayoutDashboard />
-                  <span>Dashboard</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {navItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={item.active}>
+                        <Link href={item.href}>
+                            {item.icon}
+                            <span>{item.label}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
         </SidebarMenu>
     )
 }
