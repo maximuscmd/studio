@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { addClient } from '@/lib/actions';
 import { clientFormSchema } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Home, PlusCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
@@ -67,6 +67,12 @@ export default function NewClientPage() {
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
+        <Link href="/" passHref>
+          <Button variant="outline" size="icon">
+            <Home className="h-4 w-4" />
+            <span className="sr-only">Home</span>
+          </Button>
+        </Link>
         <Button variant="outline" size="icon" asChild>
           <Link href="/client-data">
             <ArrowLeft className="h-4 w-4" />
