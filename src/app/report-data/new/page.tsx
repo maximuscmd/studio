@@ -34,6 +34,7 @@ export default function NewReportPage() {
   
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
+  const [clientPopoverOpen, setClientPopoverOpen] = useState(false);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -150,7 +151,7 @@ export default function NewReportPage() {
                     render={({ field }) => (
                       <FormItem className="flex flex-col">
                         <FormLabel>Client Company</FormLabel>
-                        <Popover>
+                        <Popover open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                           <PopoverTrigger asChild>
                             <FormControl>
                               <Button
@@ -181,7 +182,8 @@ export default function NewReportPage() {
                                       value={client.name}
                                       key={client.id}
                                       onSelect={() => {
-                                        form.setValue("clientId", client.id)
+                                        form.setValue("clientId", client.id);
+                                        setClientPopoverOpen(false);
                                       }}
                                     >
                                       <CheckIcon
