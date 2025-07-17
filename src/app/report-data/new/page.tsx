@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function NewReportPage() {
   const [clients] = useLocalStorage<Client[]>('clients', []);
   const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
   
-  const [openEngineerPopovers, setOpenEngineerPopovers] = useState<boolean[]>([]);
+  const [isEngineerPopoverOpen, setIsEngineerPopoverOpen] = useState(false);
   const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
 
   const form = useForm<ReportFormValues>({
@@ -42,33 +42,14 @@ export default function NewReportPage() {
       reportNumber: '',
       date: new Date(),
       clientName: '',
-      engineers: [{ firstName: '', lastName: '', specialization: '' }],
+      engineer: { firstName: '', lastName: '', specialization: '' },
       content: '',
     },
   });
-  
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "engineers",
-  });
-  
-  useEffect(() => {
-    setOpenEngineerPopovers(new Array(fields.length).fill(false));
-  }, [fields.length]);
-
-  const toggleEngineerPopover = (index: number) => {
-    setOpenEngineerPopovers(prev => {
-        const newState = [...prev];
-        newState[index] = !newState[index];
-        return newState;
-    });
-  };
 
   const onSubmit = (data: ReportFormValues) => {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
-
-      const filledEngineers = data.engineers.filter(e => e.firstName);
 
       const newReport: Report = {
         id: Date.now().toString(),
@@ -77,7 +58,7 @@ export default function NewReportPage() {
         date: data.date,
         clientName: data.clientName,
         client: selectedClient,
-        engineers: filledEngineers,
+        engineers: [data.engineer].filter(e => e.firstName),
         content: data.content,
       };
 
@@ -256,109 +237,80 @@ export default function NewReportPage() {
                 />
 
                  <div className="space-y-4 rounded-md border p-4">
-                    <div className="flex justify-between items-center">
-                      <h3 className="text-lg font-medium">Assigned Engineers</h3>
-                      <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => append({ firstName: '', lastName: '', specialization: '' })}
-                        >
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Add Engineer
-                        </Button>
-                    </div>
-
-                    {fields.map((field, index) => (
-                      <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                        <div className="absolute top-2 right-2 flex gap-1">
-                          {fields.length > 1 && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-destructive"
-                              onClick={() => remove(index)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                        
-                        <Controller
-                          control={form.control}
-                          name={`engineers.${index}`}
-                          render={({ field: { onChange, value } }) => (
-                            <FormItem className="flex flex-col">
-                              <FormLabel>Engineer Name</FormLabel>
-                              <Popover open={openEngineerPopovers[index]} onOpenChange={() => toggleEngineerPopover(index)}>
-                                <PopoverTrigger asChild>
-                                  <FormControl>
-                                    <div className="relative">
-                                      <Input
-                                        placeholder="Type or select an engineer"
-                                        value={value.firstName || ''}
-                                        onChange={(e) => {
-                                          const typedValue = e.target.value;
-                                          const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
-                                          if (existingEngineer) {
-                                            onChange(existingEngineer);
-                                          } else {
-                                            onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
-                                          }
-                                          if (!openEngineerPopovers[index]) {
-                                            toggleEngineerPopover(index);
-                                          }
-                                        }}
-                                        className="pr-10"
-                                      />
-                                      <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                    </div>
-                                  </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                  <Command>
-                                    <CommandInput placeholder="Search engineer..." />
-                                    <CommandList>
-                                      <CommandEmpty>No engineer found. You can add a new one.</CommandEmpty>
-                                      <CommandGroup>
-                                        {engineers.map((engineer) => (
-                                          <CommandItem
-                                            value={`${engineer.firstName} ${engineer.lastName || ''}`}
-                                            key={engineer.id}
-                                            onSelect={() => {
-                                              onChange(engineer);
-                                              toggleEngineerPopover(index);
-                                            }}
-                                          >
-                                            <Check
-                                              className={cn(
-                                                "mr-2 h-4 w-4",
-                                                engineer.id === (value as Engineer).id ? "opacity-100" : "opacity-0"
-                                              )}
-                                            />
-                                            {`${engineer.firstName} ${engineer.lastName || ''}`}
-                                          </CommandItem>
-                                        ))}
-                                      </CommandGroup>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        {(form.watch(`engineers.${index}.lastName`) || form.watch(`engineers.${index}.specialization`)) && (
-                            <div className="text-sm text-muted-foreground pl-1 space-y-1">
-                                {form.watch(`engineers.${index}.lastName`) && <p><strong>Last Name:</strong> {form.watch(`engineers.${index}.lastName`)}</p>}
-                                {form.watch(`engineers.${index}.specialization`) && <p><strong>Specialization:</strong> {form.watch(`engineers.${index}.specialization`)}</p>}
-                            </div>
+                    <h3 className="text-lg font-medium">Assigned Engineer</h3>
+                    <div className="space-y-4 rounded-md border p-4 relative">
+                      <Controller
+                        control={form.control}
+                        name="engineer"
+                        render={({ field: { onChange, value } }) => (
+                          <FormItem className="flex flex-col">
+                            <FormLabel>Engineer Name</FormLabel>
+                            <Popover open={isEngineerPopoverOpen} onOpenChange={setIsEngineerPopoverOpen}>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <div className="relative">
+                                    <Input
+                                      placeholder="Type or select an engineer"
+                                      value={value.firstName || ''}
+                                      onChange={(e) => {
+                                        const typedValue = e.target.value;
+                                        const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
+                                        if (existingEngineer) {
+                                          onChange(existingEngineer);
+                                        } else {
+                                          onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
+                                        }
+                                        if (!isEngineerPopoverOpen) {
+                                          setIsEngineerPopoverOpen(true);
+                                        }
+                                      }}
+                                      className="pr-10"
+                                    />
+                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                  </div>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                  <CommandInput placeholder="Search engineer..." />
+                                  <CommandList>
+                                    <CommandEmpty>No engineer found. You can add a new one.</CommandEmpty>
+                                    <CommandGroup>
+                                      {engineers.map((engineer) => (
+                                        <CommandItem
+                                          value={`${engineer.firstName} ${engineer.lastName || ''}`}
+                                          key={engineer.id}
+                                          onSelect={() => {
+                                            onChange(engineer);
+                                            setIsEngineerPopoverOpen(false);
+                                          }}
+                                        >
+                                          <Check
+                                            className={cn(
+                                              "mr-2 h-4 w-4",
+                                              (value as Engineer).id === engineer.id ? "opacity-100" : "opacity-0"
+                                            )}
+                                          />
+                                          {`${engineer.firstName} ${engineer.lastName || ''}`}
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
                         )}
-                         {index < fields.length - 1 && <Separator className="my-4"/>}
-                      </div>
-                    ))}
+                      />
+                      
+                      {(form.watch('engineer.lastName') || form.watch('engineer.specialization')) && (
+                          <div className="text-sm text-muted-foreground pl-1 space-y-1">
+                              {form.watch('engineer.lastName') && <p><strong>Last Name:</strong> {form.watch('engineer.lastName')}</p>}
+                              {form.watch('engineer.specialization') && <p><strong>Specialization:</strong> {form.watch('engineer.specialization')}</p>}
+                          </div>
+                      )}
+                    </div>
                 </div>
 
                 <FormField

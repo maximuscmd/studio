@@ -68,7 +68,10 @@ export const reportFormSchema = z.object({
   reportNumber: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
-  engineers: z.array(manualEngineerSchema).min(1, { message: "At least one engineer must be assigned." }),
+  engineer: manualEngineerSchema.refine(data => data.firstName, {
+    message: "At least one engineer must be assigned.",
+    path: ["firstName"],
+  }),
   content: z.string().min(10, { message: "Report content must be at least 10 characters." }),
 });
 

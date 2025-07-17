@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,7 @@ export default function EditReportPage() {
   const [loading, setLoading] = useState(true);
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   
-  const [openEngineerPopovers, setOpenEngineerPopovers] = useState<boolean[]>([]);
+  const [isEngineerPopoverOpen, setIsEngineerPopoverOpen] = useState(false);
   const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
 
   const form = useForm<ReportFormValues>({
@@ -47,7 +47,7 @@ export default function EditReportPage() {
       reportNumber: '',
       date: new Date(),
       clientName: '',
-      engineers: [],
+      engineer: { firstName: '', lastName: '', specialization: '' },
       content: '',
     },
   });
@@ -61,8 +61,8 @@ export default function EditReportPage() {
     if (report) {
       form.reset({
         ...report,
-        date: new Date(report.date), // Make sure date is a Date object
-        engineers: report.engineers.length ? report.engineers : [{ firstName: '', lastName: '', specialization: '' }],
+        date: new Date(report.date),
+        engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
       });
     } else {
       toast({
@@ -75,28 +75,10 @@ export default function EditReportPage() {
     setLoading(false);
   }, [reportId, reports, form, router, toast]);
   
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "engineers",
-  });
-  
-  useEffect(() => {
-    setOpenEngineerPopovers(new Array(fields.length).fill(false));
-  }, [fields.length]);
-
-  const toggleEngineerPopover = (index: number) => {
-    setOpenEngineerPopovers(prev => {
-        const newState = [...prev];
-        newState[index] = !newState[index];
-        return newState;
-    });
-  };
-
   const onSubmit = (data: ReportFormValues) => {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
-      const filledEngineers = data.engineers.filter(e => e.firstName);
-
+      
       const updatedReport: Report = {
         id: reportId,
         title: data.title,
@@ -104,7 +86,7 @@ export default function EditReportPage() {
         date: data.date,
         clientName: data.clientName,
         client: selectedClient,
-        engineers: filledEngineers,
+        engineers: [data.engineer].filter(e => e.firstName),
         content: data.content,
       };
 
@@ -299,42 +281,15 @@ export default function EditReportPage() {
                 />
 
                  <div className="space-y-4 rounded-md border p-4">
-                    <div className="flex justify-between items-center">
-                      <h3 className="text-lg font-medium">Assigned Engineers</h3>
-                      <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => append({ firstName: '', lastName: '', specialization: '' })}
-                        >
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Add Engineer
-                        </Button>
-                    </div>
-
-                    {fields.map((fieldItem, index) => (
-                      <div key={fieldItem.id} className="space-y-4 rounded-md border p-4 relative">
-                        <div className="absolute top-2 right-2 flex gap-1">
-                          {fields.length > 1 && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-destructive"
-                              onClick={() => remove(index)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                        
+                    <h3 className="text-lg font-medium">Assigned Engineer</h3>
+                      <div className="space-y-4 rounded-md border p-4 relative">
                         <Controller
                           control={form.control}
-                          name={`engineers.${index}`}
+                          name='engineer'
                           render={({ field: { onChange, value } }) => (
                             <FormItem className="flex flex-col">
                               <FormLabel>Engineer Name</FormLabel>
-                              <Popover open={openEngineerPopovers[index]} onOpenChange={() => toggleEngineerPopover(index)}>
+                              <Popover open={isEngineerPopoverOpen} onOpenChange={setIsEngineerPopoverOpen}>
                                 <PopoverTrigger asChild>
                                   <FormControl>
                                     <div className="relative">
@@ -349,8 +304,8 @@ export default function EditReportPage() {
                                           } else {
                                             onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
                                           }
-                                          if (!openEngineerPopovers[index]) {
-                                            toggleEngineerPopover(index);
+                                          if (!isEngineerPopoverOpen) {
+                                            setIsEngineerPopoverOpen(true);
                                           }
                                         }}
                                         className="pr-10"
@@ -371,7 +326,7 @@ export default function EditReportPage() {
                                             key={engineer.id}
                                             onSelect={() => {
                                               onChange(engineer);
-                                              toggleEngineerPopover(index);
+                                              setIsEngineerPopoverOpen(false);
                                             }}
                                           >
                                             <Check
@@ -393,15 +348,13 @@ export default function EditReportPage() {
                           )}
                         />
                         
-                        {(form.watch(`engineers.${index}.lastName`) || form.watch(`engineers.${index}.specialization`)) && (
+                        {(form.watch('engineer.lastName') || form.watch('engineer.specialization')) && (
                             <div className="text-sm text-muted-foreground pl-1 space-y-1">
-                                {form.watch(`engineers.${index}.lastName`) && <p><strong>Last Name:</strong> {form.watch(`engineers.${index}.lastName`)}</p>}
-                                {form.watch(`engineers.${index}.specialization`) && <p><strong>Specialization:</strong> {form.watch(`engineers.${index}.specialization`)}</p>}
+                                {form.watch('engineer.lastName') && <p><strong>Last Name:</strong> {form.watch('engineer.lastName')}</p>}
+                                {form.watch('engineer.specialization') && <p><strong>Specialization:</strong> {form.watch('engineer.specialization')}</p>}
                             </div>
                         )}
-                         {index < fields.length - 1 && <Separator className="my-4"/>}
                       </div>
-                    ))}
                 </div>
 
                 <FormField
