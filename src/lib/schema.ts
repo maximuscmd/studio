@@ -45,3 +45,19 @@ export type Engineer = z.infer<typeof engineerFormSchema> & { id: string };
 export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
+
+// Report schema
+export const reportFormSchema = z.object({
+  title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+  reportNumber: z.string().optional(),
+  date: z.date({ required_error: "A report date is required." }),
+  clientId: z.string({ required_error: "A client must be selected." }).min(1, { message: "A client must be selected." }),
+  engineerIds: z.array(z.string()).min(1, { message: "At least one engineer must be assigned." }),
+  content: z.string().min(10, { message: "Report content must be at least 10 characters." }),
+});
+
+export type Report = z.infer<typeof reportFormSchema> & { 
+  id: string,
+  client: Client,
+  engineers: Engineer[],
+};

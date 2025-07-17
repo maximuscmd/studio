@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench } from "lucide-react";
+import { Users, Wrench, FileText } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -16,6 +16,12 @@ export default function Home() {
       description: "Access and manage engineer data.",
       href: "/engineer-data",
       icon: <Wrench className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Report Data",
+      description: "Create and manage reports.",
+      href: "/report-data",
+      icon: <FileText className="w-8 h-8 text-primary" />,
     },
   ];
 
