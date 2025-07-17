@@ -315,7 +315,7 @@ export default function NewReportPage() {
                   )}
                 />
                 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
                   control={form.control}
                   name="date"
@@ -357,7 +357,7 @@ export default function NewReportPage() {
                     </FormItem>
                   )}
                 />
-                <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-4">
                   <FormField
                     control={form.control}
                     name="startTime"
