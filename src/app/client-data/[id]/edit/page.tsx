@@ -12,11 +12,12 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { clientFormSchema, type Client } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
+import { ArrowLeft, PlusCircle, Trash2, Printer } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { PrintContactCardDialog } from '@/components/print-contact-card-dialog';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -27,6 +28,8 @@ export default function EditClientPage() {
   const [loading, setLoading] = useState(true);
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const [contactToPrint, setContactToPrint] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
+
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -125,6 +128,7 @@ export default function EditClientPage() {
   }
 
   return (
+    <>
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
         <Button variant="outline" size="icon" asChild>
@@ -233,17 +237,35 @@ export default function EditClientPage() {
                 </div>
                 {fields.map((field, index) => (
                   <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                    {fields.length > 1 && (
+                    <div className="absolute top-2 right-2 flex gap-1">
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                        onClick={() => remove(index)}
+                        className="text-muted-foreground hover:text-primary"
+                        onClick={() => {
+                          const clientData = form.getValues();
+                          const contactData = form.getValues(`contactPersons.${index}`);
+                          setContactToPrint({ 
+                            client: { id: clientId, ...clientData }, 
+                            contact: contactData 
+                          });
+                        }}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Printer className="h-4 w-4" />
                       </Button>
-                    )}
+                      {fields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => remove(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
                     <FormField
                       control={form.control}
                       name={`contactPersons.${index}.firstName`}
@@ -344,5 +366,12 @@ export default function EditClientPage() {
         </form>
       </Form>
     </main>
+    <PrintContactCardDialog
+      isOpen={!!contactToPrint.contact}
+      onClose={() => setContactToPrint({ client: null, contact: null })}
+      client={contactToPrint.client}
+      contact={contactToPrint.contact}
+    />
+    </>
   );
 }

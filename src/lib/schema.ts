@@ -2,13 +2,14 @@
 import { z } from 'zod';
 
 const contactPersonSchema = z.object({
-  firstName: z.string(),
+  firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional(),
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
 });
+export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
 // Skema untuk validasi formulir (tanpa ID)
 export const clientFormSchema = z.object({
