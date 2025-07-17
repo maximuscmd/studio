@@ -10,63 +10,8 @@ import type { Client } from '@/lib/schema';
 import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const MOCK_CLIENTS: Client[] = [
-  {
-    id: '1',
-    name: 'PT. Teknologi Maju',
-    code: 'TM-001',
-    email: 'contact@teknologimaju.com',
-    phone: '081234567890',
-    address: 'Jl. Jenderal Sudirman No. 1, Jakarta',
-    contactPersons: [
-      {
-        firstName: 'Budi',
-        lastName: 'Santoso',
-        email: 'budi.s@teknologimaju.com',
-        phone: '081234567891',
-        occupation: 'Project Manager',
-        address: 'Jl. Gatot Subroto No. 2, Jakarta'
-      }
-    ]
-  },
-  {
-    id: '2',
-    name: 'CV. Solusi Prima',
-    code: 'SP-002',
-    email: 'info@solusiprima.co.id',
-    phone: '082345678901',
-    address: 'Jl. MH Thamrin No. 3, Bandung',
-    contactPersons: [
-      {
-        firstName: 'Citra',
-        lastName: 'Wijayanti',
-        email: 'citra.w@solusiprima.co.id',
-        phone: '082345678902',
-        occupation: 'Head of Procurement',
-        address: 'Jl. Asia Afrika No. 4, Bandung'
-      }
-    ]
-  },
-   {
-    id: '3',
-    name: 'PT. Inovasi Digital',
-    code: 'ID-003',
-    email: 'hello@inovasidigital.id',
-    phone: '08111222333',
-    address: 'Jl. Raya Darmo No. 5, Surabaya',
-    contactPersons: [
-       {
-        firstName: 'Adi',
-        lastName: 'Nugroho',
-        email: 'adi.n@inovasidigital.id',
-        phone: '08111222444',
-        occupation: 'CEO',
-        address: 'Graha Family Blok A, Surabaya'
-      }
-    ]
-  },
-];
+import { db } from '@/lib/firebase';
+import { collection, getDocs, onSnapshot } from 'firebase/firestore';
 
 
 export default function ClientDataPage() {
@@ -75,9 +20,18 @@ export default function ClientDataPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // TODO: Fetch data from database
-    setClients(MOCK_CLIENTS);
-    setLoading(false);
+    const clientsCollectionRef = collection(db, 'clients');
+    
+    const unsubscribe = onSnapshot(clientsCollectionRef, (querySnapshot) => {
+        const clientsData = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as Client));
+        setClients(clientsData);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
 
@@ -167,7 +121,7 @@ export default function ClientDataPage() {
              renderLoadingSkeleton()
           ) : clients.length === 0 ? (
             <div className="text-center py-12">
-                <p className="text-muted-foreground">No clients added yet.</p>
+                <p className="text-muted-foreground">No clients added yet. Click "New Client" to get started.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

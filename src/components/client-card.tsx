@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
 import { formatWhatsAppLink } from '@/lib/utils';
+import { db } from '@/lib/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
 
 interface ClientCardProps {
   client: Client;
@@ -21,12 +23,17 @@ interface ClientCardProps {
 export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted }: ClientCardProps) {
   const { toast } = useToast();
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      // TODO: Delete from database
-      console.log("Deleting client:", client.id);
-      toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
-      onClientDeleted([client.id]);
+      try {
+        const clientDocRef = doc(db, 'clients', client.id);
+        await deleteDoc(clientDocRef);
+        toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
+        onClientDeleted([client.id]);
+      } catch (error) {
+        toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
+        console.error("Error deleting client: ", error);
+      }
     }
   };
 

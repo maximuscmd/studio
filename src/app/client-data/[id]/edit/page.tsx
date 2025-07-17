@@ -18,6 +18,8 @@ import { ArrowLeft, PlusCircle, Trash2, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -26,10 +28,8 @@ export default function EditClientPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [client, setClient] = useState<Client | null>(null);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
-
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -53,28 +53,37 @@ export default function EditClientPage() {
       setLoading(false);
       return;
     };
-    // TODO: Fetch client from database by ID
+    
     const fetchClient = async () => {
-        // const clientData = await getClientById(clientId); // Placeholder
-        const clientData = null; // Remove this line when you have DB logic
-        if (clientData) {
-          setClient(clientData);
-          form.reset({
-            ...clientData,
-            contactPersons: clientData.contactPersons?.length ? clientData.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
-          });
-        } else {
-          toast({
-            title: 'Error',
-            description: 'Client not found.',
-            variant: 'destructive',
-          });
-          router.push('/client-data');
+        try {
+            const clientDocRef = doc(db, 'clients', clientId);
+            const clientDoc = await getDoc(clientDocRef);
+
+            if (clientDoc.exists()) {
+                const clientData = clientDoc.data() as Client;
+                form.reset({
+                    ...clientData,
+                    contactPersons: clientData.contactPersons?.length ? clientData.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+                });
+            } else {
+                toast({
+                    title: 'Error',
+                    description: 'Client not found.',
+                    variant: 'destructive',
+                });
+                router.push('/client-data');
+            }
+        } catch (error) {
+             toast({
+                title: 'Error',
+                description: 'Failed to fetch client data.',
+                variant: 'destructive',
+            });
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }
-    // fetchClient(); // Uncomment when ready to fetch from DB
-    setLoading(false); // Remove this line when fetching from DB
+    fetchClient();
   }, [clientId, form, router, toast]);
 
   const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
@@ -82,11 +91,12 @@ export default function EditClientPage() {
     return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
   };
   
-  const onSubmit = (data: ClientFormValues) => {
+  const onSubmit = async (data: ClientFormValues) => {
+    if (!clientId) return;
     try {
-      // TODO: Update client in database
-      const updatedData = { ...client, ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) };
-      console.log("Client data to be updated:", updatedData);
+      const clientDocRef = doc(db, 'clients', clientId);
+      const updatedData = { ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) };
+      await updateDoc(clientDocRef, updatedData);
 
       toast({
         title: 'Client Updated',
@@ -99,6 +109,7 @@ export default function EditClientPage() {
         description: 'Failed to update client.',
         variant: 'destructive',
       });
+      console.error("Error updating document: ", error);
     }
   };
   

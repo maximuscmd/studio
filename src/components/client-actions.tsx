@@ -7,6 +7,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
+import { db } from '@/lib/firebase';
+import { doc, deleteDoc, writeBatch } from 'firebase/firestore';
 
 interface ClientActionsProps {
   selectedClients: Client[];
@@ -18,13 +20,19 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedClients.length} selected client(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedClients.map(c => c.id);
-        // TODO: Delete from database
-        console.log("Clients to be deleted:", selectedIds);
+        const batch = writeBatch(db);
+        
+        selectedIds.forEach(id => {
+          const clientDocRef = doc(db, 'clients', id);
+          batch.delete(clientDocRef);
+        });
+
+        await batch.commit();
         
         toast({
           title: 'Clients Deleted',
@@ -38,6 +46,7 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
           description: 'An unexpected error occurred while deleting clients.',
           variant: 'destructive',
         });
+        console.error("Error deleting clients: ", error);
       } finally {
         setIsDeleting(false);
       }

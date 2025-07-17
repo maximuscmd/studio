@@ -15,13 +15,14 @@ import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
-  // const [clients, setClients] = useLocalStorage<Client[]>('clients', []); // Replaced with DB logic later
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -45,16 +46,15 @@ export default function NewClientPage() {
     return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
   };
 
-  const onSubmit = (data: ClientFormValues) => {
+  const onSubmit = async (data: ClientFormValues) => {
     try {
-      const newClient: Client = {
+      const newClientData = {
         ...data,
         contactPersons: filterEmptyContactPersons(data.contactPersons),
-        id: Date.now().toString(),
       };
-      // TODO: Save to database instead of localStorage
-      // setClients([...clients, newClient]);
-      console.log("New client data to be saved:", newClient);
+      
+      const docRef = await addDoc(collection(db, "clients"), newClientData);
+      console.log("New client added with ID: ", docRef.id);
       
       toast({
         title: 'Client Added',
@@ -63,10 +63,11 @@ export default function NewClientPage() {
       router.push('/client-data');
     } catch (error) {
        toast({
-        title: 'Error',
+        title: 'Error Adding Client',
         description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
+      console.error("Error adding document: ", error);
     }
   };
 

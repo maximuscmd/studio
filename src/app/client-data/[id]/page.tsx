@@ -12,6 +12,8 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 
 export default function ClientPreviewPage() {
   const params = useParams();
@@ -23,17 +25,27 @@ export default function ClientPreviewPage() {
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    // TODO: Fetch client from database by ID
-    const fetchClient = async () => {
-        // const foundClient = await getClientById(clientId); // Placeholder
-        const foundClient = null; // Remove this line when you have DB logic
-        if (foundClient) {
-          setClient(foundClient);
-        }
+    if (!clientId) {
         setLoading(false);
+        return;
     }
-    // fetchClient();
-    setLoading(false);
+    const fetchClient = async () => {
+        try {
+            const clientDocRef = doc(db, 'clients', clientId);
+            const clientDoc = await getDoc(clientDocRef);
+            if (clientDoc.exists()) {
+              setClient({ id: clientDoc.id, ...clientDoc.data() } as Client);
+            } else {
+              setClient(null);
+            }
+        } catch (error) {
+            console.error("Error fetching client:", error);
+            setClient(null);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchClient();
   }, [clientId]);
 
   const handlePrint = () => {
