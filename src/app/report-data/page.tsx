@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, User, Calendar } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -118,12 +118,17 @@ export default function ReportDataPage() {
                     </div>
                     {report.engineers && report.engineers.length > 0 && (
                         <div className="flex items-start gap-2">
-                            <User className="h-4 w-4 mt-0.5 text-muted-foreground"/>
+                            <Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                              <div>
                                 <p className="font-semibold text-foreground">Assigned Engineers</p>
-                                <p className="text-muted-foreground">
-                                    {report.engineers.map(e => `${e.firstName} ${e.lastName || ''}`).join(', ')}
-                                </p>
+                                <ul className="text-muted-foreground list-disc pl-4">
+                                    {report.engineers.map((e, index) => (
+                                      <li key={index}>
+                                        {`${e.firstName} ${e.lastName || ''}`}
+                                        {e.specialization && ` (${e.specialization})`}
+                                      </li>
+                                    ))}
+                                </ul>
                             </div>
                         </div>
                     )}

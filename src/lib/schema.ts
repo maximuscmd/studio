@@ -46,18 +46,27 @@ export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
 
+// Schema for manually entered engineer in report
+export const manualEngineerSchema = z.object({
+  firstName: z.string().min(1, { message: "First name is required." }),
+  lastName: z.string().optional(),
+  specialization: z.string().optional(),
+});
+export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
+
+
 // Report schema
 export const reportFormSchema = z.object({
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportNumber: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientId: z.string({ required_error: "A client must be selected." }).min(1, { message: "A client must be selected." }),
-  engineerIds: z.array(z.string()).min(1, { message: "At least one engineer must be assigned." }),
+  engineers: z.array(manualEngineerSchema).min(1, { message: "At least one engineer must be assigned." }),
   content: z.string().min(10, { message: "Report content must be at least 10 characters." }),
 });
 
-export type Report = z.infer<typeof reportFormSchema> & { 
+export type Report = Omit<z.infer<typeof reportFormSchema>, 'engineers'> & { 
   id: string,
   client: Client,
-  engineers: Engineer[],
+  engineers: ManualEngineer[],
 };

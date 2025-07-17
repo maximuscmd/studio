@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,12 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Client, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, User, Mail, Phone, Briefcase } from 'lucide-react';
+import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer } from '@/lib/schema';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, User, Mail, Phone, Briefcase, PlusCircle, Trash2 } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Separator } from '@/components/ui/separator';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -29,10 +30,8 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
   const [clients] = useLocalStorage<Client[]>('clients', []);
-  const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
-
+  
   const [clientOpen, setClientOpen] = useState(false);
-  const [engineersOpen, setEngineersOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -46,26 +45,33 @@ export default function NewReportPage() {
       reportNumber: '',
       date: new Date(),
       clientId: '',
-      engineerIds: [],
+      engineers: [{ firstName: '', lastName: '', specialization: '' }],
       content: '',
     },
+  });
+  
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "engineers",
   });
 
   const onSubmit = (data: ReportFormValues) => {
     try {
       const selectedClient = clients.find(c => c.id === data.clientId);
-      const selectedEngineers = engineers.filter(e => data.engineerIds.includes(e.id));
       
       if (!selectedClient) {
         toast({ title: 'Error', description: 'Selected client not found.', variant: 'destructive' });
         return;
       }
+      
+      // Filter out empty engineers before saving
+      const filledEngineers = data.engineers.filter(e => e.firstName);
 
       const newReport: Report = {
         ...data,
         id: Date.now().toString(),
         client: selectedClient,
-        engineers: selectedEngineers,
+        engineers: filledEngineers,
       };
       setReports([...reports, newReport]);
       toast({
@@ -86,11 +92,6 @@ export default function NewReportPage() {
     const clientId = form.watch('clientId');
     return clients.find(c => c.id === clientId);
   }, [form, clients]);
-
-  const selectedEngineers = useMemo(() => {
-    const engineerIds = form.watch('engineerIds');
-    return engineers.filter(e => engineerIds.includes(e.id));
-  }, [form, engineers]);
 
 
   return (
@@ -260,82 +261,74 @@ export default function NewReportPage() {
                 </div>
 
                  <div className="space-y-4 rounded-md border p-4">
-                    <h3 className="text-lg font-medium">Assigned Engineers</h3>
-                     <FormField
-                        control={form.control}
-                        name="engineerIds"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Engineers</FormLabel>
-                            <Popover open={engineersOpen} onOpenChange={setEngineersOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        aria-expanded={engineersOpen}
-                                        className="w-full justify-between"
-                                    >
-                                        {field.value?.length > 0
-                                            ? `${field.value.length} engineer(s) selected`
-                                            : "Select engineer(s)..."}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                    <Command>
-                                        <CommandInput placeholder="Search engineers..." />
-                                        <CommandList>
-                                            <CommandEmpty>No engineers found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {engineers.map((engineer) => (
-                                                    <CommandItem
-                                                        key={engineer.id}
-                                                        value={`${engineer.firstName} ${engineer.lastName || ''}`}
-                                                        onSelect={() => {
-                                                            const currentIds = field.value || [];
-                                                            const newIds = currentIds.includes(engineer.id)
-                                                                ? currentIds.filter(id => id !== engineer.id)
-                                                                : [...currentIds, engineer.id];
-                                                            form.setValue("engineerIds", newIds, { shouldValidate: true });
-                                                        }}
-                                                    >
-                                                        <Check
-                                                            className={cn(
-                                                                "mr-2 h-4 w-4",
-                                                                field.value?.includes(engineer.id) ? "opacity-100" : "opacity-0"
-                                                            )}
-                                                        />
-                                                        {`${engineer.firstName} ${engineer.lastName || ''}`}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                            </FormItem>
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-lg font-medium">Assigned Engineers</h3>
+                      <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => append({ firstName: '', lastName: '', specialization: '' })}
+                        >
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Add Engineer
+                        </Button>
+                    </div>
+
+                    {fields.map((field, index) => (
+                      <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
+                        {fields.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                            onClick={() => remove(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         )}
-                    />
-                    {selectedEngineers.length > 0 && (
-                        <div className="space-y-2 pt-2">
-                            {selectedEngineers.map(engineer => (
-                                <Card key={engineer.id} className="bg-muted/50">
-                                    <CardContent className="p-3 text-sm flex items-start gap-3">
-                                        <User className="h-5 w-5 mt-0.5 text-muted-foreground" />
-                                        <div className="flex-1">
-                                            <p className="font-semibold">{engineer.firstName} {engineer.lastName || ''}</p>
-                                            <div className="text-muted-foreground text-xs space-y-1 mt-1">
-                                                 {engineer.specialization && <p className="flex items-center gap-1.5"><Briefcase className="h-3 w-3"/>{engineer.specialization}</p>}
-                                                 {engineer.email && <p className="flex items-center gap-1.5"><Mail className="h-3 w-3"/>{engineer.email}</p>}
-                                                 {engineer.phone && <p className="flex items-center gap-1.5"><Phone className="h-3 w-3"/>{engineer.phone}</p>}
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                     )}
+                        <FormField
+                          control={form.control}
+                          name={`engineers.${index}.firstName`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>First Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g. John" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`engineers.${index}.lastName`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Last Name (Optional)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g. Doe" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`engineers.${index}.specialization`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Specialization (Optional)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g. Electrical Engineer" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                         {index < fields.length - 1 && <Separator className="my-4"/>}
+                      </div>
+                    ))}
                 </div>
 
                 <FormField
