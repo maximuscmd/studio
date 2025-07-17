@@ -61,35 +61,36 @@ export const manualEngineerSchema = z.object({
 export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
 
-// Report schema
-export const reportFormSchema = z.object({
-  id: z.string().optional(), // for editing
+const workSchema = z.object({
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
-  reportCode: z.string().optional(),
   machineName: z.string().optional(),
-  date: z.date({ required_error: "A report date is required." }),
-  clientName: z.string().min(1, { message: "A client name must be entered." }),
-  engineer: manualEngineerSchema.refine(data => data.firstName, {
-    message: "At least one engineer must be assigned.",
-    path: ["firstName"],
-  }),
   content: z.string().min(10, { message: "The report content must be at least 10 characters." }),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
 });
 
+export type Work = z.infer<typeof workSchema>;
+
+// Report schema
+export const reportFormSchema = z.object({
+  id: z.string().optional(), // for editing
+  reportCode: z.string().optional(),
+  date: z.date({ required_error: "A report date is required." }),
+  clientName: z.string().min(1, { message: "A client name must be entered." }),
+  engineer: manualEngineerSchema.refine(data => data.firstName, {
+    message: "At least one engineer must be assigned.",
+    path: ["firstName"],
+  }),
+  works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
+});
+
 export type Report = { 
   id: string,
-  title: string,
   reportCode?: string,
-  machineName?: string,
   date: Date,
   clientName: string,
   client?: Client, // The full client object, optional if manually entered
   engineers: ManualEngineer[],
-  content: string,
-  startTime?: string,
-  endTime?: string,
-  totalTime?: string,
+  works: Work[],
 };

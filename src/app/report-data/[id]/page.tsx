@@ -103,7 +103,7 @@ export default function ReportPreviewPage() {
                 <FileText className="w-6 h-6 text-primary" />
             </div>
             <div className="flex-1">
-                <CardTitle className="text-2xl">{report.title}</CardTitle>
+                <CardTitle className="text-2xl">Report for {report.clientName}</CardTitle>
                 <CardDescription className="flex flex-col items-start mt-1">
                     {report.reportCode && <span>Report Code: {report.reportCode}</span>}
                     <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
@@ -127,12 +127,6 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-                 <div className="space-y-4">
-                    <h3 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h3>
-                    <div className="pl-6 text-sm">
-                        <p className="font-medium text-foreground">{report.machineName || 'N/A'}</p>
-                    </div>
-                </div>
                 {report.engineers && report.engineers.length > 0 && (
                     <div className="space-y-4">
                         <h3 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h3>
@@ -146,33 +140,47 @@ export default function ReportPreviewPage() {
                         </ul>
                     </div>
                 )}
-                {(report.startTime || report.endTime || report.totalTime) && (
-                    <div className="space-y-4">
-                        <h3 className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h3>
-                        <div className="pl-6 text-sm grid grid-cols-3 gap-2">
-                           <div>
-                             <p className="font-medium text-foreground">Start</p>
-                             <p className="text-muted-foreground">{report.startTime || 'N/A'}</p>
-                           </div>
-                           <div>
-                             <p className="font-medium text-foreground">End</p>
-                             <p className="text-muted-foreground">{report.endTime || 'N/A'}</p>
-                           </div>
-                            <div>
-                             <p className="font-medium text-foreground">Total</p>
-                             <p className="text-muted-foreground">{report.totalTime || 'N/A'}</p>
-                           </div>
-                        </div>
-                    </div>
-                )}
             </div>
             <Separator />
-             <div className="space-y-2">
-                <h3 className="font-semibold">Activity/Work Description</h3>
-                <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
-                   <p className="whitespace-pre-wrap">{report.content || 'No content provided.'}</p>
+             {report.works.map((work, index) => (
+                <div key={index} className="space-y-4">
+                    <h3 className="font-semibold text-xl">{work.title}</h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <h4 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
+                             <div className="pl-6 text-sm">
+                                <p className="font-medium text-foreground">{work.machineName || 'N/A'}</p>
+                            </div>
+                        </div>
+                         {(work.startTime || work.endTime || work.totalTime) && (
+                            <div className="space-y-2">
+                                <h4 className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
+                                <div className="pl-6 text-sm grid grid-cols-3 gap-2">
+                                <div>
+                                    <p className="font-medium text-foreground">Start</p>
+                                    <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
+                                </div>
+                                <div>
+                                    <p className="font-medium text-foreground">End</p>
+                                    <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
+                                </div>
+                                    <div>
+                                    <p className="font-medium text-foreground">Total</p>
+                                    <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
+                                </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    <div className="space-y-2">
+                        <h4 className="font-semibold">Activity/Work Description</h4>
+                        <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
+                        <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
+                        </div>
+                    </div>
+                    {index < report.works.length - 1 && <Separator className="my-8" />}
                 </div>
-            </div>
+             ))}
         </CardContent>
       </Card>
 

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye, HardHat, Clock } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,12 +22,12 @@ export default function ReportDataPage() {
     setIsClient(true);
   }, []);
 
-  const handleDelete = (reportId: string, reportTitle: string) => {
-    if (confirm(`Are you sure you want to delete the report "${reportTitle}"?`)) {
+  const handleDelete = (reportId: string, clientName: string) => {
+    if (confirm(`Are you sure you want to delete the report for "${clientName}"?`)) {
       setReports(reports.filter(r => r.id !== reportId));
       toast({
         title: 'Report Deleted',
-        description: `The report "${reportTitle}" has been deleted.`,
+        description: `The report for "${clientName}" has been deleted.`,
       });
     }
   };
@@ -92,7 +92,7 @@ export default function ReportDataPage() {
                 <Card key={report.id} className="flex flex-col">
                   <CardHeader>
                     <CardTitle className="hover:underline">
-                      <Link href={`/report-data/${report.id}`}>{report.title}</Link>
+                      <Link href={`/report-data/${report.id}`}>{report.works[0]?.title || 'Report'}</Link>
                     </CardTitle>
                     {report.reportCode && <CardDescription>Report Code: {report.reportCode}</CardDescription>}
                   </CardHeader>
@@ -109,7 +109,7 @@ export default function ReportDataPage() {
                         Edit
                        </Link>
                     </Button>
-                    <Button variant="destructive" size="sm" onClick={() => handleDelete(report.id, report.title)}>
+                    <Button variant="destructive" size="sm" onClick={() => handleDelete(report.id, report.clientName)}>
                       <Trash2 className="mr-2 h-4 w-4" />
                       Delete
                     </Button>
@@ -127,20 +127,20 @@ export default function ReportDataPage() {
                             {report.client && <p className="text-muted-foreground">{report.client.email || 'No email'}</p>}
                         </div>
                     </div>
-                     {report.machineName && (
+                     {report.works[0]?.machineName && (
                         <div className="flex items-start gap-2">
                             <HardHat className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                             <div>
-                                <p className="font-semibold text-foreground">{report.machineName}</p>
+                                <p className="font-semibold text-foreground">{report.works[0].machineName}</p>
                             </div>
                         </div>
                     )}
-                     {(report.startTime || report.endTime) && (
+                     {(report.works[0]?.startTime || report.works[0]?.endTime) && (
                         <div className="flex items-start gap-2">
                             <Clock className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                             <div>
-                                <p className="font-semibold text-foreground">{report.startTime || 'N/A'} - {report.endTime || 'N/A'}</p>
-                                {report.totalTime && <p className="text-muted-foreground">Total: {report.totalTime}</p>}
+                                <p className="font-semibold text-foreground">{report.works[0].startTime || 'N/A'} - {report.works[0].endTime || 'N/A'}</p>
+                                {report.works[0].totalTime && <p className="text-muted-foreground">Total: {report.works[0].totalTime}</p>}
                             </div>
                         </div>
                     )}
