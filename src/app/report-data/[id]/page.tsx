@@ -1,0 +1,165 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { type Report } from '@/lib/schema';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
+
+export default function ReportPreviewPage() {
+  const params = useParams();
+  const router = useRouter();
+  const [reports] = useLocalStorage<Report[]>('reports', []);
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
+
+  useEffect(() => {
+    const foundReport = reports.find(r => r.id === reportId);
+    if (foundReport) {
+      setReport(foundReport);
+    }
+    setLoading(false);
+  }, [reportId, reports]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  if (loading) {
+    return (
+      <main className="flex-1 p-6 md:p-8">
+        <div className="flex items-center gap-4 mb-8">
+           <Skeleton className="h-10 w-10 rounded-md" />
+           <Skeleton className="h-8 w-48" />
+        </div>
+        <Card className="print:shadow-none print:border-none">
+            <CardHeader>
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-40 w-full" />
+            </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!report) {
+    return (
+      <main className="flex-1 p-6 md:p-8 flex flex-col items-center justify-center text-center">
+        <FileText className="w-16 h-16 text-muted-foreground mb-4" />
+        <h1 className="text-2xl font-bold mb-2">Report Not Found</h1>
+        <p className="text-muted-foreground mb-4">The report you are looking for does not exist or has been deleted.</p>
+        <Button asChild>
+          <Link href="/report-data">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Reports
+          </Link>
+        </Button>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 p-6 md:p-8">
+      <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/report-data">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back to reports</span>
+            </Link>
+          </Button>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight">Report Preview</h1>
+        </div>
+        <div className="flex gap-2">
+           <Button variant="outline" onClick={handlePrint}>
+            <Printer className="mr-2 h-4 w-4" />
+            Print
+          </Button>
+          <Button asChild>
+            <Link href={`/report-data/${report.id}/edit`}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <Card id="print-area" className="print:shadow-none print:border-none">
+        <CardHeader className="flex-row items-start gap-4">
+            <div className="bg-primary/10 p-3 rounded-md print:hidden">
+                <FileText className="w-6 h-6 text-primary" />
+            </div>
+            <div className="flex-1">
+                <CardTitle className="text-2xl">{report.title}</CardTitle>
+                <CardDescription>
+                    {report.reportNumber && <Badge variant="outline" className="mr-2">{report.reportNumber}</Badge>}
+                    Report generated on {format(new Date(report.date), 'PPP')}
+                </CardDescription>
+            </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <Separator />
+            <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                    <h3 className="font-semibold flex items-center gap-2"><Building className="w-4 h-4 text-muted-foreground"/> Client Information</h3>
+                    <div className="pl-6 text-sm">
+                        <p className="font-medium text-foreground">{report.clientName}</p>
+                        {report.client && (
+                            <div className="text-muted-foreground">
+                                {report.client.email && <p>{report.client.email}</p>}
+                                {report.client.phone && <p>{report.client.phone}</p>}
+                                {report.client.address && <p>{report.client.address}</p>}
+                            </div>
+                        )}
+                    </div>
+                </div>
+                {report.engineers && report.engineers.length > 0 && (
+                    <div className="space-y-4">
+                        <h3 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Assigned Engineers</h3>
+                        <ul className="pl-6 space-y-2 text-sm">
+                            {report.engineers.map((e, index) => (
+                                <li key={index}>
+                                    <p className="font-medium text-foreground">{e.firstName} {e.lastName || ''}</p>
+                                    {e.specialization && <p className="text-muted-foreground">{e.specialization}</p>}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
+            <Separator />
+             <div className="space-y-2">
+                <h3 className="font-semibold">Report Content</h3>
+                <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
+                   <p className="whitespace-pre-wrap">{report.content}</p>
+                </div>
+            </div>
+        </CardContent>
+      </Card>
+
+      <style jsx global>{`
+        @media print {
+            body {
+                background: white;
+            }
+            main {
+                padding: 0;
+            }
+        }
+      `}</style>
+    </main>
+  );
+}

@@ -51,12 +51,19 @@ export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional(),
   specialization: z.string().optional(),
+  // Include other engineer fields if they are part of the manual entry
+  id: z.string().optional(),
+  code: z.string().optional(),
+  email: z.string().email().optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
 });
 export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
 
 // Report schema
 export const reportFormSchema = z.object({
+  id: z.string().optional(), // for editing
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportNumber: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),

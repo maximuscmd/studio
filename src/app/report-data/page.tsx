@@ -5,12 +5,20 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
+} from "@/components/ui/dropdown-menu"
+import { MoreVertical } from "lucide-react"
 
 export default function ReportDataPage() {
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
@@ -91,16 +99,37 @@ export default function ReportDataPage() {
                 <Card key={report.id} className="flex flex-col">
                   <CardHeader>
                     <CardTitle className="flex justify-between items-start">
-                      <span className="flex-1">{report.title}</span>
-                       <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="w-8 h-8 -mr-2 -mt-2 shrink-0"
-                          onClick={() => handleDelete(report.id, report.title)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                          <span className="sr-only">Delete Report</span>
-                        </Button>
+                      <Link href={`/report-data/${report.id}`} className="flex-1 hover:underline">{report.title}</Link>
+                       <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                             <Button variant="ghost" size="icon" className="w-8 h-8 -mr-2 -mt-2 shrink-0">
+                                <MoreVertical className="h-4 w-4" />
+                                <span className="sr-only">More actions</span>
+                              </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                             <DropdownMenuItem asChild>
+                                <Link href={`/report-data/${report.id}`}>
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  <span>Preview</span>
+                                </Link>
+                              </DropdownMenuItem>
+                             <DropdownMenuItem asChild>
+                                <Link href={`/report-data/${report.id}/edit`}>
+                                  <Pencil className="mr-2 h-4 w-4" />
+                                  <span>Edit</span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                             <DropdownMenuItem 
+                                onSelect={() => handleDelete(report.id, report.title)}
+                                className="text-destructive"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete</span>
+                              </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                     </CardTitle>
                     {report.reportNumber && <CardDescription>{report.reportNumber}</CardDescription>}
                   </CardHeader>
@@ -134,7 +163,9 @@ export default function ReportDataPage() {
                     )}
                   </CardContent>
                   <CardFooter>
-                    {/* Future actions like view details can go here */}
+                    <Button variant="secondary" size="sm" asChild>
+                       <Link href={`/report-data/${report.id}`}>View Details</Link>
+                    </Button>
                   </CardFooter>
                 </Card>
               ))}
