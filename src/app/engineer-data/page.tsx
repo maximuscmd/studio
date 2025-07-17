@@ -11,6 +11,29 @@ import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const MOCK_ENGINEERS: Engineer[] = [
+    {
+        id: '1',
+        firstName: 'Andi',
+        lastName: 'Prasetyo',
+        code: 'ENG-001',
+        specialization: 'Mechanical Engineer',
+        email: 'andi.p@example.com',
+        phone: '081298765432',
+        address: 'Jl. Merdeka No. 10, Jakarta'
+    },
+    {
+        id: '2',
+        firstName: 'Siti',
+        lastName: 'Aisyah',
+        code: 'ENG-002',
+        specialization: 'Electrical Engineer',
+        email: 'siti.a@example.com',
+        phone: '081387654321',
+        address: 'Jl. Pahlawan No. 20, Surabaya'
+    }
+];
+
 export default function EngineerDataPage() {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [selectedEngineers, setSelectedEngineers] = useState<string[]>([]);
@@ -18,6 +41,7 @@ export default function EngineerDataPage() {
 
   useEffect(() => {
     // TODO: Fetch data from database
+    setEngineers(MOCK_ENGINEERS);
     setLoading(false);
   }, []);
 
