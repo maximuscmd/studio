@@ -11,14 +11,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator
-} from "@/components/ui/dropdown-menu"
-import { MoreVertical } from "lucide-react"
+import { Separator } from '@/components/ui/separator';
 
 export default function ReportDataPage() {
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
@@ -98,38 +91,8 @@ export default function ReportDataPage() {
               {reports.slice().reverse().map((report) => (
                 <Card key={report.id} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle className="flex justify-between items-start">
-                      <Link href={`/report-data/${report.id}`} className="flex-1 hover:underline">{report.title}</Link>
-                       <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                             <Button variant="ghost" size="icon" className="w-8 h-8 -mr-2 -mt-2 shrink-0">
-                                <MoreVertical className="h-4 w-4" />
-                                <span className="sr-only">More actions</span>
-                              </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                             <DropdownMenuItem asChild>
-                                <Link href={`/report-data/${report.id}`}>
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  <span>Preview</span>
-                                </Link>
-                              </DropdownMenuItem>
-                             <DropdownMenuItem asChild>
-                                <Link href={`/report-data/${report.id}/edit`}>
-                                  <Pencil className="mr-2 h-4 w-4" />
-                                  <span>Edit</span>
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                             <DropdownMenuItem 
-                                onSelect={() => handleDelete(report.id, report.title)}
-                                className="text-destructive"
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                <span>Delete</span>
-                              </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                    <CardTitle className="hover:underline">
+                      <Link href={`/report-data/${report.id}`}>{report.title}</Link>
                     </CardTitle>
                     {report.reportNumber && <CardDescription>{report.reportNumber}</CardDescription>}
                   </CardHeader>
@@ -162,9 +125,23 @@ export default function ReportDataPage() {
                         </div>
                     )}
                   </CardContent>
-                  <CardFooter>
+                  <Separator className="my-2"/>
+                  <CardFooter className="flex justify-end gap-2">
+                     <Button variant="outline" size="sm" asChild>
+                       <Link href={`/report-data/${report.id}`}>
+                        <Eye className="mr-2 h-4 w-4" />
+                        Preview
+                       </Link>
+                    </Button>
                     <Button variant="secondary" size="sm" asChild>
-                       <Link href={`/report-data/${report.id}`}>View Details</Link>
+                       <Link href={`/report-data/${report.id}/edit`}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Edit
+                       </Link>
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={() => handleDelete(report.id, report.title)}>
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
                     </Button>
                   </CardFooter>
                 </Card>
