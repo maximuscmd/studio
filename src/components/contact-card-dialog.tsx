@@ -36,9 +36,9 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
       const dataUrl = await htmlToImage.toPng(cardRef.current, { 
         cacheBust: true, 
         pixelRatio: 2,
-        // Filter out external stylesheets to prevent CORS issues
-        filter: (node: HTMLElement) => {
-            return (node.tagName !== 'LINK');
+        // Embed fonts directly to fix CORS issues with external stylesheets
+        style: {
+            fontFamily: "'Space Grotesk', sans-serif",
         }
       });
       return dataUrl;
