@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm, Controller } from 'react-hook-form';
@@ -50,8 +50,32 @@ export default function EditReportPage() {
       clientName: '',
       engineer: { firstName: '', lastName: '', specialization: '' },
       content: '',
+      startTime: '',
+      endTime: '',
+      totalTime: '',
     },
   });
+
+  const { watch, setValue } = form;
+  const startTime = watch('startTime');
+  const endTime = watch('endTime');
+
+  useEffect(() => {
+    if (startTime && endTime) {
+      const start = new Date(`1970-01-01T${startTime}:00`);
+      const end = new Date(`1970-01-01T${endTime}:00`);
+      if (end > start) {
+        const diffMs = end.getTime() - start.getTime();
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        setValue('totalTime', `${diffHours}h ${diffMins}m`);
+      } else {
+        setValue('totalTime', 'Invalid time range');
+      }
+    } else {
+      setValue('totalTime', '');
+    }
+  }, [startTime, endTime, setValue]);
 
   useEffect(() => {
     if (!reportId) {
@@ -69,6 +93,9 @@ export default function EditReportPage() {
         content: report.content || '',
         date: new Date(report.date),
         engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
+        startTime: report.startTime || '',
+        endTime: report.endTime || '',
+        totalTime: report.totalTime || '',
       });
     } else {
       toast({
@@ -95,6 +122,9 @@ export default function EditReportPage() {
         client: selectedClient,
         engineers: [data.engineer].filter(e => e.firstName),
         content: data.content,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        totalTime: data.totalTime,
       };
 
       setReports(reports.map(r => (r.id === reportId ? updatedReport : r)));
@@ -169,6 +199,7 @@ export default function EditReportPage() {
                                     <Input
                                         placeholder="Type or select a client"
                                         {...field}
+                                        value={field.value || ''}
                                         onChange={(e) => {
                                             const typedValue = e.target.value;
                                             field.onChange(typedValue);
@@ -200,7 +231,7 @@ export default function EditReportPage() {
                                       <Check
                                         className={cn(
                                           "mr-2 h-4 w-4",
-                                          client.name.toLowerCase() === field.value.toLowerCase() ? "opacity-100" : "opacity-0"
+                                          client.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
                                         )}
                                       />
                                       {client.name}
@@ -231,7 +262,7 @@ export default function EditReportPage() {
                                     <div className="relative">
                                       <Input
                                         placeholder="Type or select an engineer"
-                                        value={value.firstName || ''}
+                                        value={value?.firstName || ''}
                                         onChange={(e) => {
                                           const typedValue = e.target.value;
                                           const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
@@ -268,7 +299,7 @@ export default function EditReportPage() {
                                             <Check
                                               className={cn(
                                                 "mr-2 h-4 w-4",
-                                                (value as Engineer).id === engineer.id ? "opacity-100" : "opacity-0"
+                                                (value as Engineer)?.id === engineer.id ? "opacity-100" : "opacity-0"
                                               )}
                                             />
                                             {`${engineer.firstName} ${engineer.lastName || ''}`}
@@ -300,7 +331,7 @@ export default function EditReportPage() {
                     <FormItem>
                       <FormLabel>Report Title</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Weekly Progress Report" {...field} />
+                        <Input placeholder="e.g. Weekly Progress Report" {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -313,7 +344,7 @@ export default function EditReportPage() {
                     <FormItem>
                       <FormLabel>Report Number (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. REP-2024-001" {...field} />
+                        <Input placeholder="e.g. REP-2024-001" {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -328,14 +359,15 @@ export default function EditReportPage() {
                     <FormItem>
                       <FormLabel>Machine Name (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
+                        <Input placeholder="e.g. CNC Machine XYZ-123" {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-               <FormField
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                <FormField
                   control={form.control}
                   name="date"
                   render={({ field }) => (
@@ -376,6 +408,48 @@ export default function EditReportPage() {
                     </FormItem>
                   )}
                 />
+                <div className="grid grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} value={field.value || ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} value={field.value || ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="totalTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Total Time</FormLabel>
+                        <FormControl>
+                           <Input readOnly {...field} value={field.value || ''} className="bg-muted" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
                 <FormField
                     control={form.control}
                     name="content"
@@ -387,6 +461,7 @@ export default function EditReportPage() {
                             placeholder="Describe the activities, progress, and any issues..."
                             className="resize-y min-h-[150px]"
                             {...field}
+                             value={field.value || ''}
                             />
                         </FormControl>
                         <FormMessage />

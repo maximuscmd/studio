@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye, HardHat } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye, HardHat, Clock } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -132,6 +132,15 @@ export default function ReportDataPage() {
                             <HardHat className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                             <div>
                                 <p className="font-semibold text-foreground">{report.machineName}</p>
+                            </div>
+                        </div>
+                    )}
+                     {(report.startTime || report.endTime) && (
+                        <div className="flex items-start gap-2">
+                            <Clock className="h-4 w-4 mt-0.5 text-muted-foreground"/>
+                            <div>
+                                <p className="font-semibold text-foreground">{report.startTime || 'N/A'} - {report.endTime || 'N/A'}</p>
+                                {report.totalTime && <p className="text-muted-foreground">Total: {report.totalTime}</p>}
                             </div>
                         </div>
                     )}

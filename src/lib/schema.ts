@@ -74,6 +74,9 @@ export const reportFormSchema = z.object({
     path: ["firstName"],
   }),
   content: z.string().min(10, { message: "Report content must be at least 10 characters." }),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  totalTime: z.string().optional(),
 });
 
 export type Report = { 
@@ -86,4 +89,7 @@ export type Report = {
   client?: Client, // The full client object, optional if manually entered
   engineers: ManualEngineer[],
   content: string,
+  startTime?: string,
+  endTime?: string,
+  totalTime?: string,
 };

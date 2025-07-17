@@ -8,7 +8,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -145,12 +145,31 @@ export default function ReportPreviewPage() {
                         </ul>
                     </div>
                 )}
+                {(report.startTime || report.endTime || report.totalTime) && (
+                    <div className="space-y-4">
+                        <h3 className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h3>
+                        <div className="pl-6 text-sm grid grid-cols-3 gap-2">
+                           <div>
+                             <p className="font-medium text-foreground">Start</p>
+                             <p className="text-muted-foreground">{report.startTime || 'N/A'}</p>
+                           </div>
+                           <div>
+                             <p className="font-medium text-foreground">End</p>
+                             <p className="text-muted-foreground">{report.endTime || 'N/A'}</p>
+                           </div>
+                            <div>
+                             <p className="font-medium text-foreground">Total</p>
+                             <p className="text-muted-foreground">{report.totalTime || 'N/A'}</p>
+                           </div>
+                        </div>
+                    </div>
+                )}
             </div>
             <Separator />
              <div className="space-y-2">
                 <h3 className="font-semibold">Report Content</h3>
                 <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
-                   <p className="whitespace-pre-wrap">{report.content}</p>
+                   <p className="whitespace-pre-wrap">{report.content || 'No content provided.'}</p>
                 </div>
             </div>
         </CardContent>

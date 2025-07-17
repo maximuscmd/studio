@@ -45,8 +45,33 @@ export default function NewReportPage() {
       clientName: '',
       engineer: { firstName: '', lastName: '', specialization: '' },
       content: '',
+      startTime: '',
+      endTime: '',
+      totalTime: '',
     },
   });
+
+  const { watch, setValue } = form;
+  const startTime = watch('startTime');
+  const endTime = watch('endTime');
+
+  useEffect(() => {
+    if (startTime && endTime) {
+      const start = new Date(`1970-01-01T${startTime}:00`);
+      const end = new Date(`1970-01-01T${endTime}:00`);
+      if (end > start) {
+        const diffMs = end.getTime() - start.getTime();
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        setValue('totalTime', `${diffHours}h ${diffMins}m`);
+      } else {
+        setValue('totalTime', 'Invalid time range');
+      }
+    } else {
+      setValue('totalTime', '');
+    }
+  }, [startTime, endTime, setValue]);
+
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -62,6 +87,9 @@ export default function NewReportPage() {
         client: selectedClient,
         engineers: [data.engineer].filter(e => e.firstName),
         content: data.content,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        totalTime: data.totalTime,
       };
 
       setReports([...reports, newReport]);
@@ -287,7 +315,8 @@ export default function NewReportPage() {
                   )}
                 />
                 
-               <FormField
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                <FormField
                   control={form.control}
                   name="date"
                   render={({ field }) => (
@@ -328,6 +357,49 @@ export default function NewReportPage() {
                     </FormItem>
                   )}
                 />
+                <div className="grid grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="totalTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Total Time</FormLabel>
+                        <FormControl>
+                           <Input readOnly {...field} className="bg-muted" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
 
                 <FormField
                     control={form.control}
