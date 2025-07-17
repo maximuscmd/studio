@@ -1,32 +1,64 @@
+
 'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Wrench, FileText } from "lucide-react";
+import React, { useRef } from 'react';
+import SignatureCanvas from 'react-signature-canvas';
+import { Button } from './ui/button';
+import { Eraser } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-export function SidebarNav() {
-    const pathname = usePathname();
-
-    const navItems = [
-        { href: "/", label: "Dashboard", icon: <LayoutDashboard />, active: pathname === '/' },
-        { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname.startsWith('/client-data') },
-        { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname.startsWith('/engineer-data') },
-        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname.startsWith('/report-data') },
-    ]
-
-    return (
-        <SidebarMenu>
-            {navItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={item.active}>
-                        <Link href={item.href}>
-                            {item.icon}
-                            <span>{item.label}</span>
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            ))}
-        </SidebarMenu>
-    )
+interface SignaturePadProps {
+  value?: string;
+  onChange: (dataUrl: string) => void;
+  className?: string;
 }
+
+const SignaturePad: React.FC<SignaturePadProps> = ({ value, onChange, className }) => {
+  const sigPadRef = useRef<SignatureCanvas>(null);
+
+  const handleClear = () => {
+    sigPadRef.current?.clear();
+    onChange('');
+  };
+
+  const handleEnd = () => {
+    if (sigPadRef.current) {
+      const dataUrl = sigPadRef.current.toDataURL();
+      onChange(dataUrl);
+    }
+  };
+
+  React.useEffect(() => {
+    if (value && sigPadRef.current) {
+        // Only set if the pad is empty to avoid overwriting user input
+        if (sigPadRef.current.isEmpty()) {
+             sigPadRef.current.fromDataURL(value);
+        }
+    }
+  }, [value]);
+
+  return (
+    <div className={cn("relative", className)}>
+      <div className="rounded-md border border-input bg-background relative w-full h-48">
+        <SignatureCanvas
+          ref={sigPadRef}
+          penColor="black"
+          canvasProps={{ className: 'w-full h-full' }}
+          onEnd={handleEnd}
+        />
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={handleClear}
+        className="absolute top-2 right-2"
+      >
+        <Eraser className="mr-2 h-4 w-4" />
+        Clear
+      </Button>
+    </div>
+  );
+};
+
+export default SignaturePad;

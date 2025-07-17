@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import SignaturePad from '@/components/signature-pad';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -51,6 +52,7 @@ export default function EditReportPage() {
       date: new Date(),
       clientName: '',
       works: [],
+      signature: '',
     },
   });
 
@@ -98,6 +100,7 @@ export default function EditReportPage() {
         title: report.title || '',
         reportCode: report.reportCode || '',
         clientName: report.clientName || '',
+        signature: report.signature || '',
         works: (report.works && report.works.length > 0) 
           ? report.works.map(w => ({
               ...w,
@@ -139,6 +142,7 @@ export default function EditReportPage() {
         clientName: data.clientName,
         client: selectedClient,
         works: data.works,
+        signature: data.signature,
       };
 
       setReports(reports.map(r => (r.id === reportId ? updatedReport : r)));
@@ -551,6 +555,21 @@ export default function EditReportPage() {
                         {index < fields.length - 1 && <Separator className="my-6"/>}
                     </div>
                   ))}
+                </div>
+                 <div className="space-y-4 rounded-md border p-4">
+                  <FormField
+                    control={form.control}
+                    name="signature"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Signature</FormLabel>
+                        <FormControl>
+                          <SignaturePad {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">

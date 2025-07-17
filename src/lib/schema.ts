@@ -84,6 +84,7 @@ export const reportFormSchema = z.object({
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
+  signature: z.string().optional(),
 });
 
 export type Report = { 
@@ -94,4 +95,5 @@ export type Report = {
   clientName: string,
   client?: Client, // The full client object, optional if manually entered
   works: Work[],
+  signature?: string;
 };

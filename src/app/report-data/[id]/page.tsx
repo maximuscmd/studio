@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -127,6 +128,21 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
+                 {report.signature && (
+                  <div className="space-y-4">
+                    <h3 className="font-semibold flex items-center gap-2">Signature</h3>
+                    <div className="pl-6">
+                      <div className="relative w-48 h-24 bg-muted rounded-md">
+                        <Image
+                          src={report.signature}
+                          alt="Signature"
+                          layout="fill"
+                          objectFit="contain"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
             </div>
             <Separator />
              {report.works && report.works.length > 0 && report.works.map((work, index) => (
