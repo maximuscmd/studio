@@ -41,14 +41,17 @@ export default function ReportDataPage() {
   const getSelectedReportData = () => {
     return reports.filter(report => selectedReports.includes(report.id));
   };
+  
+  const handleDelete = (reportId: string) => {
+    const reportToDelete = reports.find(r => r.id === reportId);
+    if (!reportToDelete) return;
 
-  const handleDelete = (reportId: string, clientName: string) => {
-    if (confirm(`Are you sure you want to delete the report for "${clientName}"?`)) {
-      onReportsDeleted([reportId]);
-      toast({
-        title: 'Report Deleted',
-        description: `The report for "${clientName}" has been deleted.`,
-      });
+    if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
+        onReportsDeleted([reportId]);
+        toast({
+            title: "Report Deleted",
+            description: `The report for "${reportToDelete.clientName}" has been deleted.`
+        });
     }
   };
 
@@ -133,7 +136,7 @@ export default function ReportDataPage() {
                       <CardTitle className="hover:underline">
                         <Link href={`/report-data/${report.id}`}>{report.title || 'Report'}</Link>
                       </CardTitle>
-                      {report.reportCode && <CardDescription>Report Code: {report.reportCode}</CardDescription>}
+                      {report.reportCode && <CardDescription>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</CardDescription>}
                     </CardHeader>
                      <CardFooter className="flex justify-end gap-2 !p-3 !pt-0">
                        <Button variant="outline" size="sm" asChild>
@@ -151,7 +154,7 @@ export default function ReportDataPage() {
                       <Button 
                         variant="destructive" 
                         size="sm" 
-                        onClick={() => handleDelete(report.id, report.clientName)}
+                        onClick={() => handleDelete(report.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
