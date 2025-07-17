@@ -33,13 +33,14 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     if (!cardRef.current) return null;
     setIsProcessing(true);
     try {
+      // This font CSS is passed directly to the library to avoid cross-origin issues.
+      const fontEmbedCss = `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
+      `;
       const dataUrl = await htmlToImage.toPng(cardRef.current, { 
         cacheBust: true, 
         pixelRatio: 2,
-        // Embed fonts directly to fix CORS issues with external stylesheets
-        style: {
-            fontFamily: "'Space Grotesk', sans-serif",
-        }
+        fontEmbedCSS: fontEmbedCss,
       });
       return dataUrl;
     } catch (err) {
