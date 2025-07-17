@@ -127,22 +127,9 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-                {report.engineers && report.engineers.length > 0 && (
-                    <div className="space-y-4">
-                        <h3 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h3>
-                        <ul className="pl-6 space-y-2 text-sm">
-                            {report.engineers.map((e, index) => (
-                                <li key={index}>
-                                    <p className="font-medium text-foreground">{e.firstName} {e.lastName || ''}</p>
-                                    {e.specialization && <p className="text-muted-foreground">{e.specialization}</p>}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
             </div>
             <Separator />
-             {report.works && report.works.map((work, index) => (
+             {report.works && report.works.length > 0 && report.works.map((work, index) => (
                 <div key={index} className="space-y-4">
                     <div className="flex justify-between items-start">
                       <h3 className="font-semibold text-lg">Work Entry #{index + 1}</h3>
@@ -153,7 +140,21 @@ export default function ReportPreviewPage() {
                         </div>
                       )}
                     </div>
+
                     <div className="grid md:grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                           <h4 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
+                           <div className="pl-6 text-sm">
+                            {work.engineer?.firstName ? (
+                                <>
+                                    <p className="font-medium text-foreground">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                    {work.engineer.specialization && <p className="text-muted-foreground">{work.engineer.specialization}</p>}
+                                </>
+                            ) : (
+                                <p className="text-muted-foreground">No engineer assigned.</p>
+                            )}
+                           </div>
+                       </div>
                         <div className="space-y-2">
                             <h4 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
                              <div className="pl-6 text-sm">

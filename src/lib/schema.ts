@@ -68,6 +68,10 @@ const workSchema = z.object({
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
+  engineer: manualEngineerSchema.refine(data => !!data.firstName, {
+    message: "Engineer name is required.",
+    path: ["firstName"],
+  }),
 });
 
 export type Work = z.infer<typeof workSchema>;
@@ -79,10 +83,6 @@ export const reportFormSchema = z.object({
   reportCode: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
-  engineer: manualEngineerSchema.refine(data => data.firstName, {
-    message: "At least one engineer must be assigned.",
-    path: ["firstName"],
-  }),
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
 });
 
@@ -93,6 +93,5 @@ export type Report = {
   date: Date,
   clientName: string,
   client?: Client, // The full client object, optional if manually entered
-  engineers: ManualEngineer[],
   works: Work[],
 };
