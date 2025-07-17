@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -48,7 +49,17 @@ export default function NewReportPage() {
   });
   
   const selectedClientId = form.watch('clientId');
-  const selectedClient = clients.find(c => c.id === selectedClientId);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+  useEffect(() => {
+    if (selectedClientId) {
+      const client = clients.find(c => c.id === selectedClientId);
+      setSelectedClient(client || null);
+    } else {
+      setSelectedClient(null);
+    }
+  }, [selectedClientId, clients]);
+
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -184,6 +195,7 @@ export default function NewReportPage() {
                                 <Button
                                   variant="outline"
                                   role="combobox"
+                                  aria-expanded={clientPopoverOpen}
                                   className={cn(
                                     "w-full justify-between",
                                     !field.value && "text-muted-foreground"
@@ -235,10 +247,10 @@ export default function NewReportPage() {
                     />
                      {selectedClient && (
                       <Card className="bg-muted/50">
-                          <CardHeader>
+                          <CardHeader className="py-4">
                               <CardTitle className="text-base">{selectedClient.name}</CardTitle>
                           </CardHeader>
-                          <CardContent className="text-sm text-muted-foreground">
+                          <CardContent className="text-sm text-muted-foreground pb-4">
                               {selectedClient.email && <p>Email: {selectedClient.email}</p>}
                               {selectedClient.phone && <p>Phone: {selectedClient.phone}</p>}
                               {selectedClient.address && <p>Address: {selectedClient.address}</p>}
