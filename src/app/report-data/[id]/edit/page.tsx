@@ -455,10 +455,10 @@ export default function EditReportPage() {
                     name="content"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Aktivitas/Kegiatan</FormLabel>
+                        <FormLabel>Activity/Work Description</FormLabel>
                         <FormControl>
                             <Textarea
-                            placeholder="Jelaskan aktivitas, kemajuan, dan masalah apa pun..."
+                            placeholder="Describe the activities, progress, and any issues..."
                             className="resize-y min-h-[150px]"
                             {...field}
                              value={field.value || ''}
