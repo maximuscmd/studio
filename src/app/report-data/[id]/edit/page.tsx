@@ -62,6 +62,11 @@ export default function EditReportPage() {
     if (report) {
       form.reset({
         ...report,
+        title: report.title || '',
+        reportNumber: report.reportNumber || '',
+        machineName: report.machineName || '',
+        clientName: report.clientName || '',
+        content: report.content || '',
         date: new Date(report.date),
         engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
       });
