@@ -214,18 +214,37 @@ export default function ReportPreviewPage() {
                     {work.attachments && work.attachments.length > 0 && (
                       <div className="space-y-2">
                         <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-                          {work.attachments.map((att, attIndex) => (
-                            <a 
-                              key={attIndex} 
-                              href={att.data} 
-                              download={att.name}
-                              className="flex items-center gap-2 p-2 bg-muted rounded-md hover:bg-muted/80 transition-colors"
-                            >
-                              <span className="text-lg">{getFileIcon(att.name)}</span>
-                              <span className="truncate">{att.name}</span>
-                            </a>
-                          ))}
+                        <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                          {work.attachments.map((att, attIndex) => {
+                            const isImage = att.type.startsWith('image/');
+                            return (
+                              <div key={attIndex}>
+                                {isImage ? (
+                                    <a href={att.data} download={att.name} className="group relative block">
+                                        <Image
+                                            src={att.data}
+                                            alt={att.name}
+                                            width={200}
+                                            height={200}
+                                            className="w-full h-32 object-cover rounded-md border"
+                                        />
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-md">
+                                            <span className="text-white text-xs text-center p-2 truncate">{att.name}</span>
+                                        </div>
+                                    </a>
+                                ) : (
+                                    <a 
+                                    href={att.data} 
+                                    download={att.name}
+                                    className="flex items-center gap-2 p-2 bg-muted rounded-md hover:bg-muted/80 transition-colors"
+                                    >
+                                    <span className="text-lg">{getFileIcon(att.name)}</span>
+                                    <span className="truncate">{att.name}</span>
+                                    </a>
+                                )}
+                              </div>
+                            )
+                          })}
                         </div>
                       </div>
                     )}
