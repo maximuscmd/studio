@@ -72,6 +72,8 @@ export default function ReportPreviewPage() {
     );
   }
 
+  const firstEngineer = report.works && report.works.length > 0 ? report.works[0].engineer : null;
+
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
@@ -129,9 +131,9 @@ export default function ReportPreviewPage() {
                     </div>
                 </div>
                  {report.signature && (
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     <h3 className="font-semibold flex items-center gap-2">Signature</h3>
-                    <div className="pl-6">
+                    <div className="pl-6 space-y-2">
                       <div className="relative w-48 h-24 bg-muted rounded-md">
                         <Image
                           src={report.signature}
@@ -140,6 +142,16 @@ export default function ReportPreviewPage() {
                           objectFit="contain"
                         />
                       </div>
+                      {firstEngineer?.firstName && (
+                        <div className="pt-2">
+                           <p className="font-medium leading-none">
+                                {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
+                           </p>
+                           <p className="text-xs text-muted-foreground">
+                               Engineer
+                           </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

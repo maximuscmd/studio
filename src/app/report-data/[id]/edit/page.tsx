@@ -62,6 +62,7 @@ export default function EditReportPage() {
   });
   
   const { watch, setValue } = form;
+  const firstEngineer = watch('works.0.engineer');
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -556,7 +557,7 @@ export default function EditReportPage() {
                     </div>
                   ))}
                 </div>
-                 <div className="space-y-4 rounded-md border p-4">
+                 <div className="space-y-2 rounded-md border p-4">
                   <FormField
                     control={form.control}
                     name="signature"
@@ -570,6 +571,16 @@ export default function EditReportPage() {
                       </FormItem>
                     )}
                   />
+                  {firstEngineer?.firstName && (
+                    <div className="pt-2">
+                        <p className="font-medium leading-none">
+                            {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            Engineer
+                        </p>
+                    </div>
+                  )}
                 </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
