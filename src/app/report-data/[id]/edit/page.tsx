@@ -463,8 +463,13 @@ export default function EditReportPage() {
                                                 value={`${engineer.firstName} ${engineer.lastName || ''}`}
                                                 key={engineer.id}
                                                 onSelect={() => {
-                                                onChange(engineer);
-                                                setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: false}}));
+                                                  const newEngineerValue = {
+                                                      ...engineer,
+                                                      specialization: engineer.specialization || ''
+                                                  };
+                                                  onChange(newEngineerValue);
+                                                  form.setValue(`works.${index}.engineer.specialization`, engineer.specialization || '');
+                                                  setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: false}}));
                                                 }}
                                             >
                                                 <Check
@@ -486,12 +491,19 @@ export default function EditReportPage() {
                             )}
                             />
                             
-                            {(form.watch(`works.${index}.engineer.lastName`) || form.watch(`works.${index}.engineer.specialization`)) && (
-                                <div className="text-sm text-muted-foreground pl-1 space-y-1">
-                                    {form.watch(`works.${index}.engineer.lastName`) && <p><strong>Last Name:</strong> {form.watch(`works.${index}.engineer.lastName`)}</p>}
-                                    {form.watch(`works.${index}.engineer.specialization`) && <p><strong>Specialization:</strong> {form.watch(`works.${index}.engineer.specialization`)}</p>}
-                                </div>
-                            )}
+                            <FormField
+                              control={form.control}
+                              name={`works.${index}.engineer.specialization`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Occupation/Position</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="e.g. Lead Technician" {...field} value={field.value || ''}/>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
