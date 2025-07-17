@@ -32,7 +32,6 @@ export default function NewReportPage() {
   const [clients] = useLocalStorage<Client[]>('clients', []);
   const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
   
-  const [clientOpen, setClientOpen] = useState(false);
   const [openEngineerPopovers, setOpenEngineerPopovers] = useState<boolean[]>([]);
 
   const form = useForm<ReportFormValues>({
@@ -97,13 +96,6 @@ export default function NewReportPage() {
       });
     }
   };
-  
-  const selectedClient = useMemo(() => {
-    const clientName = form.watch('clientName');
-    if (!clientName) return null;
-    return clients.find(c => c.name.toLowerCase() === clientName.toLowerCase()) || null;
-  }, [form, clients]);
-
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -207,67 +199,18 @@ export default function NewReportPage() {
                         control={form.control}
                         name="clientName"
                         render={({ field }) => (
-                            <FormItem className="flex flex-col">
+                            <FormItem>
                             <FormLabel>Company Name</FormLabel>
-                            <Popover open={clientOpen} onOpenChange={setClientOpen}>
-                                <PopoverTrigger asChild>
-                                  <FormControl>
-                                    <div className="relative">
-                                       <Input
-                                        placeholder="Type or select a client"
-                                        {...field}
-                                        onChange={(e) => {
-                                          field.onChange(e.target.value);
-                                          if (!clientOpen) setClientOpen(true);
-                                        }}
-                                        className="pr-10"
-                                      />
-                                      <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                    </div>
-                                  </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                    <CommandInput placeholder="Search client..." />
-                                    <CommandList>
-                                        <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
-                                        <CommandGroup>
-                                        {clients.map((c) => (
-                                            <CommandItem
-                                            value={c.name}
-                                            key={c.id}
-                                            onSelect={(currentValue) => {
-                                                form.setValue("clientName", currentValue === field.value ? "" : c.name);
-                                                setClientOpen(false);
-                                            }}
-                                            >
-                                            <Check
-                                                className={cn(
-                                                "mr-2 h-4 w-4",
-                                                c.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
-                                                )}
-                                            />
-                                            {c.name}
-                                            </CommandItem>
-                                        ))}
-                                        </CommandGroup>
-                                    </CommandList>
-                                </Command>
-                                </PopoverContent>
-                            </Popover>
+                              <FormControl>
+                                   <Input
+                                    placeholder="Enter client company name"
+                                    {...field}
+                                  />
+                              </FormControl>
                             <FormMessage />
                             </FormItem>
                         )}
                         />
-                     {selectedClient && (
-                        <Card className="bg-muted/50">
-                            <CardContent className="pt-6 text-sm">
-                                <p><strong>Email:</strong> {selectedClient.email || '-'}</p>
-                                <p><strong>Phone:</strong> {selectedClient.phone || '-'}</p>
-                                <p><strong>Address:</strong> {selectedClient.address || '-'}</p>
-                            </CardContent>
-                        </Card>
-                    )}
                 </div>
 
                  <div className="space-y-4 rounded-md border p-4">
@@ -406,3 +349,5 @@ export default function NewReportPage() {
     </main>
   );
 }
+
+    
