@@ -213,7 +213,7 @@ export default function ReportPreviewPage() {
                                 {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                Engineer
+                                {(firstEngineer.specialization || 'Engineer').trim()}
                             </p>
                         </div>
                         )}

@@ -460,7 +460,7 @@ export default function EditReportPage() {
                                         <CommandGroup>
                                             {engineers.map((engineer) => (
                                             <CommandItem
-                                                value={`${engineer.firstName} ${engineer.lastName || ''}`}
+                                                value={`${engineer.firstName} ${engineer.lastName || ''} ${engineer.specialization || ''}`}
                                                 key={engineer.id}
                                                 onSelect={() => {
                                                   const newEngineerValue = {
@@ -478,7 +478,14 @@ export default function EditReportPage() {
                                                     (value as Engineer)?.id === engineer.id ? "opacity-100" : "opacity-0"
                                                 )}
                                                 />
-                                                {`${engineer.firstName} ${engineer.lastName || ''}`}
+                                                <div className="flex flex-col">
+                                                  <span>{`${engineer.firstName} ${engineer.lastName || ''}`}</span>
+                                                  {engineer.specialization && (
+                                                    <span className="text-xs text-muted-foreground">
+                                                      {engineer.specialization}
+                                                    </span>
+                                                  )}
+                                                </div>
                                             </CommandItem>
                                             ))}
                                         </CommandGroup>
@@ -589,7 +596,7 @@ export default function EditReportPage() {
                             {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                            Engineer
+                            {(firstEngineer.specialization || 'Engineer').trim()}
                         </p>
                     </div>
                   )}
