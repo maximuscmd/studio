@@ -2,6 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Wrench, FileText } from "lucide-react";
 import Link from "next/link";
+import Logo from "@/components/logo";
 
 export default function Home() {
   const features = [
@@ -27,8 +28,9 @@ export default function Home() {
 
   return (
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center mb-8">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">Dashboard</h1>
+      <div className="flex items-center mb-8 gap-3">
+        <Logo />
+        <h1 className="font-headline text-3xl font-semibold tracking-tight">CS Insight</h1>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
