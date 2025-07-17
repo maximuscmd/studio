@@ -65,32 +65,3 @@ export type Report = {
     reportDate: string; 
     content?: string;
 };
-
-
-// New Activity Report Schema for "Data Input Laporan"
-const fileSchema = z.object({
-  name: z.string(),
-  type: z.string(),
-  size: z.number(),
-});
-
-export const activityReportSchema = z.object({
-  reportCode: z.string(),
-  projectName: z.string().min(3, { message: "Project name is required." }),
-  clientId: z.string().min(1, { message: "Client is required." }),
-  employeeId: z.string().min(1, { message: "Employee is required." }),
-  date: z.date({ required_error: "Date is required." }),
-  activity: z.string().min(10, { message: "Activity description is required." }),
-  startTime: z.date({ required_error: "Start time is required." }),
-  endTime: z.date({ required_error: "End time is required." }),
-  notes: z.string().optional(),
-  signature: z.string({ required_error: "Signature is required." }).min(1, "Signature is required."),
-  attachments: z.array(fileSchema).optional(),
-}).refine(data => data.endTime > data.startTime, {
-  message: "End time must be after start time.",
-  path: ["endTime"],
-});
-
-export type ActivityReport = z.infer<typeof activityReportSchema> & { id: string };
-
-    

@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Users, Wrench, Edit } from "lucide-react";
+import { FileText, Users, Wrench } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -22,12 +22,6 @@ export default function Home() {
       description: "View and generate old reports.",
       href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
-    },
-     {
-      title: "Report Input",
-      description: "Input new activity reports.",
-      href: "/report-input",
-      icon: <Edit className="w-8 h-8 text-primary" />,
     },
   ];
 
@@ -56,5 +50,3 @@ export default function Home() {
     </main>
   );
 }
-
-    

@@ -1,52 +1,32 @@
-
 'use client';
 
-import { forwardRef, useImperativeHandle, useRef } from 'react';
-import SignatureCanvas from 'react-signature-canvas';
-import { Button } from './ui/button';
-import { Eraser } from 'lucide-react';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
+import { LayoutDashboard, Users, Wrench, FileText } from "lucide-react";
 
-export type SignaturePadRef = {
-  isPadEmpty: () => boolean;
-  getSignatureData: () => string;
-};
+export function SidebarNav() {
+    const pathname = usePathname();
 
-const SignaturePad = forwardRef<SignaturePadRef, {}>((props, ref) => {
-  const sigCanvas = useRef<SignatureCanvas>(null);
+    const navItems = [
+        { href: "/", label: "Dashboard", icon: <LayoutDashboard />, active: pathname === '/' },
+        { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname.startsWith('/client-data') },
+        { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname.startsWith('/engineer-data') },
+        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname.startsWith('/report-data') },
+    ]
 
-  useImperativeHandle(ref, () => ({
-    isPadEmpty: () => sigCanvas.current?.isEmpty() || false,
-    getSignatureData: () => sigCanvas.current?.toDataURL() || '',
-  }));
-
-  const clearPad = () => {
-    sigCanvas.current?.clear();
-  };
-
-  return (
-    <div className="relative rounded-lg border">
-      <SignatureCanvas
-        ref={sigCanvas}
-        penColor='black'
-        canvasProps={{ className: 'w-full h-[200px] rounded-lg' }}
-      />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={clearPad}
-        className="absolute top-2 right-2"
-        aria-label="Clear signature"
-      >
-        <Eraser className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-});
-
-SignaturePad.displayName = 'SignaturePad';
-
-export default SignaturePad;
-
-
-    
+    return (
+        <SidebarMenu>
+            {navItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={item.active}>
+                        <Link href={item.href}>
+                            {item.icon}
+                            <span>{item.label}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+    )
+}
