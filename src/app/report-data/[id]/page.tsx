@@ -9,7 +9,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -36,27 +36,6 @@ export default function ReportPreviewPage() {
     window.print();
   };
   
-  const getFileIcon = (fileName: string) => {
-    const extension = fileName.split('.').pop()?.toLowerCase();
-    switch (extension) {
-      case 'pdf':
-        return '📄'; // or an icon component
-      case 'doc':
-      case 'docx':
-        return '📃';
-      case 'xls':
-      case 'xlsx':
-        return '📊';
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'gif':
-        return '🖼️';
-      default:
-        return '📎';
-    }
-  };
-
   if (loading) {
     return (
       <main className="flex-1 p-6 md:p-8">
@@ -214,35 +193,35 @@ export default function ReportPreviewPage() {
                     {work.attachments && work.attachments.length > 0 && (
                       <div className="space-y-2">
                         <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 text-sm">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                           {work.attachments.map((att, attIndex) => {
                             const isImage = att.type.startsWith('image/');
                             return (
-                              <div key={attIndex}>
+                              <a 
+                                key={attIndex}
+                                href={att.data} 
+                                download={att.name}
+                                className="group relative block w-full aspect-square border rounded-md overflow-hidden hover:shadow-md transition-shadow"
+                              >
                                 {isImage ? (
-                                    <a href={att.data} download={att.name} className="group relative block">
+                                    <>
                                         <Image
                                             src={att.data}
                                             alt={att.name}
-                                            width={200}
-                                            height={200}
-                                            className="w-full h-48 object-cover rounded-md border"
+                                            fill
+                                            className="object-cover"
                                         />
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-md">
-                                            <span className="text-white text-xs text-center p-2 truncate">{att.name}</span>
-                                        </div>
-                                    </a>
+                                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </>
                                 ) : (
-                                    <a 
-                                    href={att.data} 
-                                    download={att.name}
-                                    className="flex items-center gap-2 p-2 bg-muted rounded-md hover:bg-muted/80 transition-colors"
-                                    >
-                                    <span className="text-lg">{getFileIcon(att.name)}</span>
-                                    <span className="truncate">{att.name}</span>
-                                    </a>
+                                    <div className="w-full h-full flex flex-col items-center justify-center bg-muted">
+                                        <FileIcon className="w-12 h-12 text-muted-foreground" />
+                                    </div>
                                 )}
-                              </div>
+                                 <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1.5 truncate">
+                                    {att.name}
+                                </div>
+                              </a>
                             )
                           })}
                         </div>
