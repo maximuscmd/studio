@@ -134,7 +134,7 @@ export default function ReportPreviewPage() {
                 </div>
                 {report.engineers && report.engineers.length > 0 && (
                     <div className="space-y-4">
-                        <h3 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Assigned Engineers</h3>
+                        <h3 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h3>
                         <ul className="pl-6 space-y-2 text-sm">
                             {report.engineers.map((e, index) => (
                                 <li key={index}>

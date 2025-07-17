@@ -148,7 +148,7 @@ export default function ReportDataPage() {
                         <div className="flex items-start gap-2">
                             <Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                              <div>
-                                <p className="font-semibold text-foreground">Assigned Engineers</p>
+                                <p className="font-semibold text-foreground">Engineer</p>
                                 <ul className="text-muted-foreground list-disc pl-4">
                                     {report.engineers.map((e, index) => (
                                       <li key={index}>

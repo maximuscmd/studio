@@ -196,7 +196,7 @@ export default function NewReportPage() {
                 </div>
 
                 <div className="space-y-4 rounded-md border p-4">
-                    <h3 className="text-lg font-medium">Assigned Engineer</h3>
+                    <h3 className="text-lg font-medium">Engineer</h3>
                     <div className="space-y-4 rounded-md border p-4 relative">
                       <Controller
                         control={form.control}
