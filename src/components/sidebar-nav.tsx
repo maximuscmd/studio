@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Wrench, FileText } from "lucide-react";
+import { LayoutDashboard, Users, Wrench } from "lucide-react";
 
 export function SidebarNav() {
     const pathname = usePathname();
@@ -13,7 +13,6 @@ export function SidebarNav() {
         { href: "/", label: "Dashboard", icon: <LayoutDashboard />, active: pathname === '/' },
         { href: "/client-data", label: "Client Data", icon: <Users />, active: pathname.startsWith('/client-data') },
         { href: "/engineer-data", label: "Engineer Data", icon: <Wrench />, active: pathname.startsWith('/engineer-data') },
-        { href: "/report-data", label: "Report Data", icon: <FileText />, active: pathname.startsWith('/report-data') },
     ]
 
     return (
