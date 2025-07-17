@@ -44,7 +44,7 @@ export default function EditReportPage() {
     resolver: zodResolver(reportFormSchema),
     defaultValues: {
       title: '',
-      reportNumber: '',
+      reportCode: '',
       machineName: '',
       date: new Date(),
       clientName: '',
@@ -87,7 +87,7 @@ export default function EditReportPage() {
       form.reset({
         ...report,
         title: report.title || '',
-        reportNumber: report.reportNumber || '',
+        reportCode: report.reportCode || '',
         machineName: report.machineName || '',
         clientName: report.clientName || '',
         content: report.content || '',
@@ -115,7 +115,7 @@ export default function EditReportPage() {
       const updatedReport: Report = {
         id: reportId,
         title: data.title,
-        reportNumber: data.reportNumber,
+        reportCode: data.reportCode, // Keep existing code
         machineName: data.machineName,
         date: data.date,
         clientName: data.clientName,
@@ -339,12 +339,12 @@ export default function EditReportPage() {
                 />
                  <FormField
                   control={form.control}
-                  name="reportNumber"
+                  name="reportCode"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Report Number (Optional)</FormLabel>
+                      <FormLabel>Report Code</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. REP-2024-001" {...field} value={field.value || ''} />
+                        <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

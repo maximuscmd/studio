@@ -94,7 +94,7 @@ export default function ReportDataPage() {
                     <CardTitle className="hover:underline">
                       <Link href={`/report-data/${report.id}`}>{report.title}</Link>
                     </CardTitle>
-                    {report.reportNumber && <CardDescription>{report.reportNumber}</CardDescription>}
+                    {report.reportCode && <CardDescription>Report Code: {report.reportCode}</CardDescription>}
                   </CardHeader>
                    <CardFooter className="flex justify-end gap-2 !p-3 !pt-0">
                      <Button variant="outline" size="sm" asChild>

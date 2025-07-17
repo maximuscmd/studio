@@ -39,7 +39,7 @@ export default function NewReportPage() {
     resolver: zodResolver(reportFormSchema),
     defaultValues: {
       title: '',
-      reportNumber: '',
+      reportCode: '',
       machineName: '',
       date: new Date(),
       clientName: '',
@@ -76,11 +76,11 @@ export default function NewReportPage() {
   const onSubmit = (data: ReportFormValues) => {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
-
+      
       const newReport: Report = {
         id: Date.now().toString(),
         title: data.title,
-        reportNumber: data.reportNumber,
+        reportCode: `${selectedClient?.code || 'REP'}-${Date.now()}`,
         machineName: data.machineName,
         date: data.date,
         clientName: data.clientName,
@@ -288,21 +288,6 @@ export default function NewReportPage() {
                 />
                  <FormField
                   control={form.control}
-                  name="reportNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Report Number (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. REP-2024-001" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-               <FormField
-                  control={form.control}
                   name="machineName"
                   render={({ field }) => (
                     <FormItem>
@@ -314,6 +299,7 @@ export default function NewReportPage() {
                     </FormItem>
                   )}
                 />
+              </div>
                 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
