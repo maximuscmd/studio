@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, User, Mail, Phone, Briefcase, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2 } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -30,9 +30,11 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
   const [clients] = useLocalStorage<Client[]>('clients', []);
+  const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
   
   const [clientOpen, setClientOpen] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [openEngineerPopovers, setOpenEngineerPopovers] = useState<boolean[]>([]);
 
   useEffect(() => {
     setIsClient(true);
@@ -54,6 +56,18 @@ export default function NewReportPage() {
     control: form.control,
     name: "engineers",
   });
+  
+  useEffect(() => {
+    setOpenEngineerPopovers(new Array(fields.length).fill(false));
+  }, [fields.length]);
+
+  const toggleEngineerPopover = (index: number) => {
+    setOpenEngineerPopovers(prev => {
+        const newState = [...prev];
+        newState[index] = !newState[index];
+        return newState;
+    });
+  };
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -204,6 +218,7 @@ export default function NewReportPage() {
                                     <Button
                                     variant="outline"
                                     role="combobox"
+                                    aria-expanded={clientOpen}
                                     className={cn(
                                         "w-full justify-between",
                                         !field.value && "text-muted-foreground"
@@ -276,56 +291,91 @@ export default function NewReportPage() {
 
                     {fields.map((field, index) => (
                       <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                        {fields.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                            onClick={() => remove(index)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <div className="absolute top-2 right-2 flex gap-1">
+                          {fields.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-destructive"
+                              onClick={() => remove(index)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                        
+                        <Controller
+                          control={form.control}
+                          name={`engineers.${index}`}
+                          render={({ field: { onChange, value } }) => (
+                            <FormItem className="flex flex-col">
+                              <FormLabel>Engineer Name</FormLabel>
+                              <Popover open={openEngineerPopovers[index]} onOpenChange={() => toggleEngineerPopover(index)}>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <Input
+                                        placeholder="Type or select an engineer"
+                                        value={value.firstName}
+                                        onChange={(e) => {
+                                          const typedValue = e.target.value;
+                                          const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
+                                          if (existingEngineer) {
+                                            onChange(existingEngineer);
+                                          } else {
+                                            onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
+                                          }
+                                          if (!openEngineerPopovers[index]) {
+                                            toggleEngineerPopover(index);
+                                          }
+                                        }}
+                                        className="pr-10"
+                                      />
+                                      <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                    </div>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                  <Command>
+                                    <CommandInput placeholder="Search engineer..." />
+                                    <CommandList>
+                                      <CommandEmpty>No engineer found. You can add a new one.</CommandEmpty>
+                                      <CommandGroup>
+                                        {engineers.map((engineer) => (
+                                          <CommandItem
+                                            value={`${engineer.firstName} ${engineer.lastName || ''}`}
+                                            key={engineer.id}
+                                            onSelect={() => {
+                                              onChange(engineer);
+                                              toggleEngineerPopover(index);
+                                            }}
+                                          >
+                                            <Check
+                                              className={cn(
+                                                "mr-2 h-4 w-4",
+                                                engineer.id === (value as Engineer).id ? "opacity-100" : "opacity-0"
+                                              )}
+                                            />
+                                            {`${engineer.firstName} ${engineer.lastName || ''}`}
+                                          </CommandItem>
+                                        ))}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        {(form.watch(`engineers.${index}.lastName`) || form.watch(`engineers.${index}.specialization`)) && (
+                            <div className="text-sm text-muted-foreground pl-1 space-y-1">
+                                {form.watch(`engineers.${index}.lastName`) && <p><strong>Last Name:</strong> {form.watch(`engineers.${index}.lastName`)}</p>}
+                                {form.watch(`engineers.${index}.specialization`) && <p><strong>Specialization:</strong> {form.watch(`engineers.${index}.specialization`)}</p>}
+                            </div>
                         )}
-                        <FormField
-                          control={form.control}
-                          name={`engineers.${index}.firstName`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>First Name</FormLabel>
-                              <FormControl>
-                                <Input placeholder="e.g. John" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`engineers.${index}.lastName`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Last Name (Optional)</FormLabel>
-                              <FormControl>
-                                <Input placeholder="e.g. Doe" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`engineers.${index}.specialization`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Specialization (Optional)</FormLabel>
-                              <FormControl>
-                                <Input placeholder="e.g. Electrical Engineer" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                          {index < fields.length - 1 && <Separator className="my-4"/>}
                       </div>
                     ))}
