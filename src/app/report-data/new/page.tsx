@@ -17,11 +17,10 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Separator } from '@/components/ui/separator';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
