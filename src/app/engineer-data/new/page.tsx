@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
 import { ArrowLeft, Home } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -34,14 +36,9 @@ export default function NewEngineerPage() {
     },
   });
 
-  const onSubmit = (data: EngineerFormValues) => {
+  const onSubmit = async (data: EngineerFormValues) => {
     try {
-      const newEngineer: Engineer = {
-        ...data,
-        id: Date.now().toString(),
-      };
-      // TODO: Save to database
-      console.log("New engineer to be saved:", newEngineer);
+      await addDoc(collection(db, "engineers"), data);
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,
@@ -53,6 +50,7 @@ export default function NewEngineerPage() {
         description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
+       console.error("Error adding document: ", error);
     }
   };
 

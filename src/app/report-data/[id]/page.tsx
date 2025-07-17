@@ -10,9 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, Timestamp } from 'firebase/firestore';
 
 export default function ReportPreviewPage() {
   const params = useParams();
@@ -23,17 +24,36 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    // TODO: Fetch report from database
-    const fetchReport = async () => {
-        // const foundReport = await getReportById(reportId); // Placeholder
-        const foundReport = null; // Remove this
-        if (foundReport) {
-            setReport(foundReport);
-        }
+    if (!reportId) {
         setLoading(false);
+        return;
     }
-    // fetchReport();
-    setLoading(false);
+    const fetchReport = async () => {
+        try {
+            const reportDocRef = doc(db, 'reports', reportId);
+            const reportDoc = await getDoc(reportDocRef);
+            if (reportDoc.exists()) {
+                const data = reportDoc.data();
+                setReport({
+                    id: reportDoc.id,
+                    ...data,
+                    date: (data.date as Timestamp).toDate(),
+                    works: data.works.map((work: any) => ({
+                        ...work,
+                        date: (work.date as Timestamp).toDate()
+                    }))
+                } as Report);
+            } else {
+              setReport(null);
+            }
+        } catch (error) {
+            console.error("Error fetching report:", error);
+            setReport(null);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchReport();
   }, [reportId]);
 
   const handlePrint = () => {
@@ -197,7 +217,7 @@ export default function ReportPreviewPage() {
                     {work.attachments && work.attachments.length > 0 && (
                       <div className="space-y-2">
                         <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                           {work.attachments.map((att, attIndex) => {
                             const isImage = att.type.startsWith('image/');
                             return (

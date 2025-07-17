@@ -17,13 +17,15 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer, type Attachment } from '@/lib/schema';
-import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, X } from 'lucide-react';
+import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, updateDoc, collection, getDocs, Timestamp } from 'firebase/firestore';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -44,9 +46,25 @@ export default function EditReportPage() {
 
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
-  useEffect(() => {
-    // TODO: Fetch clients and engineers from DB
-  }, []);
+   useEffect(() => {
+    const fetchData = async () => {
+        try {
+            const [clientsSnapshot, engineersSnapshot] = await Promise.all([
+                getDocs(collection(db, 'clients')),
+                getDocs(collection(db, 'engineers'))
+            ]);
+            setClients(clientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Client)));
+            setEngineers(engineersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Engineer)));
+        } catch (error) {
+            toast({
+                title: 'Error fetching data',
+                description: 'Could not fetch clients and engineers.',
+                variant: 'destructive'
+            });
+        }
+    };
+    fetchData();
+  }, [toast]);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -98,48 +116,56 @@ export default function EditReportPage() {
       setLoading(false);
       return;
     }
-    // TODO: Fetch report from database
+    
     const fetchReport = async () => {
-        // const report = await getReportById(reportId); // Placeholder
-        const report = null; // Remove this
-        if (report) {
-          const sanitizedReport = {
-            ...report,
-            title: report.title || '',
-            reportCode: report.reportCode || '',
-            clientName: report.clientName || '',
-            signature: report.signature || '',
-            works: (report.works && report.works.length > 0) 
-              ? report.works.map(w => ({
-                  ...w,
-                  date: w.date ? new Date(w.date) : new Date(report.date),
-                  machineName: w.machineName || '',
-                  content: w.content || '',
-                  startTime: w.startTime || '',
-                  endTime: w.endTime || '',
-                  totalTime: w.totalTime || '',
-                  engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
-                  attachments: w.attachments || [],
-                }))
-              : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date), engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
-          };
-          form.reset({
-            ...sanitizedReport,
-            date: new Date(sanitizedReport.date),
-            works: sanitizedReport.works,
-          });
-        } else {
-          toast({
-            title: 'Error',
-            description: 'Report not found.',
-            variant: 'destructive',
-          });
-          router.push('/report-data');
+        try {
+            const reportDocRef = doc(db, 'reports', reportId);
+            const reportDoc = await getDoc(reportDocRef);
+
+            if (reportDoc.exists()) {
+                const report = reportDoc.data() as Report;
+                const sanitizedReport = {
+                    ...report,
+                    date: (report.date as unknown as Timestamp).toDate(),
+                    title: report.title || '',
+                    reportCode: report.reportCode || '',
+                    clientName: report.clientName || '',
+                    signature: report.signature || '',
+                    works: (report.works && report.works.length > 0) 
+                    ? report.works.map(w => ({
+                        ...w,
+                        date: w.date ? (w.date as unknown as Timestamp).toDate() : (report.date as unknown as Timestamp).toDate(),
+                        machineName: w.machineName || '',
+                        content: w.content || '',
+                        startTime: w.startTime || '',
+                        endTime: w.endTime || '',
+                        totalTime: w.totalTime || '',
+                        engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
+                        attachments: w.attachments || [],
+                        }))
+                    : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: (report.date as unknown as Timestamp).toDate(), engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
+                };
+                form.reset(sanitizedReport);
+            } else {
+                toast({
+                    title: 'Error',
+                    description: 'Report not found.',
+                    variant: 'destructive',
+                });
+                router.push('/report-data');
+            }
+        } catch (error) {
+            console.error("Error fetching report:", error);
+            toast({
+                title: 'Error',
+                description: 'Failed to fetch report data.',
+                variant: 'destructive',
+            });
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }
-    // fetchReport();
-    setLoading(false); // Remove this
+    fetchReport();
   }, [reportId, form, router, toast]);
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
@@ -162,7 +188,6 @@ export default function EditReportPage() {
       };
       reader.readAsDataURL(file);
     }
-    // Reset file input
     if (e.target) e.target.value = '';
   };
 
@@ -173,23 +198,19 @@ export default function EditReportPage() {
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
   
-  const onSubmit = (data: ReportFormValues) => {
+  const onSubmit = async (data: ReportFormValues) => {
+    if (!reportId) return;
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
-      const updatedReport: Report = {
-        id: reportId,
-        title: data.title,
-        reportCode: data.reportCode, // Keep existing code
-        date: data.date,
-        clientName: data.clientName,
-        client: selectedClient,
-        works: data.works,
-        signature: data.signature,
+      const updatedReportData = {
+        ...data,
+        id: undefined, // Don't save id field in the document
+        client: selectedClient || null,
       };
 
-      // TODO: Update report in database
-      console.log("Report to update:", updatedReport);
+      const reportDocRef = doc(db, 'reports', reportId);
+      await updateDoc(reportDocRef, updatedReportData);
 
       toast({
         title: 'Report Updated',
@@ -202,6 +223,7 @@ export default function EditReportPage() {
         description: 'An unexpected error occurred while updating the report.',
         variant: 'destructive',
       });
+       console.error("Error updating document: ", error);
     }
   };
 
@@ -618,7 +640,7 @@ export default function EditReportPage() {
                         />
                         <div className="space-y-2">
                           <FormLabel>Attachments</FormLabel>
-                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                             {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
                                <AttachmentPreview 
                                 key={attIndex} 

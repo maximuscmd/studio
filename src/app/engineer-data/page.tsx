@@ -10,29 +10,9 @@ import type { Engineer } from '@/lib/schema';
 import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
 import { Skeleton } from '@/components/ui/skeleton';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot } from 'firebase/firestore';
 
-const MOCK_ENGINEERS: Engineer[] = [
-    {
-        id: '1',
-        firstName: 'Andi',
-        lastName: 'Prasetyo',
-        code: 'ENG-001',
-        specialization: 'Mechanical Engineer',
-        email: 'andi.p@example.com',
-        phone: '081298765432',
-        address: 'Jl. Merdeka No. 10, Jakarta'
-    },
-    {
-        id: '2',
-        firstName: 'Siti',
-        lastName: 'Aisyah',
-        code: 'ENG-002',
-        specialization: 'Electrical Engineer',
-        email: 'siti.a@example.com',
-        phone: '081387654321',
-        address: 'Jl. Pahlawan No. 20, Surabaya'
-    }
-];
 
 export default function EngineerDataPage() {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
@@ -40,9 +20,18 @@ export default function EngineerDataPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // TODO: Fetch data from database
-    setEngineers(MOCK_ENGINEERS);
-    setLoading(false);
+    const engineersCollectionRef = collection(db, 'engineers');
+    
+    const unsubscribe = onSnapshot(engineersCollectionRef, (querySnapshot) => {
+        const engineersData = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as Engineer));
+        setEngineers(engineersData);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const handleSelectEngineer = (engineerId: string, isSelected: boolean) => {

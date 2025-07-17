@@ -13,77 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, doc, deleteDoc, Timestamp } from 'firebase/firestore';
 
-const MOCK_REPORTS: Report[] = [
-    {
-        id: '1',
-        title: 'Laporan Perbaikan Mingguan',
-        reportCode: 'REP-20230501',
-        date: new Date('2023-05-01'),
-        clientName: 'PT. Teknologi Maju',
-        client: {
-            id: '1',
-            name: 'PT. Teknologi Maju',
-            code: 'TM-001',
-            email: 'contact@teknologimaju.com',
-            phone: '081234567890',
-            address: 'Jl. Jenderal Sudirman No. 1, Jakarta',
-            contactPersons: []
-        },
-        works: [
-            {
-                date: new Date('2023-05-01'),
-                machineName: 'Mesin CNC-01',
-                content: 'Perbaikan pada spindle utama. Penggantian bearing.',
-                startTime: '09:00',
-                endTime: '12:00',
-                totalTime: '3h 0m',
-                engineer: {
-                    id: '1',
-                    firstName: 'Andi',
-                    lastName: 'Prasetyo',
-                    specialization: 'Mechanical Engineer'
-                },
-                attachments: []
-            }
-        ],
-        signature: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-    },
-     {
-        id: '2',
-        title: 'Instalasi Panel Listrik',
-        reportCode: 'REP-20230503',
-        date: new Date('2023-05-03'),
-        clientName: 'CV. Solusi Prima',
-        client: {
-            id: '2',
-            name: 'CV. Solusi Prima',
-            code: 'SP-002',
-            email: 'info@solusiprima.co.id',
-            phone: '082345678901',
-            address: 'Jl. MH Thamrin No. 3, Bandung',
-            contactPersons: []
-        },
-        works: [
-            {
-                date: new Date('2023-05-03'),
-                machineName: 'Panel Utama Gedung B',
-                content: 'Instalasi dan commissioning panel listrik utama.',
-                startTime: '10:00',
-                endTime: '16:00',
-                totalTime: '6h 0m',
-                engineer: {
-                    id: '2',
-                    firstName: 'Siti',
-                    lastName: 'Aisyah',
-                    specialization: 'Electrical Engineer'
-                },
-                attachments: []
-            }
-        ],
-        signature: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-    }
-];
 
 export default function ReportDataPage() {
   const [reports, setReports] = useState<Report[]>([]);
@@ -92,9 +24,26 @@ export default function ReportDataPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // TODO: Fetch data from database
-    setReports(MOCK_REPORTS);
-    setLoading(false);
+    const reportsCollectionRef = collection(db, 'reports');
+    
+    const unsubscribe = onSnapshot(reportsCollectionRef, (querySnapshot) => {
+        const reportsData = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: (data.date as Timestamp).toDate(),
+                works: data.works.map((work: any) => ({
+                    ...work,
+                    date: (work.date as Timestamp).toDate()
+                }))
+            } as Report;
+        });
+        setReports(reportsData);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const handleSelectReport = (reportId: string, isSelected: boolean) => {
@@ -114,18 +63,26 @@ export default function ReportDataPage() {
     return reports.filter(report => selectedReports.includes(report.id));
   };
   
-  const handleDelete = (reportId: string) => {
+  const handleDelete = async (reportId: string) => {
     const reportToDelete = reports.find(r => r.id === reportId);
     if (!reportToDelete) return;
 
     if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
-        // TODO: Delete from database
-        console.log("Deleting report:", reportId);
-        onReportsDeleted([reportId]);
-        toast({
-            title: "Report Deleted",
-            description: `The report for "${reportToDelete.clientName}" has been deleted.`
-        });
+       try {
+            await deleteDoc(doc(db, 'reports', reportId));
+            toast({
+                title: "Report Deleted",
+                description: `The report for "${reportToDelete.clientName}" has been deleted.`
+            });
+            onReportsDeleted([reportId]);
+        } catch (error) {
+            toast({
+                title: "Error Deleting Report",
+                description: "An unexpected error occurred.",
+                variant: 'destructive',
+            });
+            console.error("Error deleting document: ", error);
+        }
     }
   };
 

@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Attachment } from '@/lib/schema';
-import { File, X } from 'lucide-react';
+import { File as FileIcon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface AttachmentPreviewProps {
@@ -40,7 +40,7 @@ export function AttachmentPreview({ attachment, onRemove, className }: Attachmen
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center bg-muted rounded-md border p-2">
-          <File className="w-8 h-8 text-muted-foreground" />
+          <FileIcon className="w-8 h-8 text-muted-foreground" />
           <p className="text-xs text-center text-muted-foreground mt-2 truncate">{attachment.name}</p>
         </div>
       )}

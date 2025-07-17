@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Trash2, Loader2 } from 'lucide-react';
 import type { Report } from '@/lib/schema';
+import { db } from '@/lib/firebase';
+import { writeBatch, doc } from 'firebase/firestore';
 
 interface ReportActionsProps {
   selectedReports: Report[];
@@ -16,13 +18,19 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedReports.map(c => c.id);
-        // TODO: Delete from database
-        console.log("Reports to delete:", selectedIds);
+        const batch = writeBatch(db);
+        
+        selectedIds.forEach(id => {
+          const reportDocRef = doc(db, 'reports', id);
+          batch.delete(reportDocRef);
+        });
+        
+        await batch.commit();
         
         toast({
           title: 'Reports Deleted',
@@ -36,6 +44,7 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
           description: 'An unexpected error occurred while deleting reports.',
           variant: 'destructive',
         });
+        console.error("Error deleting reports: ", error);
       } finally {
         setIsDeleting(false);
       }

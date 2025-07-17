@@ -7,6 +7,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Engineer } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
+import { db } from '@/lib/firebase';
+import { writeBatch, doc } from 'firebase/firestore';
 
 interface EngineerActionsProps {
   selectedEngineers: Engineer[];
@@ -18,13 +20,19 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedEngineers.length} selected engineer(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedEngineers.map(c => c.id);
-        // TODO: Delete from database
-        console.log("Engineers to delete:", selectedIds);
+        const batch = writeBatch(db);
+        
+        selectedIds.forEach(id => {
+          const engineerDocRef = doc(db, 'engineers', id);
+          batch.delete(engineerDocRef);
+        });
+
+        await batch.commit();
         
         toast({
           title: 'Engineers Deleted',
@@ -38,13 +46,14 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
           description: 'An unexpected error occurred while deleting engineers.',
           variant: 'destructive',
         });
+        console.error("Error deleting engineers: ", error);
       } finally {
         setIsDeleting(false);
       }
     }
   };
   
-  // Adapt selectedClients prop for PrintPreviewDialog
+  // Adapt selectedEngineers prop for PrintPreviewDialog
   const clientsForPreview = selectedEngineers.map(e => ({
       id: e.id,
       name: `${e.firstName} ${e.lastName || ''}`,

@@ -16,13 +16,15 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer, type Attachment } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, X } from 'lucide-react';
+import { reportFormSchema, type Client, type Engineer, type Attachment } from '@/lib/schema';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc } from 'firebase/firestore';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -40,8 +42,24 @@ export default function NewReportPage() {
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
   useEffect(() => {
-    // TODO: Fetch clients and engineers from database
-  }, []);
+    const fetchData = async () => {
+        try {
+            const [clientsSnapshot, engineersSnapshot] = await Promise.all([
+                getDocs(collection(db, 'clients')),
+                getDocs(collection(db, 'engineers'))
+            ]);
+            setClients(clientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Client)));
+            setEngineers(engineersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Engineer)));
+        } catch (error) {
+            toast({
+                title: 'Error fetching data',
+                description: 'Could not fetch clients and engineers.',
+                variant: 'destructive'
+            });
+        }
+    };
+    fetchData();
+  }, [toast]);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -107,7 +125,6 @@ export default function NewReportPage() {
       };
       reader.readAsDataURL(file);
     }
-    // Reset file input
     if (e.target) e.target.value = '';
   };
 
@@ -118,23 +135,18 @@ export default function NewReportPage() {
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
 
-  const onSubmit = (data: ReportFormValues) => {
+  const onSubmit = async (data: ReportFormValues) => {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
-      const newReport: Report = {
-        id: Date.now().toString(),
-        title: data.title,
+      const newReportData = {
+        ...data,
+        id: undefined, // Let firestore generate id
         reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}`,
-        date: data.date,
-        clientName: data.clientName,
-        client: selectedClient,
-        works: data.works,
-        signature: data.signature,
+        client: selectedClient || null,
       };
 
-      // TODO: Save to database
-      console.log("New report to be saved:", newReport);
+      await addDoc(collection(db, "reports"), newReportData);
 
       toast({
         title: 'Report Created',
@@ -147,6 +159,7 @@ export default function NewReportPage() {
         description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
+      console.error("Error adding document: ", error);
     }
   };
 
@@ -222,7 +235,7 @@ export default function NewReportPage() {
                                             <Check
                                                 className={cn(
                                                 "mr-2 h-4 w-4",
-                                                client.name.toLowerCase() === field.value.toLowerCase() ? "opacity-100" : "opacity-0"
+                                                client.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
                                             {client.name}
@@ -338,7 +351,7 @@ export default function NewReportPage() {
                                             )}
                                           >
                                             {field.value ? (
-                                              format(field.value, "PPP")
+                                              format(new Date(field.value), "PPP")
                                             ) : (
                                               <span>Pick a date</span>
                                             )}
@@ -349,7 +362,7 @@ export default function NewReportPage() {
                                       <PopoverContent className="w-auto p-0" align="start">
                                         <Calendar
                                           mode="single"
-                                          selected={field.value}
+                                          selected={field.value ? new Date(field.value) : undefined}
                                           onSelect={field.onChange}
                                           disabled={(date) =>
                                             date > new Date() || date < new Date("1900-01-01")
@@ -391,14 +404,14 @@ export default function NewReportPage() {
                                         <div className="relative">
                                             <Input
                                             placeholder="Type or select an engineer"
-                                            value={value.firstName || ''}
+                                            value={value?.firstName || ''}
                                             onChange={(e) => {
                                                 const typedValue = e.target.value;
                                                 const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
                                                 if (existingEngineer) {
-                                                onChange(existingEngineer);
+                                                  onChange(existingEngineer);
                                                 } else {
-                                                onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
+                                                  onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
                                                 }
                                                 if (!openPopovers.engineer[index]) {
                                                     setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: true}}));
@@ -531,7 +544,7 @@ export default function NewReportPage() {
                         />
                          <div className="space-y-2">
                           <FormLabel>Attachments</FormLabel>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                             {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
                                <AttachmentPreview 
                                 key={attIndex} 

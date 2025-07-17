@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -44,31 +46,41 @@ export default function EditEngineerPage() {
       setLoading(false);
       return;
     };
-    // TODO: Fetch engineer from database
+    
     const fetchEngineer = async () => {
-        // const engineer = await getEngineerById(engineerId); // Placeholder
-        const engineer = null; // Remove this line
-        if (engineer) {
-            form.reset(engineer);
-        } else {
-            toast({
+        try {
+            const engineerDocRef = doc(db, 'engineers', engineerId);
+            const engineerDoc = await getDoc(engineerDocRef);
+
+            if (engineerDoc.exists()) {
+                const engineerData = engineerDoc.data() as Engineer;
+                form.reset(engineerData);
+            } else {
+                toast({
+                    title: 'Error',
+                    description: 'Engineer not found.',
+                    variant: 'destructive',
+                });
+                router.push('/engineer-data');
+            }
+        } catch (error) {
+             toast({
                 title: 'Error',
-                description: 'Engineer not found.',
+                description: 'Failed to fetch engineer data.',
                 variant: 'destructive',
             });
-            router.push('/engineer-data');
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }
-    // fetchEngineer();
-    setLoading(false); // Remove this line
+    fetchEngineer();
   }, [engineerId, form, router, toast]);
 
-  const onSubmit = (data: EngineerFormValues) => {
+  const onSubmit = async (data: EngineerFormValues) => {
+    if (!engineerId) return;
     try {
-      // TODO: Update engineer in database
-      const updatedEngineer = { ...data, id: engineerId };
-      console.log("Engineer to be updated:", updatedEngineer);
+      const engineerDocRef = doc(db, 'engineers', engineerId);
+      await updateDoc(engineerDocRef, data);
 
       toast({
         title: 'Engineer Updated',
@@ -81,6 +93,7 @@ export default function EditEngineerPage() {
         description: 'Failed to update engineer.',
         variant: 'destructive',
       });
+      console.error("Error updating document: ", error);
     }
   };
 

@@ -2,14 +2,16 @@
 'use client';
 
 import type { Engineer } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreVertical, Pencil, Trash2, Printer, Mail, Phone, User, Briefcase, MapPin } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
+import { db } from '@/lib/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
+
 
 interface EngineerCardProps {
   engineer: Engineer;
@@ -22,64 +24,22 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
   const { toast } = useToast();
   const engineerName = `${engineer.firstName} ${engineer.lastName || ''}`;
 
-  const handlePrint = () => {
-    // Re-using the client print logic for simplicity, adapted for engineer.
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (printWindow) {
-      printWindow.document.write('<html><head><title>Print Engineer</title>');
-      printWindow.document.write(`
-        <style>
-          body { font-family: sans-serif; padding: 20px; }
-          .card { border: 1px solid #ccc; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
-          h2 { margin-top: 0; }
-          p { margin: 5px 0; }
-        </style>
-      `);
-      printWindow.document.write('</head><body>');
-      printWindow.document.write(document.getElementById(`engineer-card-${engineer.id}`)?.innerHTML || '');
-      printWindow.document.write('</body></html>');
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-    }
-  };
-
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (confirm(`Are you sure you want to delete ${engineerName}?`)) {
-      // TODO: Delete engineer from database
-      console.log("Deleting engineer:", engineer.id);
-      toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
-      onEngineerDeleted([engineer.id]);
+       try {
+        const engineerDocRef = doc(db, 'engineers', engineer.id);
+        await deleteDoc(engineerDocRef);
+        toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
+        onEngineerDeleted([engineer.id]);
+      } catch (error) {
+        toast({ title: "Error", description: `Failed to delete ${engineerName}.`, variant: "destructive" });
+        console.error("Error deleting engineer: ", error);
+      }
     }
   };
 
   return (
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
-       <div className="absolute top-4 right-4 z-10">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              <span>Print</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-               <Link href={`/engineer-data/${engineer.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                <span>Edit</span>
-               </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={handleDelete} className="text-destructive">
-              <Trash2 className="mr-2 h-4 w-4" />
-              <span>Delete</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
        <div className="absolute top-4 left-4 z-10">
         <Checkbox
           checked={isSelected}
@@ -87,7 +47,7 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
           aria-label={`Select ${engineerName}`}
         />
       </div>
-      <div id={`engineer-card-${engineer.id}`}>
+      <div id={`engineer-card-${engineer.id}`} className="flex flex-col flex-grow">
         <CardHeader className="pt-12">
           <CardTitle className="flex items-start gap-2">
             <User className="h-6 w-6 text-muted-foreground mt-1" />
@@ -95,7 +55,7 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
           </CardTitle>
            {engineer.code && <p className="text-sm text-muted-foreground ml-8 -mt-1">{engineer.code}</p>}
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
+        <CardContent className="text-sm text-muted-foreground space-y-2 flex-grow">
            {engineer.specialization && (
              <p className="flex items-center gap-2 font-semibold text-foreground">
                 <Briefcase className="h-4 w-4 text-muted-foreground" />
@@ -116,6 +76,22 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
             )}
            </div>
         </CardContent>
+         <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
+            <Button variant="secondary" size="sm" asChild>
+                <Link href={`/engineer-data/${engineer.id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+                </Link>
+            </Button>
+            <Button 
+                variant="destructive" 
+                size="sm" 
+                onClick={handleDelete}
+            >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+            </Button>
+        </CardFooter>
       </div>
     </Card>
   );
