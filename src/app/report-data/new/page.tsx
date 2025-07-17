@@ -271,138 +271,141 @@ export default function NewReportPage() {
                     </div>
                 </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Report Title</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Weekly Progress Report" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="machineName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Machine Name (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-                
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <FormField
-                  control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Report Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-[240px] pl-3 text-left font-normal",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value ? (
-                                format(field.value, "PPP")
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            disabled={(date) =>
-                              date > new Date() || date < new Date("1900-01-01")
-                            }
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="startTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Start Time</FormLabel>
-                        <FormControl>
-                          <Input type="time" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="endTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>End Time</FormLabel>
-                        <FormControl>
-                          <Input type="time" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="totalTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Total Time</FormLabel>
-                        <FormControl>
-                           <Input readOnly {...field} className="bg-muted" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-
-
-                <FormField
-                    control={form.control}
-                    name="content"
-                    render={({ field }) => (
+                <div className="space-y-4 rounded-md border p-4">
+                  <h3 className="text-lg font-medium">Work Report</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Activity/Work Description</FormLabel>
-                        <FormControl>
-                            <Textarea
-                            placeholder="Describe the activities, progress, and any issues..."
-                            className="resize-y min-h-[150px]"
-                            {...field}
-                            />
-                        </FormControl>
-                        <FormMessage />
+                          <FormLabel>Report Title</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Weekly Progress Report" {...field} />
+                          </FormControl>
+                          <FormMessage />
                         </FormItem>
-                    )}
-                />
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name="machineName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Machine Name (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                    
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    <FormField
+                      control={form.control}
+                      name="date"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Report Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-[240px] pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date > new Date() || date < new Date("1900-01-01")
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="startTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Start Time</FormLabel>
+                            <FormControl>
+                              <Input type="time" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="endTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End Time</FormLabel>
+                            <FormControl>
+                              <Input type="time" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="totalTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Total Time</FormLabel>
+                            <FormControl>
+                               <Input readOnly {...field} className="bg-muted" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+
+
+                    <FormField
+                        control={form.control}
+                        name="content"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Activity/Work Description</FormLabel>
+                            <FormControl>
+                                <Textarea
+                                placeholder="Describe the activities, progress, and any issues..."
+                                className="resize-y min-h-[150px]"
+                                {...field}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
               <Button type="button" variant="secondary" asChild>
@@ -416,3 +419,5 @@ export default function NewReportPage() {
     </main>
   );
 }
+
+    

@@ -324,7 +324,7 @@ export default function EditReportPage() {
                       </div>
                 </div>
                  <div className="space-y-4 rounded-md border p-4">
-                  <h3 className="text-lg font-medium">Laporan Kerja</h3>
+                  <h3 className="text-lg font-medium">Work Report</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField
                       control={form.control}
