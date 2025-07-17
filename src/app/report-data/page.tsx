@@ -12,9 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ReportActions } from '@/components/report-actions';
 
 export default function ReportDataPage() {
   const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
+  const [selectedReports, setSelectedReports] = useState<string[]>([]);
   const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
 
@@ -22,9 +25,26 @@ export default function ReportDataPage() {
     setIsClient(true);
   }, []);
 
+  const handleSelectReport = (reportId: string, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedReports(prev => [...prev, reportId]);
+    } else {
+      setSelectedReports(prev => prev.filter(id => id !== reportId));
+    }
+  };
+
+  const onReportsDeleted = (deletedReportIds: string[]) => {
+    setReports(prevReports => prevReports.filter(report => !deletedReportIds.includes(report.id)));
+    setSelectedReports(prevSelected => prevSelected.filter(id => !deletedReportIds.includes(id)));
+  };
+
+  const getSelectedReportData = () => {
+    return reports.filter(report => selectedReports.includes(report.id));
+  };
+
   const handleDelete = (reportId: string, clientName: string) => {
     if (confirm(`Are you sure you want to delete the report for "${clientName}"?`)) {
-      setReports(reports.filter(r => r.id !== reportId));
+      onReportsDeleted([reportId]);
       toast({
         title: 'Report Deleted',
         description: `The report for "${clientName}" has been deleted.`,
@@ -64,20 +84,30 @@ export default function ReportDataPage() {
             </Link>
             <h1 className="font-headline text-3xl font-semibold tracking-tight">Report Data</h1>
          </div>
-         <div>
-            <Button asChild>
-                <Link href="/report-data/new">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    New Report
-                </Link>
-            </Button>
-         </div>
       </div>
 
       <Card>
         <CardHeader>
-            <CardTitle>Report List</CardTitle>
-            <CardDescription>Manage and view your reports here.</CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Report List</CardTitle>
+              <CardDescription>Manage your reports here. Select reports to delete.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              {selectedReports.length > 0 && (
+                <ReportActions
+                  selectedReports={getSelectedReportData()}
+                  onReportsDeleted={onReportsDeleted}
+                />
+              )}
+              <Button asChild>
+                  <Link href="/report-data/new">
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      New Report
+                  </Link>
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {!isClient ? (
@@ -91,8 +121,15 @@ export default function ReportDataPage() {
               {reports.slice().reverse().map((report) => {
                 const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
                 return (
-                  <Card key={report.id} className="flex flex-col">
-                    <CardHeader>
+                  <Card key={report.id} className="flex flex-col relative">
+                    <div className="absolute top-4 left-4 z-10">
+                      <Checkbox
+                        checked={selectedReports.includes(report.id)}
+                        onCheckedChange={(checked) => handleSelectReport(report.id, !!checked)}
+                        aria-label={`Select report for ${report.clientName}`}
+                      />
+                    </div>
+                    <CardHeader className="pt-12">
                       <CardTitle className="hover:underline">
                         <Link href={`/report-data/${report.id}`}>{report.title || 'Report'}</Link>
                       </CardTitle>
