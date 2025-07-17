@@ -199,7 +199,7 @@ export default function ReportPreviewPage() {
                 <div className="space-y-2 pt-4">
                     <h3 className="font-semibold flex items-center gap-2">Signature</h3>
                     <div className="pl-6 space-y-2">
-                        <div className="relative w-48 h-24 bg-muted rounded-md">
+                        <div className="relative w-48 h-24 rounded-md">
                         <Image
                             src={report.signature}
                             alt="Signature"
