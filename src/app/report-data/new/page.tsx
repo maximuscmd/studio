@@ -17,7 +17,7 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, User, Mail, Phone, Briefcase } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -86,6 +86,12 @@ export default function NewReportPage() {
     const clientId = form.watch('clientId');
     return clients.find(c => c.id === clientId);
   }, [form, clients]);
+
+  const selectedEngineers = useMemo(() => {
+    const engineerIds = form.watch('engineerIds');
+    return engineers.filter(e => engineerIds.includes(e.id));
+  }, [form, engineers]);
+
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -311,6 +317,25 @@ export default function NewReportPage() {
                             </FormItem>
                         )}
                     />
+                    {selectedEngineers.length > 0 && (
+                        <div className="space-y-2 pt-2">
+                            {selectedEngineers.map(engineer => (
+                                <Card key={engineer.id} className="bg-muted/50">
+                                    <CardContent className="p-3 text-sm flex items-start gap-3">
+                                        <User className="h-5 w-5 mt-0.5 text-muted-foreground" />
+                                        <div className="flex-1">
+                                            <p className="font-semibold">{engineer.firstName} {engineer.lastName || ''}</p>
+                                            <div className="text-muted-foreground text-xs space-y-1 mt-1">
+                                                 {engineer.specialization && <p className="flex items-center gap-1.5"><Briefcase className="h-3 w-3"/>{engineer.specialization}</p>}
+                                                 {engineer.email && <p className="flex items-center gap-1.5"><Mail className="h-3 w-3"/>{engineer.email}</p>}
+                                                 {engineer.phone && <p className="flex items-center gap-1.5"><Phone className="h-3 w-3"/>{engineer.phone}</p>}
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                     )}
                 </div>
 
                 <FormField
