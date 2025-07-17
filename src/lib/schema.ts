@@ -46,7 +46,7 @@ export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
 });
 
-// Report Schema (Legacy - from report-data)
+// Report Schema
 export const reportFormSchema = z.object({
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportNumber: z.string().optional(),
@@ -65,3 +65,5 @@ export type Report = {
     reportDate: string; 
     content?: string;
 };
+
+    
