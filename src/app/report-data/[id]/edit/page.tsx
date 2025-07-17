@@ -24,6 +24,7 @@ import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
+import { AttachmentPreview } from '@/components/attachment-preview';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -608,14 +609,13 @@ export default function EditReportPage() {
                         />
                         <div className="space-y-2">
                           <FormLabel>Attachments</FormLabel>
-                          <div className="space-y-2">
+                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                             {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
-                              <div key={attIndex} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                                <span className="truncate">{att.name}</span>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeAttachment(index, attIndex)}>
-                                  <X className="h-4 w-4"/>
-                                </Button>
-                              </div>
+                               <AttachmentPreview 
+                                key={attIndex} 
+                                attachment={att} 
+                                onRemove={() => removeAttachment(index, attIndex)}
+                               />
                             ))}
                           </div>
                           <Input 
