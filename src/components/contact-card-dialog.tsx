@@ -33,7 +33,14 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     if (!cardRef.current) return null;
     setIsProcessing(true);
     try {
-      const dataUrl = await htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
+      const dataUrl = await htmlToImage.toPng(cardRef.current, { 
+        cacheBust: true, 
+        pixelRatio: 2,
+        // Filter out external stylesheets to prevent CORS issues
+        filter: (node: HTMLElement) => {
+            return (node.tagName !== 'LINK');
+        }
+      });
       return dataUrl;
     } catch (err) {
       console.error('oops, something went wrong!', err);
