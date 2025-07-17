@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, User, Calendar, Briefcase, Pencil, Eye, HardHat } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -96,37 +96,7 @@ export default function ReportDataPage() {
                     </CardTitle>
                     {report.reportNumber && <CardDescription>{report.reportNumber}</CardDescription>}
                   </CardHeader>
-                  <CardContent className="flex-grow space-y-4 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="h-4 w-4"/>
-                        <span>{format(new Date(report.date), 'PPP')}</span>
-                    </div>
-                     <div className="flex items-start gap-2">
-                        <Building className="h-4 w-4 mt-0.5 text-muted-foreground"/>
-                        <div>
-                            <p className="font-semibold text-foreground">{report.clientName}</p>
-                            {report.client && <p className="text-muted-foreground">{report.client.email || 'No email'}</p>}
-                        </div>
-                    </div>
-                    {report.engineers && report.engineers.length > 0 && (
-                        <div className="flex items-start gap-2">
-                            <Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground"/>
-                             <div>
-                                <p className="font-semibold text-foreground">Assigned Engineers</p>
-                                <ul className="text-muted-foreground list-disc pl-4">
-                                    {report.engineers.map((e, index) => (
-                                      <li key={index}>
-                                        {`${e.firstName} ${e.lastName || ''}`}
-                                        {e.specialization && ` (${e.specialization})`}
-                                      </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </div>
-                    )}
-                  </CardContent>
-                  <Separator className="my-2"/>
-                  <CardFooter className="flex justify-end gap-2">
+                   <CardFooter className="flex justify-end gap-2 !p-3 !pt-0">
                      <Button variant="outline" size="sm" asChild>
                        <Link href={`/report-data/${report.id}`}>
                         <Eye className="mr-2 h-4 w-4" />
@@ -144,6 +114,44 @@ export default function ReportDataPage() {
                       Delete
                     </Button>
                   </CardFooter>
+                  <Separator className="mb-4"/>
+                  <CardContent className="flex-grow space-y-4 text-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                        <Calendar className="h-4 w-4"/>
+                        <span>{format(new Date(report.date), 'PPP')}</span>
+                    </div>
+                     <div className="flex items-start gap-2">
+                        <Building className="h-4 w-4 mt-0.5 text-muted-foreground"/>
+                        <div>
+                            <p className="font-semibold text-foreground">{report.clientName}</p>
+                            {report.client && <p className="text-muted-foreground">{report.client.email || 'No email'}</p>}
+                        </div>
+                    </div>
+                     {report.machineName && (
+                        <div className="flex items-start gap-2">
+                            <HardHat className="h-4 w-4 mt-0.5 text-muted-foreground"/>
+                            <div>
+                                <p className="font-semibold text-foreground">{report.machineName}</p>
+                            </div>
+                        </div>
+                    )}
+                    {report.engineers && report.engineers.length > 0 && (
+                        <div className="flex items-start gap-2">
+                            <Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground"/>
+                             <div>
+                                <p className="font-semibold text-foreground">Assigned Engineers</p>
+                                <ul className="text-muted-foreground list-disc pl-4">
+                                    {report.engineers.map((e, index) => (
+                                      <li key={index}>
+                                        {`${e.firstName} ${e.lastName || ''}`}
+                                        {e.specialization && ` (${e.specialization})`}
+                                      </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+                  </CardContent>
                 </Card>
               ))}
             </div>

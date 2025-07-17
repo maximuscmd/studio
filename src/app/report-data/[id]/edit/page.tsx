@@ -45,6 +45,7 @@ export default function EditReportPage() {
     defaultValues: {
       title: '',
       reportNumber: '',
+      machineName: '',
       date: new Date(),
       clientName: '',
       engineer: { firstName: '', lastName: '', specialization: '' },
@@ -83,6 +84,7 @@ export default function EditReportPage() {
         id: reportId,
         title: data.title,
         reportNumber: data.reportNumber,
+        machineName: data.machineName,
         date: data.date,
         clientName: data.clientName,
         client: selectedClient,
@@ -313,6 +315,20 @@ export default function EditReportPage() {
                   )}
                 />
               </div>
+
+               <FormField
+                  control={form.control}
+                  name="machineName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Machine Name (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                <FormField
                   control={form.control}

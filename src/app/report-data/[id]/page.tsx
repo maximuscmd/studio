@@ -8,7 +8,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -124,6 +124,12 @@ export default function ReportPreviewPage() {
                                 {report.client.address && <p>{report.client.address}</p>}
                             </div>
                         )}
+                    </div>
+                </div>
+                 <div className="space-y-4">
+                    <h3 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h3>
+                    <div className="pl-6 text-sm">
+                        <p className="font-medium text-foreground">{report.machineName || 'N/A'}</p>
                     </div>
                 </div>
                 {report.engineers && report.engineers.length > 0 && (

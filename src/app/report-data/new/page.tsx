@@ -40,6 +40,7 @@ export default function NewReportPage() {
     defaultValues: {
       title: '',
       reportNumber: '',
+      machineName: '',
       date: new Date(),
       clientName: '',
       engineer: { firstName: '', lastName: '', specialization: '' },
@@ -55,6 +56,7 @@ export default function NewReportPage() {
         id: Date.now().toString(),
         title: data.title,
         reportNumber: data.reportNumber,
+        machineName: data.machineName,
         date: data.date,
         clientName: data.clientName,
         client: selectedClient,
@@ -271,6 +273,20 @@ export default function NewReportPage() {
                 />
               </div>
 
+               <FormField
+                  control={form.control}
+                  name="machineName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Machine Name (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
                <FormField
                   control={form.control}
                   name="date"
