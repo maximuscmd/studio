@@ -17,7 +17,6 @@ import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema'
 import { ArrowLeft, PlusCircle, Trash2, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
@@ -27,7 +26,7 @@ export default function EditClientPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
+  const [client, setClient] = useState<Client | null>(null);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
@@ -54,22 +53,29 @@ export default function EditClientPage() {
       setLoading(false);
       return;
     };
-    const client = clients.find(c => c.id === clientId);
-    if (client) {
-      form.reset({
-        ...client,
-        contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
-      });
-    } else {
-      toast({
-        title: 'Error',
-        description: 'Client not found.',
-        variant: 'destructive',
-      });
-      router.push('/client-data');
+    // TODO: Fetch client from database by ID
+    const fetchClient = async () => {
+        // const clientData = await getClientById(clientId); // Placeholder
+        const clientData = null; // Remove this line when you have DB logic
+        if (clientData) {
+          setClient(clientData);
+          form.reset({
+            ...clientData,
+            contactPersons: clientData.contactPersons?.length ? clientData.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+          });
+        } else {
+          toast({
+            title: 'Error',
+            description: 'Client not found.',
+            variant: 'destructive',
+          });
+          router.push('/client-data');
+        }
+        setLoading(false);
     }
-    setLoading(false);
-  }, [clientId, clients, form, router, toast]);
+    // fetchClient(); // Uncomment when ready to fetch from DB
+    setLoading(false); // Remove this line when fetching from DB
+  }, [clientId, form, router, toast]);
 
   const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
     if (!contactPersons) return [];
@@ -78,11 +84,10 @@ export default function EditClientPage() {
   
   const onSubmit = (data: ClientFormValues) => {
     try {
-      setClients(clients.map(c => 
-        c.id === clientId 
-          ? { ...c, ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) } 
-          : c
-      ));
+      // TODO: Update client in database
+      const updatedData = { ...client, ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) };
+      console.log("Client data to be updated:", updatedData);
+
       toast({
         title: 'Client Updated',
         description: `${data.name} has been successfully updated.`,
@@ -106,7 +111,7 @@ export default function EditClientPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Client</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Client</h1>
         </div>
         <Card>
           <CardHeader>
@@ -138,7 +143,7 @@ export default function EditClientPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Client</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Client</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>

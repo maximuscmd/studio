@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,7 +16,6 @@ import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -24,7 +24,6 @@ export default function EditEngineerPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   const form = useForm<EngineerFormValues>({
@@ -45,27 +44,32 @@ export default function EditEngineerPage() {
       setLoading(false);
       return;
     };
-    const engineer = engineers.find(c => c.id === engineerId);
-    if (engineer) {
-      form.reset(engineer);
-    } else {
-      toast({
-        title: 'Error',
-        description: 'Engineer not found.',
-        variant: 'destructive',
-      });
-      router.push('/engineer-data');
+    // TODO: Fetch engineer from database
+    const fetchEngineer = async () => {
+        // const engineer = await getEngineerById(engineerId); // Placeholder
+        const engineer = null; // Remove this line
+        if (engineer) {
+            form.reset(engineer);
+        } else {
+            toast({
+                title: 'Error',
+                description: 'Engineer not found.',
+                variant: 'destructive',
+            });
+            router.push('/engineer-data');
+        }
+        setLoading(false);
     }
-    setLoading(false);
-  }, [engineerId, engineers, form, router, toast]);
+    // fetchEngineer();
+    setLoading(false); // Remove this line
+  }, [engineerId, form, router, toast]);
 
   const onSubmit = (data: EngineerFormValues) => {
     try {
-      setEngineers(engineers.map(e => 
-        e.id === engineerId 
-          ? { ...e, ...data } 
-          : e
-      ));
+      // TODO: Update engineer in database
+      const updatedEngineer = { ...data, id: engineerId };
+      console.log("Engineer to be updated:", updatedEngineer);
+
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
@@ -89,7 +93,7 @@ export default function EditEngineerPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Engineer</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Engineer</h1>
         </div>
         <Card>
           <CardHeader>
@@ -120,7 +124,7 @@ export default function EditEngineerPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Engineer</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Engineer</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>

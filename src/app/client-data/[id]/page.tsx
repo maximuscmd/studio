@@ -4,7 +4,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Client, type ContactPerson } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,6 @@ import { ContactCardDialog } from '@/components/contact-card-dialog';
 export default function ClientPreviewPage() {
   const params = useParams();
   const router = useRouter();
-  const [clients] = useLocalStorage<Client[]>('clients', []);
   const [client, setClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
@@ -25,12 +23,18 @@ export default function ClientPreviewPage() {
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    const foundClient = clients.find(r => r.id === clientId);
-    if (foundClient) {
-      setClient(foundClient);
+    // TODO: Fetch client from database by ID
+    const fetchClient = async () => {
+        // const foundClient = await getClientById(clientId); // Placeholder
+        const foundClient = null; // Remove this line when you have DB logic
+        if (foundClient) {
+          setClient(foundClient);
+        }
+        setLoading(false);
     }
+    // fetchClient();
     setLoading(false);
-  }, [clientId, clients]);
+  }, [clientId]);
 
   const handlePrint = () => {
     window.print();
@@ -84,7 +88,7 @@ export default function ClientPreviewPage() {
               <span className="sr-only">Back to client list</span>
             </Link>
           </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Preview</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Client Preview</h1>
         </div>
         <div className="flex gap-2">
            <Button variant="outline" onClick={handlePrint}>

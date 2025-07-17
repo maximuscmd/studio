@@ -18,7 +18,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer, type Attachment } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, X } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
@@ -32,9 +31,8 @@ export default function EditReportPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
-  const [clients] = useLocalStorage<Client[]>('clients', []);
-  const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [engineers, setEngineers] = useState<Engineer[]>([]);
   
   const [loading, setLoading] = useState(true);
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -46,6 +44,9 @@ export default function EditReportPage() {
 
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
+  useEffect(() => {
+    // TODO: Fetch clients and engineers from DB
+  }, []);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -97,43 +98,49 @@ export default function EditReportPage() {
       setLoading(false);
       return;
     }
-    const report = reports.find(r => r.id === reportId);
-    if (report) {
-      const sanitizedReport = {
-        ...report,
-        title: report.title || '',
-        reportCode: report.reportCode || '',
-        clientName: report.clientName || '',
-        signature: report.signature || '',
-        works: (report.works && report.works.length > 0) 
-          ? report.works.map(w => ({
-              ...w,
-              date: w.date ? new Date(w.date) : new Date(report.date),
-              machineName: w.machineName || '',
-              content: w.content || '',
-              startTime: w.startTime || '',
-              endTime: w.endTime || '',
-              totalTime: w.totalTime || '',
-              engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
-              attachments: w.attachments || [],
-            }))
-          : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date), engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
-      };
-      form.reset({
-        ...sanitizedReport,
-        date: new Date(sanitizedReport.date),
-        works: sanitizedReport.works,
-      });
-    } else {
-      toast({
-        title: 'Error',
-        description: 'Report not found.',
-        variant: 'destructive',
-      });
-      router.push('/report-data');
+    // TODO: Fetch report from database
+    const fetchReport = async () => {
+        // const report = await getReportById(reportId); // Placeholder
+        const report = null; // Remove this
+        if (report) {
+          const sanitizedReport = {
+            ...report,
+            title: report.title || '',
+            reportCode: report.reportCode || '',
+            clientName: report.clientName || '',
+            signature: report.signature || '',
+            works: (report.works && report.works.length > 0) 
+              ? report.works.map(w => ({
+                  ...w,
+                  date: w.date ? new Date(w.date) : new Date(report.date),
+                  machineName: w.machineName || '',
+                  content: w.content || '',
+                  startTime: w.startTime || '',
+                  endTime: w.endTime || '',
+                  totalTime: w.totalTime || '',
+                  engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
+                  attachments: w.attachments || [],
+                }))
+              : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date), engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
+          };
+          form.reset({
+            ...sanitizedReport,
+            date: new Date(sanitizedReport.date),
+            works: sanitizedReport.works,
+          });
+        } else {
+          toast({
+            title: 'Error',
+            description: 'Report not found.',
+            variant: 'destructive',
+          });
+          router.push('/report-data');
+        }
+        setLoading(false);
     }
-    setLoading(false);
-  }, [reportId, reports, form, router, toast]);
+    // fetchReport();
+    setLoading(false); // Remove this
+  }, [reportId, form, router, toast]);
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
     const files = e.target.files;
@@ -181,7 +188,9 @@ export default function EditReportPage() {
         signature: data.signature,
       };
 
-      setReports(reports.map(r => (r.id === reportId ? updatedReport : r)));
+      // TODO: Update report in database
+      console.log("Report to update:", updatedReport);
+
       toast({
         title: 'Report Updated',
         description: `Report for "${data.clientName}" has been successfully updated.`,
@@ -228,7 +237,7 @@ export default function EditReportPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">Edit Report</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Report</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">

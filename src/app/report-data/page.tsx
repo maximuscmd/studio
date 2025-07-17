@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock } from 'lucide-react';
 import type { Report } from '@/lib/schema';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -16,13 +15,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
 
 export default function ReportDataPage() {
-  const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
+  const [reports, setReports] = useState<Report[]>([]);
   const [selectedReports, setSelectedReports] = useState<string[]>([]);
-  const [isClient, setIsClient] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
-    setIsClient(true);
+    // TODO: Fetch data from database
+    setLoading(false);
   }, []);
 
   const handleSelectReport = (reportId: string, isSelected: boolean) => {
@@ -47,6 +47,8 @@ export default function ReportDataPage() {
     if (!reportToDelete) return;
 
     if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
+        // TODO: Delete from database
+        console.log("Deleting report:", reportId);
         onReportsDeleted([reportId]);
         toast({
             title: "Report Deleted",
@@ -85,7 +87,7 @@ export default function ReportDataPage() {
                 <span className="sr-only">Home</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight">Report Data</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Data</h1>
          </div>
       </div>
 
@@ -113,7 +115,7 @@ export default function ReportDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {!isClient ? (
+          {loading ? (
              renderLoadingSkeleton()
           ) : reports.length === 0 ? (
             <div className="text-center py-12">

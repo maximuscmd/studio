@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,16 +9,16 @@ import { PlusCircle, Home } from 'lucide-react';
 import type { Engineer } from '@/lib/schema';
 import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function EngineerDataPage() {
-  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
+  const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [selectedEngineers, setSelectedEngineers] = useState<string[]>([]);
-  const [isClient, setIsClient] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setIsClient(true);
+    // TODO: Fetch data from database
+    setLoading(false);
   }, []);
 
   const handleSelectEngineer = (engineerId: string, isSelected: boolean) => {
@@ -65,7 +66,7 @@ export default function EngineerDataPage() {
                 <span className="sr-only">Home</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight">Engineer Data</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Engineer Data</h1>
          </div>
       </div>
 
@@ -93,7 +94,7 @@ export default function EngineerDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {!isClient ? (
+          {loading ? (
              renderLoadingSkeleton()
           ) : engineers.length === 0 ? (
             <div className="text-center py-12">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -6,7 +7,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface ClientActionsProps {
   selectedClients: Client[];
@@ -17,14 +17,14 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
   const handleDeleteSelected = () => {
     if (confirm(`Are you sure you want to delete ${selectedClients.length} selected client(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedClients.map(c => c.id);
-        setClients(clients.filter(c => !selectedIds.includes(c.id)));
+        // TODO: Delete from database
+        console.log("Clients to be deleted:", selectedIds);
         
         toast({
           title: 'Clients Deleted',

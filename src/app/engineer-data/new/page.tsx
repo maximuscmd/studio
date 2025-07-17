@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -13,14 +14,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
 import { ArrowLeft, Home } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
 export default function NewEngineerPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
 
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerFormSchema),
@@ -41,7 +40,8 @@ export default function NewEngineerPage() {
         ...data,
         id: Date.now().toString(),
       };
-      setEngineers([...engineers, newEngineer]);
+      // TODO: Save to database
+      console.log("New engineer to be saved:", newEngineer);
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,
@@ -71,7 +71,7 @@ export default function NewEngineerPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">New Engineer</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">New Engineer</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Trash2, Loader2 } from 'lucide-react';
 import type { Report } from '@/lib/schema';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface ReportActionsProps {
   selectedReports: Report[];
@@ -16,14 +15,14 @@ interface ReportActionsProps {
 export function ReportActions({ selectedReports, onReportsDeleted }: ReportActionsProps) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
-  const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
 
   const handleDeleteSelected = () => {
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedReports.map(c => c.id);
-        setReports(reports.filter(r => !selectedIds.includes(r.id)));
+        // TODO: Delete from database
+        console.log("Reports to delete:", selectedIds);
         
         toast({
           title: 'Reports Deleted',

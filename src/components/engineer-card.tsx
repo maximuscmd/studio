@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Engineer } from '@/lib/schema';
@@ -9,7 +10,6 @@ import { MoreVertical, Pencil, Trash2, Printer, Mail, Phone, User, Briefcase, Ma
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface EngineerCardProps {
   engineer: Engineer;
@@ -20,7 +20,6 @@ interface EngineerCardProps {
 
 export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerDeleted }: EngineerCardProps) {
   const { toast } = useToast();
-  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
   const engineerName = `${engineer.firstName} ${engineer.lastName || ''}`;
 
   const handlePrint = () => {
@@ -47,7 +46,8 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
 
   const handleDelete = () => {
     if (confirm(`Are you sure you want to delete ${engineerName}?`)) {
-      setEngineers(engineers.filter(e => e.id !== engineer.id));
+      // TODO: Delete engineer from database
+      console.log("Deleting engineer:", engineer.id);
       toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
       onEngineerDeleted([engineer.id]);
     }

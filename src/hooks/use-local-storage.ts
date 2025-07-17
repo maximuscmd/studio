@@ -1,5 +1,7 @@
-// Inspired by https://usehooks.com/useLocalStorage
 
+// This hook is being deprecated in favor of a database solution.
+// It is kept here for reference during the transition but should not be used for new development.
+'use client'
 import { useState, useEffect, useCallback } from 'react';
 
 function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
@@ -20,7 +22,7 @@ function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val
   }, [initialValue, key]);
   
   // State to store our value
-  const [storedValue, setStoredValue] = useState<T>(readValue);
+  const [storedValue, setStoredValue] = useState<T>(initialValue);
 
   const setValue = useCallback((value: T | ((val: T) => T)) => {
      // Prevent build errors "window is not defined" but keeps working

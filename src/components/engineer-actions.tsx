@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Engineer } from '@/lib/schema';
-import { PrintPreviewDialog } from './print-preview-dialog'; // We can reuse this
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { PrintPreviewDialog } from './print-preview-dialog';
 
 interface EngineerActionsProps {
   selectedEngineers: Engineer[];
@@ -17,14 +17,14 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
-  const [engineers, setEngineers] = useLocalStorage<Engineer[]>('engineers', []);
 
   const handleDeleteSelected = () => {
     if (confirm(`Are you sure you want to delete ${selectedEngineers.length} selected engineer(s)?`)) {
       setIsDeleting(true);
       try {
         const selectedIds = selectedEngineers.map(c => c.id);
-        setEngineers(engineers.filter(e => !selectedIds.includes(e.id)));
+        // TODO: Delete from database
+        console.log("Engineers to delete:", selectedIds);
         
         toast({
           title: 'Engineers Deleted',

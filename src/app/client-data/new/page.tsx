@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -14,14 +15,13 @@ import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
+  // const [clients, setClients] = useLocalStorage<Client[]>('clients', []); // Replaced with DB logic later
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -52,7 +52,10 @@ export default function NewClientPage() {
         contactPersons: filterEmptyContactPersons(data.contactPersons),
         id: Date.now().toString(),
       };
-      setClients([...clients, newClient]);
+      // TODO: Save to database instead of localStorage
+      // setClients([...clients, newClient]);
+      console.log("New client data to be saved:", newClient);
+      
       toast({
         title: 'Client Added',
         description: `${data.name} has been successfully added.`,
@@ -82,7 +85,7 @@ export default function NewClientPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">New Client</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">New Client</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>

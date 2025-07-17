@@ -10,7 +10,6 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 interface ClientCardProps {
   client: Client;
@@ -21,11 +20,11 @@ interface ClientCardProps {
 
 export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted }: ClientCardProps) {
   const { toast } = useToast();
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
   const handleDelete = () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      setClients(clients.filter(c => c.id !== client.id));
+      // TODO: Delete from database
+      console.log("Deleting client:", client.id);
       toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
       onClientDeleted([client.id]);
     }

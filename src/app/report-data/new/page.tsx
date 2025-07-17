@@ -18,7 +18,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer, type Attachment } from '@/lib/schema';
 import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, X } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
@@ -30,9 +29,8 @@ type ReportFormValues = z.infer<typeof reportFormSchema>;
 export default function NewReportPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [reports, setReports] = useLocalStorage<Report[]>('reports', []);
-  const [clients] = useLocalStorage<Client[]>('clients', []);
-  const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [engineers, setEngineers] = useState<Engineer[]>([]);
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
@@ -41,6 +39,9 @@ export default function NewReportPage() {
   
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
+  useEffect(() => {
+    // TODO: Fetch clients and engineers from database
+  }, []);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -132,7 +133,9 @@ export default function NewReportPage() {
         signature: data.signature,
       };
 
-      setReports([...reports, newReport]);
+      // TODO: Save to database
+      console.log("New report to be saved:", newReport);
+
       toast({
         title: 'Report Created',
         description: `Report for "${data.clientName}" has been successfully created.`,
@@ -162,7 +165,7 @@ export default function NewReportPage() {
             <span className="sr-only">Back</span>
           </Link>
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight">New Report</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">New Report</h1>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -528,7 +531,7 @@ export default function NewReportPage() {
                         />
                          <div className="space-y-2">
                           <FormLabel>Attachments</FormLabel>
-                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                             {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
                                <AttachmentPreview 
                                 key={attIndex} 

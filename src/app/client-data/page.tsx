@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,16 +9,16 @@ import { PlusCircle, Home } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ClientDataPage() {
-  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
+  const [clients, setClients] = useState<Client[]>([]);
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
-  const [isClient, setIsClient] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setIsClient(true);
+    // TODO: Fetch data from database
+    setLoading(false);
   }, []);
 
 
@@ -75,7 +76,7 @@ export default function ClientDataPage() {
                 <span className="sr-only">Home</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight">Client Information</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Client Information</h1>
          </div>
       </div>
 
@@ -103,7 +104,7 @@ export default function ClientDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {!isClient ? (
+          {loading ? (
              renderLoadingSkeleton()
           ) : clients.length === 0 ? (
             <div className="text-center py-12">

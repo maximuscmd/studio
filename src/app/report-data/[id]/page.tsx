@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,19 +17,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function ReportPreviewPage() {
   const params = useParams();
   const router = useRouter();
-  const [reports] = useLocalStorage<Report[]>('reports', []);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    const foundReport = reports.find(r => r.id === reportId);
-    if (foundReport) {
-      setReport(foundReport);
+    // TODO: Fetch report from database
+    const fetchReport = async () => {
+        // const foundReport = await getReportById(reportId); // Placeholder
+        const foundReport = null; // Remove this
+        if (foundReport) {
+            setReport(foundReport);
+        }
+        setLoading(false);
     }
+    // fetchReport();
     setLoading(false);
-  }, [reportId, reports]);
+  }, [reportId]);
 
   const handlePrint = () => {
     window.print();
@@ -84,7 +88,7 @@ export default function ReportPreviewPage() {
               <span className="sr-only">Back to reports</span>
             </Link>
           </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Report Preview</h1>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
         </div>
         <div className="flex gap-2">
            <Button variant="outline" onClick={handlePrint}>
@@ -193,7 +197,7 @@ export default function ReportPreviewPage() {
                     {work.attachments && work.attachments.length > 0 && (
                       <div className="space-y-2">
                         <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
                           {work.attachments.map((att, attIndex) => {
                             const isImage = att.type.startsWith('image/');
                             return (
