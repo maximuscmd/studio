@@ -39,7 +39,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ value, onChange, className 
 
   return (
     <div className={cn("relative", className)}>
-      <div className="rounded-md border border-input bg-background relative w-full h-48">
+      <div className="rounded-md border border-input relative w-full h-48">
         <SignatureCanvas
           ref={sigPadRef}
           penColor="black"
