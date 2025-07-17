@@ -62,13 +62,12 @@ export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
 
 const workSchema = z.object({
-  title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+  date: z.date({ required_error: "A work date is required." }),
   machineName: z.string().optional(),
   content: z.string().min(10, { message: "The report content must be at least 10 characters." }),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
-  date: z.date().optional(),
 });
 
 export type Work = z.infer<typeof workSchema>;
@@ -76,6 +75,7 @@ export type Work = z.infer<typeof workSchema>;
 // Report schema
 export const reportFormSchema = z.object({
   id: z.string().optional(), // for editing
+  title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportCode: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
@@ -88,6 +88,7 @@ export const reportFormSchema = z.object({
 
 export type Report = { 
   id: string,
+  title: string,
   reportCode?: string,
   date: Date,
   clientName: string,

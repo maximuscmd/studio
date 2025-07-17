@@ -103,7 +103,7 @@ export default function ReportPreviewPage() {
                 <FileText className="w-6 h-6 text-primary" />
             </div>
             <div className="flex-1">
-                <CardTitle className="text-2xl">Report for {report.clientName}</CardTitle>
+                <CardTitle className="text-2xl">{report.title}</CardTitle>
                  <CardDescription className="flex flex-col items-start mt-1">
                     {report.reportCode && <Badge variant="secondary" className="border-none">Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</Badge>}
                     <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
@@ -145,7 +145,7 @@ export default function ReportPreviewPage() {
              {report.works && report.works.map((work, index) => (
                 <div key={index} className="space-y-4">
                     <div className="flex justify-between items-start">
-                      <h3 className="font-semibold text-xl">{work.title}</h3>
+                      <h3 className="font-semibold text-lg">Work Entry #{index + 1}</h3>
                       {work.date && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Calendar className="h-4 w-4" />

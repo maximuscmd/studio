@@ -94,7 +94,7 @@ export default function ReportDataPage() {
                   <Card key={report.id} className="flex flex-col">
                     <CardHeader>
                       <CardTitle className="hover:underline">
-                        <Link href={`/report-data/${report.id}`}>{firstWork?.title || 'Report'}</Link>
+                        <Link href={`/report-data/${report.id}`}>{report.title || 'Report'}</Link>
                       </CardTitle>
                       {report.reportCode && <CardDescription>Report Code: {report.reportCode}</CardDescription>}
                     </CardHeader>
