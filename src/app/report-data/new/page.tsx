@@ -406,10 +406,10 @@ export default function NewReportPage() {
                     name="content"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Report Content</FormLabel>
+                        <FormLabel>Aktivitas/Kegiatan</FormLabel>
                         <FormControl>
                             <Textarea
-                            placeholder="Describe the activities, progress, and any issues..."
+                            placeholder="Jelaskan aktivitas, kemajuan, dan masalah apa pun..."
                             className="resize-y min-h-[150px]"
                             {...field}
                             />

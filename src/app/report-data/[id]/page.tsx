@@ -167,7 +167,7 @@ export default function ReportPreviewPage() {
             </div>
             <Separator />
              <div className="space-y-2">
-                <h3 className="font-semibold">Report Content</h3>
+                <h3 className="font-semibold">Aktivitas/Kegiatan</h3>
                 <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
                    <p className="whitespace-pre-wrap">{report.content || 'No content provided.'}</p>
                 </div>

@@ -73,7 +73,7 @@ export const reportFormSchema = z.object({
     message: "At least one engineer must be assigned.",
     path: ["firstName"],
   }),
-  content: z.string().min(10, { message: "Report content must be at least 10 characters." }),
+  content: z.string().min(10, { message: "Konten laporan harus minimal 10 karakter." }),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
