@@ -34,7 +34,7 @@ export default function Home() {
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
-          <Link href={feature.href} key={feature.href}>
+          <Link href={feature.href} key={feature.href} passHref>
             <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
               <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
                 <div className="bg-primary/10 p-3 rounded-full">
