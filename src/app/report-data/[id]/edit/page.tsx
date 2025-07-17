@@ -94,7 +94,7 @@ export default function EditReportPage() {
         ...report,
         date: new Date(report.date),
         engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
-        works: report.works.length > 0 ? report.works : [{ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '' }],
+        works: (report.works && report.works.length > 0) ? report.works : [{ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '' }],
       });
     } else {
       toast({
