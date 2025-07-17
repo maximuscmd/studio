@@ -183,19 +183,6 @@ export default function EditReportPage() {
               <div className="space-y-4 rounded-md border p-4">
                   <h3 className="text-lg font-medium">Client Company</h3>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
-                          control={form.control}
-                          name="title"
-                          render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>Report Title</FormLabel>
-                              <FormControl>
-                              <Input placeholder="e.g. Weekly Progress Report" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                          </FormItem>
-                          )}
-                      />
                      <FormField
                       control={form.control}
                       name="clientName"
@@ -309,6 +296,19 @@ export default function EditReportPage() {
                           <FormMessage />
                           </FormItem>
                       )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Report Title</FormLabel>
+                            <FormControl>
+                            <Input placeholder="e.g. Weekly Progress Report" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
                     />
                    </div>
                 </div>
