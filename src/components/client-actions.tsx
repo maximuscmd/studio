@@ -47,11 +47,11 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   return (
     <>
       <div className="flex items-center gap-2">
-        <Button variant="outline" onClick={() => setShowPrintPreview(true)}>
+        <Button variant="outline" onClick={() => setShowPrintPreview(true)} disabled={selectedClients.length === 0}>
           <Printer className="mr-2 h-4 w-4" />
           Print ({selectedClients.length})
         </Button>
-        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting}>
+        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedClients.length === 0}>
           {isDeleting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

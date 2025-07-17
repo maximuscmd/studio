@@ -124,7 +124,6 @@ export default function ClientDataPage() {
           )}
         </CardContent>
       </Card>
-      <div id="print-area" className="hidden print:block"></div>
     </main>
   );
 }
