@@ -180,79 +180,109 @@ export default function EditReportPage() {
             <CardContent className="space-y-6">
               <div className="space-y-4 rounded-md border p-4">
                   <h3 className="text-lg font-medium">Client Company</h3>
-                   <FormField
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <FormField
                       control={form.control}
-                      name="reportCode"
+                      name="clientName"
                       render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Report Code</FormLabel>
-                          <FormControl>
-                            <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
-                          </FormControl>
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Company Name</FormLabel>
+                          <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                  <div className="relative">
+                                      <Input
+                                          placeholder="Type or select a client"
+                                          {...field}
+                                          value={field.value || ''}
+                                          onChange={(e) => {
+                                              const typedValue = e.target.value;
+                                              field.onChange(typedValue);
+                                              if (!isClientPopoverOpen) {
+                                                  setIsClientPopoverOpen(true);
+                                              }
+                                          }}
+                                          className="pr-10"
+                                      />
+                                      <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                  </div>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                              <Command>
+                                <CommandInput placeholder="Search client..." />
+                                <CommandList>
+                                  <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
+                                  <CommandGroup>
+                                    {clients.map((client) => (
+                                      <CommandItem
+                                        value={client.name}
+                                        key={client.id}
+                                        onSelect={(currentValue) => {
+                                          field.onChange(currentValue === field.value ? "" : currentValue);
+                                          setIsClientPopoverOpen(false);
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            client.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        {client.name}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  <FormField
-                    control={form.control}
-                    name="clientName"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Company Name</FormLabel>
-                        <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                                <div className="relative">
-                                    <Input
-                                        placeholder="Type or select a client"
-                                        {...field}
-                                        value={field.value || ''}
-                                        onChange={(e) => {
-                                            const typedValue = e.target.value;
-                                            field.onChange(typedValue);
-                                            if (!isClientPopoverOpen) {
-                                                setIsClientPopoverOpen(true);
-                                            }
-                                        }}
-                                        className="pr-10"
-                                    />
-                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                </div>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                            <Command>
-                              <CommandInput placeholder="Search client..." />
-                              <CommandList>
-                                <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
-                                <CommandGroup>
-                                  {clients.map((client) => (
-                                    <CommandItem
-                                      value={client.name}
-                                      key={client.id}
-                                      onSelect={(currentValue) => {
-                                        field.onChange(currentValue === field.value ? "" : currentValue);
-                                        setIsClientPopoverOpen(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          client.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
-                                        )}
-                                      />
-                                      {client.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                     <FormField
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-col">
+                            <FormLabel>Report Date</FormLabel>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                      "w-full pl-3 text-left font-normal",
+                                      !field.value && "text-muted-foreground"
+                                    )}
+                                  >
+                                    {field.value ? (
+                                      format(new Date(field.value), "PPP")
+                                    ) : (
+                                      <span>Pick a date</span>
+                                    )}
+                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                  mode="single"
+                                  selected={new Date(field.value)}
+                                  onSelect={field.onChange}
+                                  disabled={(date) =>
+                                    date > new Date() || date < new Date("1900-01-01")
+                                  }
+                                  initialFocus
+                                />
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                   </div>
                 </div>
                  <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium">Engineer</h3>
@@ -330,7 +360,7 @@ export default function EditReportPage() {
                         )}
                       </div>
                 </div>
-                 <div className="space-y-4 rounded-md border p-4">
+                <div className="space-y-4 rounded-md border p-4">
                   <div className="flex justify-between items-center mb-4">
                      <h3 className="text-lg font-medium">Work Report</h3>
                      <Button
@@ -343,49 +373,20 @@ export default function EditReportPage() {
                         Add Work
                       </Button>
                   </div>
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                      <FormField
-                          control={form.control}
-                          name="date"
-                          render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                              <FormLabel>Report Date</FormLabel>
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <FormControl>
-                                    <Button
-                                      variant={"outline"}
-                                      className={cn(
-                                        "w-[240px] pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                      )}
-                                    >
-                                      {field.value ? (
-                                        format(new Date(field.value), "PPP")
-                                      ) : (
-                                        <span>Pick a date</span>
-                                      )}
-                                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                  </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                  <Calendar
-                                    mode="single"
-                                    selected={new Date(field.value)}
-                                    onSelect={field.onChange}
-                                    disabled={(date) =>
-                                      date > new Date() || date < new Date("1900-01-01")
-                                    }
-                                    initialFocus
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                   </div>
+                   
+                   <FormField
+                      control={form.control}
+                      name="reportCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Report Code</FormLabel>
+                          <FormControl>
+                            <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                    {fields.map((field, index) => (
                     <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
