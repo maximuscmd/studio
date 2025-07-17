@@ -144,7 +144,15 @@ export default function ReportPreviewPage() {
             <Separator />
              {report.works && report.works.map((work, index) => (
                 <div key={index} className="space-y-4">
-                    <h3 className="font-semibold text-xl">{work.title}</h3>
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-semibold text-xl">{work.title}</h3>
+                      {work.date && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Calendar className="h-4 w-4" />
+                          <span>{format(new Date(work.date), 'PPP')}</span>
+                        </div>
+                      )}
+                    </div>
                     <div className="grid md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <h4 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>

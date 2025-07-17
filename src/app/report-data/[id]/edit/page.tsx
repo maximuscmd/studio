@@ -94,7 +94,7 @@ export default function EditReportPage() {
         ...report,
         date: new Date(report.date),
         engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
-        works: (report.works && report.works.length > 0) ? report.works : [{ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '' }],
+        works: (report.works && report.works.length > 0) ? report.works.map(w => ({ ...w, date: w.date ? new Date(w.date) : new Date(report.date) })) : [{ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date) }],
       });
     } else {
       toast({
@@ -241,47 +241,19 @@ export default function EditReportPage() {
                         </FormItem>
                       )}
                     />
-                     <FormField
-                        control={form.control}
-                        name="date"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-col">
-                            <FormLabel>Report Date</FormLabel>
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <FormControl>
-                                  <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                      "w-full pl-3 text-left font-normal",
-                                      !field.value && "text-muted-foreground"
-                                    )}
-                                  >
-                                    {field.value ? (
-                                      format(new Date(field.value), "PPP")
-                                    ) : (
-                                      <span>Pick a date</span>
-                                    )}
-                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                  </Button>
-                                </FormControl>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                  mode="single"
-                                  selected={new Date(field.value)}
-                                  onSelect={field.onChange}
-                                  disabled={(date) =>
-                                    date > new Date() || date < new Date("1900-01-01")
-                                  }
-                                  initialFocus
-                                />
-                              </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                    <FormField
+                      control={form.control}
+                      name="reportCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Report Code</FormLabel>
+                          <FormControl>
+                            <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                    </div>
                 </div>
                  <div className="space-y-4 rounded-md border p-4">
@@ -367,29 +339,14 @@ export default function EditReportPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => append({ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '' })}
+                        onClick={() => append({ title: '', machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date() })}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work
                       </Button>
                   </div>
-                   
-                   <FormField
-                      control={form.control}
-                      name="reportCode"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Report Code</FormLabel>
-                          <FormControl>
-                            <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
                    {fields.map((field, index) => (
-                    <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
+                    <div key={field.id} className="space-y-6 rounded-md border p-4 relative">
                         {fields.length > 1 && (
                           <Button
                             type="button"
@@ -402,19 +359,63 @@ export default function EditReportPage() {
                           </Button>
                         )}
 
-                        <FormField
-                            control={form.control}
-                            name={`works.${index}.title`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Work Title</FormLabel>
-                                <FormControl>
-                                <Input placeholder="e.g. Weekly Progress Report" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                             <FormField
+                                control={form.control}
+                                name={`works.${index}.title`}
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Work Title</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="e.g. Weekly Progress Report" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name={`works.${index}.date`}
+                                render={({ field }) => (
+                                  <FormItem className="flex flex-col">
+                                    <FormLabel>Work Date</FormLabel>
+                                    <Popover>
+                                      <PopoverTrigger asChild>
+                                        <FormControl>
+                                          <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                              "w-full pl-3 text-left font-normal",
+                                              !field.value && "text-muted-foreground"
+                                            )}
+                                          >
+                                            {field.value ? (
+                                              format(new Date(field.value), "PPP")
+                                            ) : (
+                                              <span>Pick a date</span>
+                                            )}
+                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                          </Button>
+                                        </FormControl>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                          mode="single"
+                                          selected={field.value ? new Date(field.value) : undefined}
+                                          onSelect={field.onChange}
+                                          disabled={(date) =>
+                                            date > new Date() || date < new Date("1900-01-01")
+                                          }
+                                          initialFocus
+                                        />
+                                      </PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                        </div>
+
                         <FormField
                             control={form.control}
                             name={`works.${index}.machineName`}
@@ -428,7 +429,7 @@ export default function EditReportPage() {
                             </FormItem>
                             )}
                         />
-                        <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <FormField
                             control={form.control}
                             name={`works.${index}.startTime`}

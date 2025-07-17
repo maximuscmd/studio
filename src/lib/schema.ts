@@ -68,6 +68,7 @@ const workSchema = z.object({
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
+  date: z.date().optional(),
 });
 
 export type Work = z.infer<typeof workSchema>;
