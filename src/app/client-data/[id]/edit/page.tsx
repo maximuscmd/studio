@@ -14,11 +14,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2, Printer } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { PrintContactCardDialog } from '@/components/print-contact-card-dialog';
+import { ContactCardDialog } from '@/components/contact-card-dialog';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -29,7 +29,7 @@ export default function EditClientPage() {
   const [loading, setLoading] = useState(true);
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const [contactToPrint, setContactToPrint] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
+  const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
 
   const form = useForm<ClientFormValues>({
@@ -247,13 +247,13 @@ export default function EditClientPage() {
                         onClick={() => {
                           const clientData = form.getValues();
                           const contactData = form.getValues(`contactPersons.${index}`);
-                          setContactToPrint({ 
+                          setContactToShare({ 
                             client: { id: clientId, ...clientData }, 
                             contact: contactData 
                           });
                         }}
                       >
-                        <Printer className="h-4 w-4" />
+                        <Send className="h-4 w-4" />
                       </Button>
                       {fields.length > 1 && (
                         <Button
@@ -367,11 +367,11 @@ export default function EditClientPage() {
         </form>
       </Form>
     </main>
-    <PrintContactCardDialog
-      isOpen={!!contactToPrint.contact}
-      onClose={() => setContactToPrint({ client: null, contact: null })}
-      client={contactToPrint.client}
-      contact={contactToPrint.contact}
+    <ContactCardDialog
+      isOpen={!!contactToShare.contact}
+      onClose={() => setContactToShare({ client: null, contact: null })}
+      client={contactToShare.client}
+      contact={contactToShare.contact}
     />
     </>
   );
