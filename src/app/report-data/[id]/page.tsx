@@ -196,10 +196,10 @@ export default function ReportPreviewPage() {
              {report.signature && (
                 <>
                 <Separator/>
-                <div className="space-y-2 pt-4">
-                    <h3 className="font-semibold flex items-center gap-2">Signature</h3>
-                    <div className="pl-6 space-y-2">
-                        <div className="relative w-48 h-24 rounded-md">
+                <div className="space-y-4 pt-4 text-center">
+                    <h3 className="font-semibold text-left flex items-center gap-2">Signature</h3>
+                    <div className="inline-block">
+                        <div className="relative w-48 h-24">
                         <Image
                             src={report.signature}
                             alt="Signature"
