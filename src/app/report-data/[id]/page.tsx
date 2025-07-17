@@ -130,31 +130,6 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-                 {report.signature && (
-                  <div className="space-y-2">
-                    <h3 className="font-semibold flex items-center gap-2">Signature</h3>
-                    <div className="pl-6 space-y-2">
-                      <div className="relative w-48 h-24 bg-muted rounded-md">
-                        <Image
-                          src={report.signature}
-                          alt="Signature"
-                          layout="fill"
-                          objectFit="contain"
-                        />
-                      </div>
-                      {firstEngineer?.firstName && (
-                        <div className="pt-2">
-                           <p className="font-medium leading-none">
-                                {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
-                           </p>
-                           <p className="text-xs text-muted-foreground">
-                               Engineer
-                           </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
             </div>
             <Separator />
              {report.works && report.works.length > 0 && report.works.map((work, index) => (
@@ -218,6 +193,34 @@ export default function ReportPreviewPage() {
                     {index < report.works.length - 1 && <Separator className="my-8" />}
                 </div>
              ))}
+             {report.signature && (
+                <>
+                <Separator/>
+                <div className="space-y-2 pt-4">
+                    <h3 className="font-semibold flex items-center gap-2">Signature</h3>
+                    <div className="pl-6 space-y-2">
+                        <div className="relative w-48 h-24 bg-muted rounded-md">
+                        <Image
+                            src={report.signature}
+                            alt="Signature"
+                            layout="fill"
+                            objectFit="contain"
+                        />
+                        </div>
+                        {firstEngineer?.firstName && (
+                        <div className="pt-2">
+                            <p className="font-medium leading-none">
+                                {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                Engineer
+                            </p>
+                        </div>
+                        )}
+                    </div>
+                </div>
+                </>
+            )}
         </CardContent>
       </Card>
 
