@@ -33,12 +33,7 @@ export default function NewReportPage() {
   const [engineers] = useLocalStorage<Engineer[]>('engineers', []);
   
   const [clientOpen, setClientOpen] = useState(false);
-  const [isClient, setIsClient] = useState(false);
   const [openEngineerPopovers, setOpenEngineerPopovers] = useState<boolean[]>([]);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -46,7 +41,7 @@ export default function NewReportPage() {
       title: '',
       reportNumber: '',
       date: new Date(),
-      clientId: '',
+      clientName: '',
       engineers: [{ firstName: '', lastName: '', specialization: '' }],
       content: '',
     },
@@ -71,22 +66,23 @@ export default function NewReportPage() {
 
   const onSubmit = (data: ReportFormValues) => {
     try {
-      const selectedClient = clients.find(c => c.id === data.clientId);
-      
-      if (!selectedClient) {
-        toast({ title: 'Error', description: 'Selected client not found.', variant: 'destructive' });
-        return;
-      }
-      
+      // Find client object if a client was selected from the list
+      const selectedClient = data.clientName ? clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase()) : undefined;
+
       // Filter out empty engineers before saving
       const filledEngineers = data.engineers.filter(e => e.firstName);
 
       const newReport: Report = {
-        ...data,
         id: Date.now().toString(),
-        client: selectedClient,
+        title: data.title,
+        reportNumber: data.reportNumber,
+        date: data.date,
+        clientName: data.clientName,
+        client: selectedClient, // Will be undefined if manually entered
         engineers: filledEngineers,
+        content: data.content,
       };
+
       setReports([...reports, newReport]);
       toast({
         title: 'Report Created',
@@ -103,8 +99,9 @@ export default function NewReportPage() {
   };
   
   const selectedClient = useMemo(() => {
-    const clientId = form.watch('clientId');
-    return clients.find(c => c.id === clientId);
+    const clientName = form.watch('clientName');
+    if (!clientName) return null;
+    return clients.find(c => c.name.toLowerCase() === clientName.toLowerCase()) || null;
   }, [form, clients]);
 
 
@@ -208,48 +205,46 @@ export default function NewReportPage() {
                     <h3 className="text-lg font-medium">Client Company</h3>
                      <FormField
                         control={form.control}
-                        name="clientId"
+                        name="clientName"
                         render={({ field }) => (
                             <FormItem className="flex flex-col">
                             <FormLabel>Company Name</FormLabel>
                             <Popover open={clientOpen} onOpenChange={setClientOpen}>
                                 <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                    variant="outline"
-                                    role="combobox"
-                                    aria-expanded={clientOpen}
-                                    className={cn(
-                                        "w-full justify-between",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                    >
-                                    {field.value
-                                        ? clients.find((c) => c.id === field.value)?.name
-                                        : "Select a client"}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </FormControl>
+                                  <FormControl>
+                                    <div className="relative">
+                                       <Input
+                                        placeholder="Type or select a client"
+                                        {...field}
+                                        onChange={(e) => {
+                                          field.onChange(e.target.value);
+                                          if (!clientOpen) setClientOpen(true);
+                                        }}
+                                        className="pr-10"
+                                      />
+                                      <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                    </div>
+                                  </FormControl>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                                 <Command>
                                     <CommandInput placeholder="Search client..." />
                                     <CommandList>
-                                        <CommandEmpty>No client found.</CommandEmpty>
+                                        <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
                                         <CommandGroup>
                                         {clients.map((c) => (
                                             <CommandItem
                                             value={c.name}
                                             key={c.id}
-                                            onSelect={() => {
-                                                form.setValue("clientId", c.id);
+                                            onSelect={(currentValue) => {
+                                                form.setValue("clientName", currentValue === field.value ? "" : c.name);
                                                 setClientOpen(false);
                                             }}
                                             >
                                             <Check
                                                 className={cn(
                                                 "mr-2 h-4 w-4",
-                                                c.id === field.value ? "opacity-100" : "opacity-0"
+                                                c.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
                                             {c.name}
@@ -317,7 +312,7 @@ export default function NewReportPage() {
                                     <div className="relative">
                                       <Input
                                         placeholder="Type or select an engineer"
-                                        value={value.firstName}
+                                        value={value.firstName || ''}
                                         onChange={(e) => {
                                           const typedValue = e.target.value;
                                           const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());

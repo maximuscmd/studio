@@ -112,8 +112,8 @@ export default function ReportDataPage() {
                      <div className="flex items-start gap-2">
                         <Building className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                         <div>
-                            <p className="font-semibold text-foreground">{report.client.name}</p>
-                            <p className="text-muted-foreground">{report.client.email || 'No email'}</p>
+                            <p className="font-semibold text-foreground">{report.clientName}</p>
+                            {report.client && <p className="text-muted-foreground">{report.client.email || 'No email'}</p>}
                         </div>
                     </div>
                     {report.engineers && report.engineers.length > 0 && (
