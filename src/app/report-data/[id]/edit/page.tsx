@@ -91,11 +91,29 @@ export default function EditReportPage() {
     }
     const report = reports.find(r => r.id === reportId);
     if (report) {
-      form.reset({
+      const sanitizedReport = {
         ...report,
-        date: new Date(report.date),
-        engineer: report.engineers[0] || { firstName: '', lastName: '', specialization: '' },
-        works: (report.works && report.works.length > 0) ? report.works.map(w => ({ ...w, date: w.date ? new Date(w.date) : new Date(report.date) })) : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date) }],
+        title: report.title || '',
+        reportCode: report.reportCode || '',
+        clientName: report.clientName || '',
+        engineer: report.engineers?.[0] || { firstName: '', lastName: '', specialization: '' },
+        works: (report.works && report.works.length > 0) 
+          ? report.works.map(w => ({
+              ...w,
+              date: w.date ? new Date(w.date) : new Date(report.date),
+              machineName: w.machineName || '',
+              content: w.content || '',
+              startTime: w.startTime || '',
+              endTime: w.endTime || '',
+              totalTime: w.totalTime || '',
+            }))
+          : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: new Date(report.date) }],
+      };
+      form.reset({
+        ...sanitizedReport,
+        date: new Date(sanitizedReport.date),
+        engineer: sanitizedReport.engineer,
+        works: sanitizedReport.works,
       });
     } else {
       toast({
@@ -256,7 +274,7 @@ export default function EditReportPage() {
                         </FormItem>
                       )}
                     />
-                    <FormField
+                     <FormField
                       control={form.control}
                       name="date"
                       render={({ field }) => (
@@ -304,7 +322,7 @@ export default function EditReportPage() {
                         <FormItem>
                             <FormLabel>Report Title</FormLabel>
                             <FormControl>
-                            <Input placeholder="e.g. Weekly Progress Report" {...field} />
+                            <Input placeholder="e.g. Weekly Progress Report" {...field} value={field.value || ''}/>
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -464,7 +482,7 @@ export default function EditReportPage() {
                                 <FormItem>
                                     <FormLabel>Machine Name (Optional)</FormLabel>
                                     <FormControl>
-                                    <Input placeholder="e.g. CNC Machine XYZ-123" {...field} />
+                                    <Input placeholder="e.g. CNC Machine XYZ-123" {...field} value={field.value || ''} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -480,7 +498,7 @@ export default function EditReportPage() {
                                 <FormItem>
                                 <FormLabel>Start Time</FormLabel>
                                 <FormControl>
-                                    <Input type="time" {...field} />
+                                    <Input type="time" {...field} value={field.value || ''} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -493,7 +511,7 @@ export default function EditReportPage() {
                                 <FormItem>
                                 <FormLabel>End Time</FormLabel>
                                 <FormControl>
-                                    <Input type="time" {...field} />
+                                    <Input type="time" {...field} value={field.value || ''} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -506,7 +524,7 @@ export default function EditReportPage() {
                                 <FormItem>
                                 <FormLabel>Total Time</FormLabel>
                                 <FormControl>
-                                    <Input readOnly {...field} className="bg-muted" />
+                                    <Input readOnly {...field} className="bg-muted" value={field.value || ''} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -524,6 +542,7 @@ export default function EditReportPage() {
                                     placeholder="Describe the activities, progress, and any issues..."
                                     className="resize-y min-h-[150px]"
                                     {...field}
+                                    value={field.value || ''}
                                     />
                                 </FormControl>
                                 <FormMessage />
