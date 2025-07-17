@@ -1,11 +1,11 @@
+
 'use client';
 
 import type { Client } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreVertical, Pencil, Trash2, Printer, Building, Mail, Phone, User, Briefcase, MapPin } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
@@ -23,29 +23,6 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
   const { toast } = useToast();
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
 
-  const handlePrint = () => {
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (printWindow) {
-      printWindow.document.write('<html><head><title>Print Client</title>');
-      // Simple inline styles for printing
-      printWindow.document.write(`
-        <style>
-          body { font-family: sans-serif; padding: 20px; }
-          .card { border: 1px solid #ccc; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
-          h2 { margin-top: 0; }
-          p { margin: 5px 0; }
-          hr { border: 0; border-top: 1px solid #eee; margin: 15px 0; }
-        </style>
-      `);
-      printWindow.document.write('</head><body>');
-      printWindow.document.write(document.getElementById(`client-card-${client.id}`)?.innerHTML || '');
-      printWindow.document.write('</body></html>');
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-    }
-  };
-
   const handleDelete = () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
       setClients(clients.filter(c => c.id !== client.id));
@@ -58,31 +35,6 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
 
   return (
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
-       <div className="absolute top-4 right-4 z-10">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              <span>Print</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-               <Link href={`/client-data/${client.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                <span>Edit</span>
-               </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={handleDelete} className="text-destructive">
-              <Trash2 className="mr-2 h-4 w-4" />
-              <span>Delete</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
        <div className="absolute top-4 left-4 z-10">
         <Checkbox
           checked={isSelected}
@@ -90,15 +42,17 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
           aria-label={`Select ${client.name}`}
         />
       </div>
-      <div id={`client-card-${client.id}`}>
+      <div id={`client-card-${client.id}`} className="flex flex-col flex-grow">
         <CardHeader className="pt-12">
-          <CardTitle className="flex items-start gap-2">
-            <Building className="h-6 w-6 text-muted-foreground mt-1" />
-            <span className="flex-1">{client.name}</span>
+          <CardTitle className="flex items-start gap-2 hover:underline">
+             <Link href={`/client-data/${client.id}`} className="flex items-start gap-2">
+                <Building className="h-6 w-6 text-muted-foreground mt-1" />
+                <span className="flex-1">{client.name}</span>
+            </Link>
           </CardTitle>
            {client.code && <p className="text-sm text-muted-foreground ml-8 -mt-1">{client.code}</p>}
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-4">
+        <CardContent className="text-sm text-muted-foreground space-y-4 flex-grow">
            <div>
             {client.email && (
               <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {client.email}</p>
@@ -147,6 +101,28 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
           )}
 
         </CardContent>
+        <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
+            <Button variant="outline" size="sm" asChild>
+                <Link href={`/client-data/${client.id}`}>
+                <Eye className="mr-2 h-4 w-4" />
+                Preview
+                </Link>
+            </Button>
+            <Button variant="secondary" size="sm" asChild>
+                <Link href={`/client-data/${client.id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+                </Link>
+            </Button>
+            <Button 
+                variant="destructive" 
+                size="sm" 
+                onClick={handleDelete}
+            >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+            </Button>
+        </CardFooter>
       </div>
     </Card>
   );
