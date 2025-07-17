@@ -104,8 +104,8 @@ export default function ReportPreviewPage() {
             </div>
             <div className="flex-1">
                 <CardTitle className="text-2xl">{report.title}</CardTitle>
-                 <CardDescription className="flex flex-col items-start mt-1">
-                    {report.reportCode && <Badge variant="secondary" className="border-none">Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</Badge>}
+                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                    {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
                     <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
                 </CardDescription>
             </div>
