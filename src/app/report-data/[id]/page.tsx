@@ -226,7 +226,7 @@ export default function ReportPreviewPage() {
                                             alt={att.name}
                                             width={200}
                                             height={200}
-                                            className="w-full h-32 object-cover rounded-md border"
+                                            className="w-full h-40 object-cover rounded-md border"
                                         />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-md">
                                             <span className="text-white text-xs text-center p-2 truncate">{att.name}</span>
@@ -266,7 +266,7 @@ export default function ReportPreviewPage() {
                         />
                         </div>
                         {firstEngineer?.firstName && (
-                        <div className="pt-2">
+                        <div className="pt-2 text-center">
                             <p className="font-medium leading-none">
                                 {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
                             </p>
