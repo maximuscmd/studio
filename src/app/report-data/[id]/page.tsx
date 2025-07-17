@@ -104,9 +104,9 @@ export default function ReportPreviewPage() {
             </div>
             <div className="flex-1">
                 <CardTitle className="text-2xl">{report.title}</CardTitle>
-                <CardDescription>
-                    {report.reportNumber && <Badge variant="outline" className="mr-2">Report No: {report.reportNumber}</Badge>}
-                    Report generated on {format(new Date(report.date), 'PPP')}
+                <CardDescription className="flex flex-col items-start mt-1">
+                    {report.reportNumber && <span>Report No: {report.reportNumber}</span>}
+                    <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
                 </CardDescription>
             </div>
         </CardHeader>
