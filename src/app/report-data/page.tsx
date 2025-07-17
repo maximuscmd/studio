@@ -111,7 +111,11 @@ export default function ReportDataPage() {
                           Edit
                          </Link>
                       </Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDelete(report.id, report.clientName)}>
+                      <Button 
+                        variant="destructive" 
+                        size="sm" 
+                        onClick={() => handleDelete(report.id, report.clientName)}
+                      >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </Button>
@@ -146,18 +150,13 @@ export default function ReportDataPage() {
                               </div>
                           </div>
                       )}
-                      {report.engineers && report.engineers.length > 0 && (
+                      {firstWork && firstWork.engineer && (
                           <div className="flex items-start gap-2">
                               <Briefcase className="h-4 w-4 mt-0.5 text-muted-foreground"/>
                                <div>
-                                  <p className="font-semibold text-foreground">Engineer</p>
-                                  <ul className="text-muted-foreground list-disc pl-4">
-                                      {report.engineers.map((e, index) => (
-                                        <li key={index}>
-                                          {`${e.firstName} ${e.lastName || ''}`}
-                                          {e.specialization && ` (${e.specialization})`}
-                                        </li>
-                                      ))}
+                                  <p className="font-semibold text-foreground">{firstWork.engineer.firstName} {firstWork.engineer.lastName || ''}</p>
+                                  <ul className="text-muted-foreground">
+                                      {firstWork.engineer.specialization && ` (${firstWork.engineer.specialization})`}
                                   </ul>
                               </div>
                           </div>
