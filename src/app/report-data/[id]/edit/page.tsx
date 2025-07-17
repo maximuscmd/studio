@@ -165,6 +165,68 @@ export default function EditReportPage() {
               <CardDescription>Update the details of your report below.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div className="space-y-4 rounded-md border p-4">
+                  <h3 className="text-lg font-medium">Client Company</h3>
+                  <FormField
+                    control={form.control}
+                    name="clientName"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Company Name</FormLabel>
+                        <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                                <div className="relative">
+                                    <Input
+                                        placeholder="Type or select a client"
+                                        {...field}
+                                        onChange={(e) => {
+                                            const typedValue = e.target.value;
+                                            field.onChange(typedValue);
+                                            if (!isClientPopoverOpen) {
+                                                setIsClientPopoverOpen(true);
+                                            }
+                                        }}
+                                        className="pr-10"
+                                    />
+                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                </div>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                            <Command>
+                              <CommandInput placeholder="Search client..." />
+                              <CommandList>
+                                <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
+                                <CommandGroup>
+                                  {clients.map((client) => (
+                                    <CommandItem
+                                      value={client.name}
+                                      key={client.id}
+                                      onSelect={(currentValue) => {
+                                        field.onChange(currentValue === field.value ? "" : currentValue);
+                                        setIsClientPopoverOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          client.name.toLowerCase() === field.value.toLowerCase() ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      {client.name}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <FormField
                   control={form.control}
@@ -235,69 +297,6 @@ export default function EditReportPage() {
                     </FormItem>
                   )}
                 />
-
-                <div className="space-y-4 rounded-md border p-4">
-                  <h3 className="text-lg font-medium">Client Company</h3>
-                  <FormField
-                    control={form.control}
-                    name="clientName"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Company Name</FormLabel>
-                        <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                                <div className="relative">
-                                    <Input
-                                        placeholder="Type or select a client"
-                                        {...field}
-                                        onChange={(e) => {
-                                            const typedValue = e.target.value;
-                                            field.onChange(typedValue);
-                                            if (!isClientPopoverOpen) {
-                                                setIsClientPopoverOpen(true);
-                                            }
-                                        }}
-                                        className="pr-10"
-                                    />
-                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                </div>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                            <Command>
-                              <CommandInput placeholder="Search client..." />
-                              <CommandList>
-                                <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
-                                <CommandGroup>
-                                  {clients.map((client) => (
-                                    <CommandItem
-                                      value={client.name}
-                                      key={client.id}
-                                      onSelect={(currentValue) => {
-                                        field.onChange(currentValue === field.value ? "" : currentValue);
-                                        setIsClientPopoverOpen(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          client.name.toLowerCase() === field.value.toLowerCase() ? "opacity-100" : "opacity-0"
-                                        )}
-                                      />
-                                      {client.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
 
                  <div className="space-y-4 rounded-md border p-4">
                     <div className="flex justify-between items-center">
