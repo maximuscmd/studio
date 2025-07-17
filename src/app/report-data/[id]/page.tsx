@@ -104,8 +104,8 @@ export default function ReportPreviewPage() {
             </div>
             <div className="flex-1">
                 <CardTitle className="text-2xl">Report for {report.clientName}</CardTitle>
-                <CardDescription className="flex flex-col items-start mt-1">
-                    {report.reportCode && <span>Report Code: {report.reportCode}</span>}
+                 <CardDescription className="flex flex-col items-start mt-1">
+                    {report.reportCode && <Badge variant="secondary" className="border-none">Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</Badge>}
                     <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
                 </CardDescription>
             </div>
@@ -142,7 +142,7 @@ export default function ReportPreviewPage() {
                 )}
             </div>
             <Separator />
-             {report.works.map((work, index) => (
+             {report.works && report.works.map((work, index) => (
                 <div key={index} className="space-y-4">
                     <h3 className="font-semibold text-xl">{work.title}</h3>
                     <div className="grid md:grid-cols-2 gap-6">
