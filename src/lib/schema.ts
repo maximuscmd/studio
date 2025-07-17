@@ -60,6 +60,12 @@ export const manualEngineerSchema = z.object({
 });
 export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
+const attachmentSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  data: z.string(), // data URL
+});
+export type Attachment = z.infer<typeof attachmentSchema>;
 
 const workSchema = z.object({
   date: z.date({ required_error: "A work date is required." }),
@@ -72,6 +78,7 @@ const workSchema = z.object({
     message: "Engineer name is required.",
     path: ["firstName"],
   }),
+  attachments: z.array(attachmentSchema).optional(),
 });
 
 export type Work = z.infer<typeof workSchema>;

@@ -7,9 +7,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { type Report } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -34,6 +34,27 @@ export default function ReportPreviewPage() {
 
   const handlePrint = () => {
     window.print();
+  };
+  
+  const getFileIcon = (fileName: string) => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    switch (extension) {
+      case 'pdf':
+        return '📄'; // or an icon component
+      case 'doc':
+      case 'docx':
+        return '📃';
+      case 'xls':
+      case 'xlsx':
+        return '📊';
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+        return '🖼️';
+      default:
+        return '📎';
+    }
   };
 
   if (loading) {
@@ -190,6 +211,24 @@ export default function ReportPreviewPage() {
                         <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                         </div>
                     </div>
+                    {work.attachments && work.attachments.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                        <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+                          {work.attachments.map((att, attIndex) => (
+                            <a 
+                              key={attIndex} 
+                              href={att.data} 
+                              download={att.name}
+                              className="flex items-center gap-2 p-2 bg-muted rounded-md hover:bg-muted/80 transition-colors"
+                            >
+                              <span className="text-lg">{getFileIcon(att.name)}</span>
+                              <span className="truncate">{att.name}</span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {index < report.works.length - 1 && <Separator className="my-8" />}
                 </div>
              ))}

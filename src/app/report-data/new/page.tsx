@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
@@ -16,8 +16,8 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2 } from 'lucide-react';
+import { reportFormSchema, type Report, type Client, type Engineer, type ManualEngineer, type Attachment } from '@/lib/schema';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, X } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -37,6 +37,8 @@ export default function NewReportPage() {
     client: false,
     engineer: {},
   });
+  
+  const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
 
   const form = useForm<ReportFormValues>({
@@ -46,12 +48,12 @@ export default function NewReportPage() {
       reportCode: '',
       date: new Date(),
       clientName: '',
-      works: [{ date: new Date(), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }}],
+      works: [{ date: new Date(), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
       signature: '',
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "works",
   });
@@ -83,6 +85,36 @@ export default function NewReportPage() {
     return () => subscription.unsubscribe();
   }, [watch, setValue]);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    for (const file of files) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target && typeof event.target.result === 'string') {
+          const newAttachment: Attachment = {
+            name: file.name,
+            type: file.type,
+            data: event.target.result,
+          };
+          const currentWork = form.getValues(`works.${workIndex}`);
+          const updatedAttachments = [...(currentWork.attachments || []), newAttachment];
+          update(workIndex, { ...currentWork, attachments: updatedAttachments });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    // Reset file input
+    if (e.target) e.target.value = '';
+  };
+
+  const removeAttachment = (workIndex: number, attachmentIndex: number) => {
+    const currentWork = form.getValues(`works.${workIndex}`);
+    const updatedAttachments = [...(currentWork.attachments || [])];
+    updatedAttachments.splice(attachmentIndex, 1);
+    update(workIndex, { ...currentWork, attachments: updatedAttachments });
+  };
 
   const onSubmit = (data: ReportFormValues) => {
     try {
@@ -265,7 +297,7 @@ export default function NewReportPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => append({ date: form.getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' } })}
+                        onClick={() => append({ date: form.getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] })}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work
@@ -382,7 +414,7 @@ export default function NewReportPage() {
                                             <CommandGroup>
                                             {engineers.map((engineer) => (
                                                 <CommandItem
-                                                value={`${engineer.firstName} ${engineer.lastName || ''} ${engineer.specialization || ''}`}
+                                                value={`${engineer.firstName} ${engineer.lastName || ''} - ${engineer.specialization || 'No Specialization'}`}
                                                 key={engineer.id}
                                                 onSelect={() => {
                                                     const newEngineerValue = {
@@ -493,6 +525,30 @@ export default function NewReportPage() {
                                 </FormItem>
                             )}
                         />
+                         <div className="space-y-2">
+                          <FormLabel>Attachments</FormLabel>
+                          <div className="space-y-2">
+                            {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
+                              <div key={attIndex} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                                <span className="truncate">{att.name}</span>
+                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeAttachment(index, attIndex)}>
+                                  <X className="h-4 w-4"/>
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                          <Input 
+                            ref={(el) => (attachmentInputsRef.current[index] = el)}
+                            type="file" 
+                            className="hidden" 
+                            multiple
+                            onChange={(e) => handleFileChange(e, index)}
+                          />
+                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()}>
+                            <Paperclip className="mr-2 h-4 w-4" />
+                            Add Attachment
+                          </Button>
+                        </div>
                         {index < fields.length - 1 && <Separator className="my-6"/>}
                     </div>
                   ))}
