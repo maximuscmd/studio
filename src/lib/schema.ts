@@ -65,5 +65,3 @@ export type Report = {
     reportDate: string; 
     content?: string;
 };
-
-    
