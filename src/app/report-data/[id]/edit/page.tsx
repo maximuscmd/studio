@@ -180,6 +180,19 @@ export default function EditReportPage() {
             <CardContent className="space-y-6">
               <div className="space-y-4 rounded-md border p-4">
                   <h3 className="text-lg font-medium">Client Company</h3>
+                   <FormField
+                      control={form.control}
+                      name="reportCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Report Code</FormLabel>
+                          <FormControl>
+                            <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   <FormField
                     control={form.control}
                     name="clientName"
@@ -331,19 +344,6 @@ export default function EditReportPage() {
                       </Button>
                   </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                      <FormField
-                          control={form.control}
-                          name="reportCode"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Report Code</FormLabel>
-                              <FormControl>
-                                <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                       <FormField
                           control={form.control}
                           name="date"
