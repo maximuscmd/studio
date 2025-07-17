@@ -119,6 +119,7 @@ export default function ReportPreviewPage() {
                         <p className="font-medium text-foreground">{report.clientName}</p>
                         {report.client && (
                             <div className="text-muted-foreground">
+                                {report.client.code && <p>Code: {report.client.code}</p>}
                                 {report.client.email && <p>{report.client.email}</p>}
                                 {report.client.phone && <p>{report.client.phone}</p>}
                                 {report.client.address && <p>{report.client.address}</p>}
