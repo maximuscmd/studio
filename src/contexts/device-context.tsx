@@ -23,11 +23,18 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(devicesQuery, (querySnapshot) => {
         const devicesData = querySnapshot.docs.map(doc => {
             const data = doc.data();
+            // Safely convert timestamps, providing fallbacks for robustness
+            const safeGetDate = (timestamp: any): Date | undefined => {
+              if (timestamp instanceof Timestamp) {
+                return timestamp.toDate();
+              }
+              return undefined;
+            };
             return {
                 id: doc.id,
                 ...data,
-                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined,
-                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
+                createdAt: safeGetDate(data.createdAt),
+                updatedAt: safeGetDate(data.updatedAt),
             } as Device;
         });
         setDevices(devicesData);

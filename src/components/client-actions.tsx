@@ -24,19 +24,16 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
     if (confirm(`Are you sure you want to delete ${selectedClients.length} selected client(s)?`)) {
       setIsDeleting(true);
       try {
-        const selectedIds = selectedClients.map(c => c.id);
         const batch = writeBatch(db);
-        
-        selectedIds.forEach(id => {
-          const clientDocRef = doc(db, 'clients', id);
+        selectedClients.forEach(client => {
+          const clientDocRef = doc(db, 'clients', client.id);
           batch.delete(clientDocRef);
         });
-
         await batch.commit();
         
         toast({
           title: 'Clients Deleted',
-          description: `${selectedIds.length} client(s) have been successfully deleted.`,
+          description: `${selectedClients.length} client(s) have been successfully deleted.`,
         });
         onClientsDeleted();
 

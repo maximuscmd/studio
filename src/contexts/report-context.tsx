@@ -23,15 +23,23 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
         const reportsData = querySnapshot.docs.map(doc => {
             const data = doc.data();
+            // Safely convert timestamps, providing fallbacks for robustness
+            const safeGetDate = (timestamp: any): Date | undefined => {
+              if (timestamp instanceof Timestamp) {
+                return timestamp.toDate();
+              }
+              return undefined;
+            };
+            
             return {
                 id: doc.id,
                 ...data,
-                date: (data.date as Timestamp).toDate(),
-                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : new Date(),
-                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
+                date: safeGetDate(data.date) || new Date(), // fallback to now
+                createdAt: safeGetDate(data.createdAt),
+                updatedAt: safeGetDate(data.updatedAt),
                 works: data.works?.map((work: any) => ({
                     ...work,
-                    date: work.date ? (work.date as Timestamp).toDate() : new Date()
+                    date: safeGetDate(work.date) || safeGetDate(data.date) || new Date(),
                 })) || []
             } as Report;
         });

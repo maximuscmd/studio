@@ -24,11 +24,9 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
     if (confirm(`Are you sure you want to delete ${selectedEngineers.length} selected engineer(s)?`)) {
       setIsDeleting(true);
       try {
-        const selectedIds = selectedEngineers.map(c => c.id);
         const batch = writeBatch(db);
-        
-        selectedIds.forEach(id => {
-          const engineerDocRef = doc(db, 'engineers', id);
+        selectedEngineers.forEach(engineer => {
+          const engineerDocRef = doc(db, 'engineers', engineer.id);
           batch.delete(engineerDocRef);
         });
 
@@ -36,7 +34,7 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
         
         toast({
           title: 'Engineers Deleted',
-          description: `${selectedIds.length} engineer(s) have been successfully deleted.`,
+          description: `${selectedEngineers.length} engineer(s) have been successfully deleted.`,
         });
         onEngineersDeleted();
 
@@ -74,11 +72,11 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
   return (
     <>
       <div className="flex items-center gap-2">
-        <Button variant="outline" onClick={() => setShowPrintPreview(true)}>
+        <Button variant="outline" onClick={() => setShowPrintPreview(true)} disabled={selectedEngineers.length === 0}>
           <Printer className="mr-2 h-4 w-4" />
           Print ({selectedEngineers.length})
         </Button>
-        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting}>
+        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedEngineers.length === 0}>
           {isDeleting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
