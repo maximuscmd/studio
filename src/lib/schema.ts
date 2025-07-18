@@ -8,13 +8,21 @@ const contactPersonSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
-}).refine(data => !!data.firstName || (!data.lastName && !data.email && !data.phone && !data.address && !data.occupation), {
+}).refine(data => {
+    // If firstName is empty, the whole object is considered "empty" unless other fields are filled.
+    // If other fields are filled, firstName becomes required.
+    const otherFieldsFilled = !!data.lastName || !!data.email || !!data.phone || !!data.address || !!data.occupation;
+    if (otherFieldsFilled) {
+        return !!data.firstName; // firstName is required if any other field is filled
+    }
+    return true; // If no other fields are filled, it's ok for firstName to be empty (the whole object is empty)
+}, {
     message: "First name is required if other contact details are provided.",
     path: ['firstName'],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
-// Schema for form validation (without ID)
+// Schema for form validation
 export const clientFormSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   code: z.string().optional(),
@@ -24,14 +32,14 @@ export const clientFormSchema = z.object({
   contactPersons: z.array(contactPersonSchema).optional(),
 });
 
-// Full client data type (with ID)
+// Type for the full client data object, including what comes from Firebase
 export type Client = z.infer<typeof clientFormSchema> & { 
   id: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt?: Date | any; // Allow for Firebase Timestamp
+  updatedAt?: Date | any; // Allow for Firebase Timestamp
 };
 
-// Engineer schema
+// Engineer schema for form validation
 export const engineerFormSchema = z.object({
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
   lastName: z.string().optional(),
@@ -42,13 +50,14 @@ export const engineerFormSchema = z.object({
   specialization: z.string().optional(),
 });
 
+// Type for the full engineer data object
 export type Engineer = z.infer<typeof engineerFormSchema> & { 
   id: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt?: Date | any;
+  updatedAt?: Date | any;
 };
 
-// Schema for manually entered engineer in report - simplified for robustness
+// Schema for manually entered engineer in report
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional().default(''),
@@ -59,8 +68,8 @@ export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 const attachmentSchema = z.object({
   name: z.string(),
   type: z.string(),
-  url: z.string().url(), // URL from Firebase Storage
-  path: z.string(), // Path in Firebase Storage for deletion
+  url: z.string().url(),
+  path: z.string(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
@@ -74,12 +83,10 @@ const workSchema = z.object({
   engineer: manualEngineerSchema,
   attachments: z.array(attachmentSchema).optional(),
 });
-
 export type Work = z.infer<typeof workSchema>;
 
-// Report schema
+// Schema for report form validation
 export const reportFormSchema = z.object({
-  id: z.string().optional(), // for editing
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportCode: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
@@ -87,16 +94,16 @@ export const reportFormSchema = z.object({
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
   signature: z.string().optional(),
 });
+export type ReportFormValues = z.infer<typeof reportFormSchema>;
 
-export type Report = { 
+// This is the data structure that gets sent to Firebase (without id)
+export type ReportFormData = ReportFormValues & {
+  client: Partial<Client>;
+}
+
+// This is the full report data structure, including what comes from Firebase
+export type Report = ReportFormData & { 
   id: string,
-  title: string,
-  reportCode?: string,
-  date: Date,
-  createdAt?: Date,
-  updatedAt?: Date,
-  clientName: string,
-  client?: Partial<Client>, // The full client object, optional if manually entered
-  works: Work[],
-  signature?: string;
+  createdAt?: Date | any;
+  updatedAt?: Date | any;
 };

@@ -10,9 +10,8 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { db } from '@/lib/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
+import { useClients } from '@/contexts/client-context';
 
 interface ClientCardProps {
   client: Client;
@@ -22,23 +21,23 @@ interface ClientCardProps {
 
 export function ClientCard({ client, isSelected, onSelectChange }: ClientCardProps) {
   const { toast } = useToast();
+  const { deleteClient } = useClients();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
       setIsDeleting(true);
       try {
-        const clientDocRef = doc(db, 'clients', client.id);
-        await deleteDoc(clientDocRef);
+        await deleteClient(client.id);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
       } catch (error) {
-        toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
+        // Error toast is handled by context
         console.error("Error deleting client: ", error);
       } finally {
-        setIsDeleting(false);
+        // No need to set isDeleting to false, as the component will unmount
       }
     }
-  };
+  }, [client, deleteClient, toast]);
 
   const contact = client.contactPersons && client.contactPersons.length > 0 ? client.contactPersons[0] : null;
 

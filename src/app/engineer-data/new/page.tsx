@@ -14,15 +14,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema } from '@/lib/schema';
 import { ArrowLeft, Home, Loader2 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState } from 'react';
+import { useEngineers } from '@/contexts/engineer-context';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
 export default function NewEngineerPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addEngineer } = useEngineers();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<EngineerFormValues>({
@@ -41,22 +41,12 @@ export default function NewEngineerPage() {
   const onSubmit = async (data: EngineerFormValues) => {
     setIsSubmitting(true);
     try {
-      const newEngineerData = {
-        ...data,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      await addDoc(collection(db, "engineers"), newEngineerData);
+      await addEngineer(data);
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,
-        action: (
-            <Button variant="outline" size="sm" onClick={() => router.push('/engineer-data')}>
-              View List
-            </Button>
-        ),
       });
-      form.reset();
+      router.push('/engineer-data');
     } catch (error) {
        toast({
         title: 'Error',

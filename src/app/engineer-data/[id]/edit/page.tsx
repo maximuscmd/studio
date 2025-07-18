@@ -13,11 +13,10 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { engineerFormSchema, type Engineer } from '@/lib/schema';
+import { engineerFormSchema } from '@/lib/schema';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { useEngineers } from '@/contexts/engineer-context';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -25,6 +24,7 @@ export default function EditEngineerPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
+  const { engineers, updateEngineer } = useEngineers();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -43,60 +43,25 @@ export default function EditEngineerPage() {
   });
 
   useEffect(() => {
-    if (!engineerId) {
+    const engineer = engineers.find(e => e.id === engineerId);
+    if (engineer) {
+      form.reset(engineer);
       setLoading(false);
-      return;
-    };
-    
-    const fetchEngineer = async () => {
-        try {
-            const engineerDocRef = doc(db, 'engineers', engineerId);
-            const engineerDoc = await getDoc(engineerDocRef);
-
-            if (engineerDoc.exists()) {
-                const engineerData = engineerDoc.data() as Engineer;
-                form.reset(engineerData);
-            } else {
-                toast({
-                    title: 'Error',
-                    description: 'Engineer not found.',
-                    variant: 'destructive',
-                });
-                router.push('/engineer-data');
-            }
-        } catch (error) {
-             toast({
-                title: 'Error',
-                description: 'Failed to fetch engineer data.',
-                variant: 'destructive',
-            });
-        } finally {
-            setLoading(false);
-        }
+    } else if (engineerId) {
+      setLoading(true);
     }
-    fetchEngineer();
-  }, [engineerId, form, router, toast]);
+  }, [engineerId, engineers, form]);
 
   const onSubmit = async (data: EngineerFormValues) => {
     if (!engineerId) return;
     setIsSubmitting(true);
     try {
-      const engineerDocRef = doc(db, 'engineers', engineerId);
-      const updatedData = {
-        ...data,
-        updatedAt: serverTimestamp(),
-      };
-      await updateDoc(engineerDocRef, updatedData);
-
+      await updateEngineer(engineerId, data);
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
-        action: (
-            <Button variant="outline" size="sm" onClick={() => router.push('/engineer-data')}>
-              View List
-            </Button>
-        ),
       });
+      router.push('/engineer-data');
     } catch (error) {
       toast({
         title: 'Error',

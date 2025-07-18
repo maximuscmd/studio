@@ -15,15 +15,15 @@ import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type ContactPerson } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState } from 'react';
+import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addClient } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<ClientFormValues>({
@@ -54,22 +54,15 @@ export default function NewClientPage() {
       const newClientData = {
         ...data,
         contactPersons: filterEmptyContactPersons(data.contactPersons),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
       };
       
-      const docRef = await addDoc(collection(db, "clients"), newClientData);
+      await addClient(newClientData);
       
       toast({
         title: 'Client Added',
         description: `${data.name} has been successfully added.`,
-        action: (
-          <Button variant="outline" size="sm" onClick={() => router.push('/client-data')}>
-            View List
-          </Button>
-        ),
       });
-      form.reset(); // Reset form after successful submission
+      router.push('/client-data');
     } catch (error) {
        toast({
         title: 'Error Adding Client',

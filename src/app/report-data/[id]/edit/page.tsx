@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Attachment, type ManualEngineer } from '@/lib/schema';
+import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -24,12 +24,12 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { db, storage } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, Timestamp, serverTimestamp } from 'firebase/firestore';
+import { storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
+import { useReports } from '@/contexts/report-context';
 import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
@@ -51,6 +51,7 @@ export default function EditReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { engineers } = useEngineers();
+  const { reports, updateReport } = useReports();
   
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -111,63 +112,36 @@ export default function EditReportPage() {
 
 
   useEffect(() => {
-    if (!reportId) {
-      setLoading(false);
-      return;
+    const report = reports.find(r => r.id === reportId);
+    if (report) {
+        const reportDate = report.date instanceof Date ? report.date : new Date();
+        const sanitizedReport = {
+            ...report,
+            date: reportDate,
+            title: report.title || '',
+            reportCode: report.reportCode || '',
+            clientName: report.clientName || '',
+            signature: report.signature || '',
+            works: (report.works && report.works.length > 0) 
+            ? report.works.map(w => ({
+                ...w,
+                date: w.date instanceof Date ? w.date : reportDate,
+                machineName: w.machineName || '',
+                content: w.content || '',
+                startTime: w.startTime || '',
+                endTime: w.endTime || '',
+                totalTime: w.totalTime || '',
+                engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
+                attachments: w.attachments || [],
+                }))
+            : [{ ...defaultWorkEntry, date: reportDate }],
+        };
+        form.reset(sanitizedReport);
+        setLoading(false);
+    } else if (reportId) {
+        setLoading(true);
     }
-    
-    const fetchReport = async () => {
-        try {
-            const reportDocRef = doc(db, 'reports', reportId);
-            const reportDoc = await getDoc(reportDocRef);
-
-            if (reportDoc.exists()) {
-                const report = reportDoc.data() as Report;
-                const reportDate = (report.date as unknown as Timestamp)?.toDate() || new Date();
-                
-                const sanitizedReport = {
-                    ...report,
-                    date: reportDate,
-                    title: report.title || '',
-                    reportCode: report.reportCode || '',
-                    clientName: report.clientName || '',
-                    signature: report.signature || '',
-                    works: (report.works && report.works.length > 0) 
-                    ? report.works.map(w => ({
-                        ...w,
-                        date: w.date ? (w.date as unknown as Timestamp).toDate() : reportDate,
-                        machineName: w.machineName || '',
-                        content: w.content || '',
-                        startTime: w.startTime || '',
-                        endTime: w.endTime || '',
-                        totalTime: w.totalTime || '',
-                        engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
-                        attachments: w.attachments || [],
-                        }))
-                    : [{ ...defaultWorkEntry, date: reportDate }],
-                };
-                form.reset(sanitizedReport);
-            } else {
-                toast({
-                    title: 'Error',
-                    description: 'Report not found.',
-                    variant: 'destructive',
-                });
-                router.push('/report-data');
-            }
-        } catch (error) {
-            console.error("Error fetching report:", error);
-            toast({
-                title: 'Error',
-                description: 'Failed to fetch report data.',
-                variant: 'destructive',
-            });
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchReport();
-  }, [reportId, form, router, toast]);
+  }, [reportId, reports, form]);
   
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
     const files = e.target.files;
@@ -242,7 +216,7 @@ export default function EditReportPage() {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
-      const updatedReportData = {
+      const updatedReportData: ReportFormData = {
         ...data,
         client: selectedClient ? {
           id: selectedClient.id,
@@ -252,23 +226,15 @@ export default function EditReportPage() {
           phone: selectedClient.phone,
           address: selectedClient.address,
         } : { name: data.clientName },
-        updatedAt: serverTimestamp(),
       };
-      
-      delete (updatedReportData as any).id;
 
-      const reportDocRef = doc(db, 'reports', reportId);
-      await updateDoc(reportDocRef, updatedReportData as any);
+      await updateReport(reportId, updatedReportData);
 
       toast({
         title: 'Report Updated',
         description: `Report for "${data.clientName}" has been successfully updated.`,
-        action: (
-            <Button variant="outline" size="sm" onClick={() => router.push('/report-data')}>
-              View List
-            </Button>
-        ),
       });
+      router.push('/report-data');
     } catch (error) {
        toast({
         title: 'Error',

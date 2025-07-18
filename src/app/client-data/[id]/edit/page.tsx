@@ -18,8 +18,7 @@ import { ArrowLeft, PlusCircle, Trash2, Send, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -27,6 +26,7 @@ export default function EditClientPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
+  const { clients, updateClient } = useClients();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -50,42 +50,18 @@ export default function EditClientPage() {
   });
 
   useEffect(() => {
-    if (!clientId) {
+    const client = clients.find(c => c.id === clientId);
+    if (client) {
+      form.reset({
+          ...client,
+          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+      });
       setLoading(false);
-      return;
-    };
-    
-    const fetchClient = async () => {
-        try {
-            const clientDocRef = doc(db, 'clients', clientId);
-            const clientDoc = await getDoc(clientDocRef);
-
-            if (clientDoc.exists()) {
-                const clientData = clientDoc.data() as Client;
-                form.reset({
-                    ...clientData,
-                    contactPersons: clientData.contactPersons?.length ? clientData.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
-                });
-            } else {
-                toast({
-                    title: 'Error',
-                    description: 'Client not found.',
-                    variant: 'destructive',
-                });
-                router.push('/client-data');
-            }
-        } catch (error) {
-             toast({
-                title: 'Error',
-                description: 'Failed to fetch client data.',
-                variant: 'destructive',
-            });
-        } finally {
-            setLoading(false);
-        }
+    } else if (clientId) {
+      // Data might still be loading, wait for context
+      setLoading(true);
     }
-    fetchClient();
-  }, [clientId, form, router, toast]);
+  }, [clientId, clients, form]);
 
   const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
     if (!contactPersons) return [];
@@ -96,23 +72,17 @@ export default function EditClientPage() {
     if (!clientId) return;
     setIsSubmitting(true);
     try {
-      const clientDocRef = doc(db, 'clients', clientId);
       const updatedData = { 
         ...data, 
         contactPersons: filterEmptyContactPersons(data.contactPersons),
-        updatedAt: serverTimestamp(),
       };
-      await updateDoc(clientDocRef, updatedData);
+      await updateClient(clientId, updatedData);
 
       toast({
         title: 'Client Updated',
         description: `${data.name} has been successfully updated.`,
-        action: (
-          <Button variant="outline" size="sm" onClick={() => router.push('/client-data')}>
-            View List
-          </Button>
-        ),
       });
+      router.push('/client-data');
     } catch (error) {
       toast({
         title: 'Error',

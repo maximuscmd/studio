@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useReducer, useEffect } from 'react';
+import { useReducer, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -11,9 +11,6 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
-import { db, storage } from '@/lib/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
-import { ref, deleteObject } from "firebase/storage";
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
 
@@ -56,7 +53,7 @@ function reportReducer(state: State, action: Action): State {
 }
 
 export default function ReportDataPage() {
-  const { reports, loading } = useReports();
+  const { reports, loading, deleteReport } = useReports();
   const [state, dispatch] = useReducer(reportReducer, {
     selectedReportIds: new Set(),
     isDeletingId: null,
@@ -94,44 +91,26 @@ export default function ReportDataPage() {
     dispatch({ type: 'RESET_SELECTION' });
   };
   
-  const handleDelete = async (reportId: string) => {
+  const handleDelete = useCallback(async (reportId: string) => {
     const reportToDelete = reports.find(r => r.id === reportId);
     if (!reportToDelete) return;
 
     if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
        dispatch({ type: 'START_DELETE', reportId });
        try {
-            // Delete attachments from Firebase Storage
-            for (const work of reportToDelete.works) {
-              if (work.attachments) {
-                for (const attachment of work.attachments) {
-                  if (attachment.path) {
-                    const fileRef = ref(storage, attachment.path);
-                    await deleteObject(fileRef);
-                  }
-                }
-              }
-            }
-            // Delete report document from Firestore
-            await deleteDoc(doc(db, 'reports', reportId));
-
+            await deleteReport(reportId);
             toast({
                 title: "Report Deleted",
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
             });
-            // The onSnapshot listener will automatically update the UI
         } catch (error) {
-            toast({
-                title: "Error Deleting Report",
-                description: "An unexpected error occurred.",
-                variant: 'destructive',
-            });
+            // Error toast is handled by context
             console.error("Error deleting document: ", error);
         } finally {
             dispatch({ type: 'FINISH_DELETE' });
         }
     }
-  };
+  }, [reports, deleteReport, toast]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -219,7 +198,7 @@ export default function ReportDataPage() {
                     <CardContent className="flex-grow space-y-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                           <Calendar className="h-4 w-4"/>
-                          <span>{format(new Date(report.date), 'PPP')}</span>
+                          <span>{report.date ? format(new Date(report.date), 'PPP') : 'No date'}</span>
                       </div>
                        <div className="flex items-start gap-2">
                           <Building className="h-4 w-4 mt-0.5 text-muted-foreground"/>

@@ -1,14 +1,19 @@
 
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { collection, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, updateDoc, deleteDoc, doc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Engineer } from '@/lib/schema';
+import { useToast } from '@/hooks/use-toast';
 
 interface EngineerContextType {
   engineers: Engineer[];
   loading: boolean;
+  addEngineer: (newEngineer: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  updateEngineer: (engineerId: string, updatedEngineer: Partial<Engineer>) => Promise<void>;
+  deleteEngineer: (engineerId: string) => Promise<void>;
+  deleteEngineers: (engineerIds: string[]) => Promise<void>;
 }
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
@@ -16,6 +21,7 @@ const EngineerContext = createContext<EngineerContextType | undefined>(undefined
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const engineersQuery = query(
@@ -27,36 +33,94 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(engineersQuery, (querySnapshot) => {
         const engineersData = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            const safeGetDate = (timestamp: any): Date | undefined => {
-              if (timestamp instanceof Timestamp) return timestamp.toDate();
-              if (typeof timestamp === 'string') return new Date(timestamp);
-              return undefined;
-            };
             return {
                 id: doc.id,
-                firstName: data.firstName || '',
-                lastName: data.lastName || '',
-                code: data.code || '',
-                email: data.email || '',
-                phone: data.phone || '',
-                address: data.address || '',
-                specialization: data.specialization || '',
-                createdAt: safeGetDate(data.createdAt),
-                updatedAt: safeGetDate(data.updatedAt),
+                ...data
             } as Engineer;
         });
         setEngineers(engineersData);
         setLoading(false);
     }, (error) => {
         console.error("Error fetching engineers:", error);
+        toast({ title: "Error", description: "Could not fetch engineers.", variant: "destructive" });
         setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
+
+  const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const optimisticEngineer: Engineer = {
+      id: `optimistic-${Date.now()}`,
+      ...engineerData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    setEngineers(prev => [...prev, optimisticEngineer].sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+
+    try {
+      await addDoc(collection(db, 'engineers'), {
+        ...engineerData,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      });
+    } catch (error) {
+      console.error("Error adding engineer:", error);
+      toast({ title: "Error", description: "Failed to save engineer.", variant: "destructive" });
+      setEngineers(prev => prev.filter(e => e.id !== optimisticEngineer.id));
+    }
+  }, [toast]);
+
+  const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
+    const originalEngineers = engineers;
+    setEngineers(prev => prev.map(e => e.id === engineerId ? { ...e, ...engineerData, updatedAt: new Date() } : e));
+
+    try {
+      await updateDoc(doc(db, 'engineers', engineerId), {
+        ...engineerData,
+        updatedAt: Timestamp.now(),
+      });
+    } catch (error) {
+      console.error("Error updating engineer:", error);
+      toast({ title: "Error", description: "Failed to update engineer.", variant: "destructive" });
+      setEngineers(originalEngineers);
+    }
+  }, [engineers, toast]);
+
+  const deleteEngineer = useCallback(async (engineerId: string) => {
+    const originalEngineers = engineers;
+    setEngineers(prev => prev.filter(e => e.id !== engineerId));
+
+    try {
+      await deleteDoc(doc(db, 'engineers', engineerId));
+    } catch (error) {
+      console.error("Error deleting engineer:", error);
+      toast({ title: "Error", description: "Failed to delete engineer.", variant: "destructive" });
+      setEngineers(originalEngineers);
+    }
+  }, [engineers, toast]);
+
+  const deleteEngineers = useCallback(async (engineerIds: string[]) => {
+    const originalEngineers = engineers;
+    setEngineers(prev => prev.filter(e => !engineerIds.includes(e.id)));
+
+    try {
+      const batch = writeBatch(db);
+      engineerIds.forEach(id => {
+        batch.delete(doc(db, 'engineers', id));
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error("Error deleting engineers:", error);
+      toast({ title: "Error", description: "Failed to delete selected engineers.", variant: "destructive" });
+      setEngineers(originalEngineers);
+    }
+  }, [engineers, toast]);
+
 
   return (
-    <EngineerContext.Provider value={{ engineers, loading }}>
+    <EngineerContext.Provider value={{ engineers, loading, addEngineer, updateEngineer, deleteEngineer, deleteEngineers }}>
       {children}
     </EngineerContext.Provider>
   );

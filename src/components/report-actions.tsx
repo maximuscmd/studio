@@ -6,9 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Trash2, Loader2 } from 'lucide-react';
 import type { Report } from '@/lib/schema';
-import { db, storage } from '@/lib/firebase';
-import { writeBatch, doc } from 'firebase/firestore';
-import { ref, deleteObject } from "firebase/storage";
+import { useReports } from '@/contexts/report-context';
 
 interface ReportActionsProps {
   selectedReports: Report[];
@@ -17,32 +15,14 @@ interface ReportActionsProps {
 
 export function ReportActions({ selectedReports, onReportsDeleted }: ReportActionsProps) {
   const { toast } = useToast();
+  const { deleteReports } = useReports();
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
       setIsDeleting(true);
       try {
-        const batch = writeBatch(db);
-        
-        for (const report of selectedReports) {
-          // Delete attachments from Firebase Storage
-          for (const work of report.works) {
-            if (work.attachments) {
-              for (const attachment of work.attachments) {
-                 if (attachment.path) {
-                    const fileRef = ref(storage, attachment.path);
-                    await deleteObject(fileRef).catch(err => console.warn("Could not delete attachment file:", err));
-                 }
-              }
-            }
-          }
-          // Add report deletion to batch
-          const reportDocRef = doc(db, 'reports', report.id);
-          batch.delete(reportDocRef);
-        }
-        
-        await batch.commit();
+        await deleteReports(selectedReports);
         
         toast({
           title: 'Reports Deleted',
@@ -51,11 +31,7 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
         onReportsDeleted();
 
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: 'An unexpected error occurred while deleting reports.',
-          variant: 'destructive',
-        });
+        // Error handled by context
         console.error("Error deleting reports: ", error);
       } finally {
         setIsDeleting(false);

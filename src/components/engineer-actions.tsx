@@ -7,8 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Engineer } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
-import { db } from '@/lib/firebase';
-import { writeBatch, doc } from 'firebase/firestore';
+import { useEngineers } from '@/contexts/engineer-context';
 
 interface EngineerActionsProps {
   selectedEngineers: Engineer[];
@@ -17,6 +16,7 @@ interface EngineerActionsProps {
 
 export function EngineerActions({ selectedEngineers, onEngineersDeleted }: EngineerActionsProps) {
   const { toast } = useToast();
+  const { deleteEngineers } = useEngineers();
   const [isDeleting, setIsDeleting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
 
@@ -24,13 +24,8 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
     if (confirm(`Are you sure you want to delete ${selectedEngineers.length} selected engineer(s)?`)) {
       setIsDeleting(true);
       try {
-        const batch = writeBatch(db);
-        selectedEngineers.forEach(engineer => {
-          const engineerDocRef = doc(db, 'engineers', engineer.id);
-          batch.delete(engineerDocRef);
-        });
-
-        await batch.commit();
+        const engineerIds = selectedEngineers.map(e => e.id);
+        await deleteEngineers(engineerIds);
         
         toast({
           title: 'Engineers Deleted',
@@ -39,11 +34,7 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
         onEngineersDeleted();
 
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: 'An unexpected error occurred while deleting engineers.',
-          variant: 'destructive',
-        });
+        // Error handled by context
         console.error("Error deleting engineers: ", error);
       } finally {
         setIsDeleting(false);

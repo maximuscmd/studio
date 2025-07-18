@@ -16,19 +16,19 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Attachment, type ManualEngineer } from '@/lib/schema';
+import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData } from '@/lib/schema';
 import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
+import { useReports } from '@/contexts/report-context';
 import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
@@ -50,6 +50,7 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { engineers } = useEngineers();
+  const { addReport } = useReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachmentUploading, setAttachmentUploading] = useState<{ [key: number]: boolean }>({});
   const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
@@ -183,7 +184,7 @@ export default function NewReportPage() {
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
-      const newReportData = {
+      const newReportData: ReportFormData = {
         ...data,
         reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}-${Math.floor(1000 + Math.random() * 9000)}`,
         client: selectedClient ? {
@@ -194,24 +195,15 @@ export default function NewReportPage() {
           phone: selectedClient.phone,
           address: selectedClient.address,
         } : { name: data.clientName },
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
       };
-      
-      delete (newReportData as any).id;
 
-      await addDoc(collection(db, "reports"), newReportData);
+      await addReport(newReportData);
 
       toast({
         title: 'Report Created',
         description: `Report for "${data.clientName}" has been successfully created.`,
-        action: (
-            <Button variant="outline" size="sm" onClick={() => router.push('/report-data')}>
-              View List
-            </Button>
-        ),
       });
-      form.reset();
+      router.push('/report-data');
     } catch (error) {
        toast({
         title: 'Error',

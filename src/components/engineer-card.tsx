@@ -9,9 +9,8 @@ import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye, Loader2 } fr
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { db } from '@/lib/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
+import { useEngineers } from '@/contexts/engineer-context';
 
 interface EngineerCardProps {
   engineer: Engineer;
@@ -21,24 +20,22 @@ interface EngineerCardProps {
 
 export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerCardProps) {
   const { toast } = useToast();
+  const { deleteEngineer } = useEngineers();
   const [isDeleting, setIsDeleting] = useState(false);
   const engineerName = `${engineer.firstName} ${engineer.lastName || ''}`;
 
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
     if (confirm(`Are you sure you want to delete ${engineerName}?`)) {
        setIsDeleting(true);
        try {
-        const engineerDocRef = doc(db, 'engineers', engineer.id);
-        await deleteDoc(engineerDocRef);
+        await deleteEngineer(engineer.id);
         toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
       } catch (error) {
-        toast({ title: "Error", description: `Failed to delete ${engineerName}.`, variant: "destructive" });
+        // Error toast is handled by context
         console.error("Error deleting engineer: ", error);
-      } finally {
-        setIsDeleting(false);
       }
     }
-  };
+  }, [engineer, engineerName, deleteEngineer, toast]);
 
   return (
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
