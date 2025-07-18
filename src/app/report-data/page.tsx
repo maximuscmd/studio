@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useReducer } from 'react';
+import { useReducer, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -17,6 +17,8 @@ import { ref, deleteObject } from "firebase/storage";
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
 
+const LOCAL_STORAGE_KEY = 'selectedReportIds';
+
 type State = {
   selectedReportIds: Set<string>;
   isDeletingId: string | null;
@@ -26,6 +28,7 @@ type Action =
   | { type: 'TOGGLE_REPORT'; reportId: string }
   | { type: 'START_DELETE'; reportId: string }
   | { type: 'FINISH_DELETE' }
+  | { type: 'SET_STATE'; state: Pick<State, 'selectedReportIds'> }
   | { type: 'RESET_SELECTION' };
 
 function reportReducer(state: State, action: Action): State {
@@ -43,6 +46,8 @@ function reportReducer(state: State, action: Action): State {
       return { ...state, isDeletingId: action.reportId };
     case 'FINISH_DELETE':
       return { ...state, isDeletingId: null };
+    case 'SET_STATE':
+        return { ...state, selectedReportIds: action.state.selectedReportIds };
     case 'RESET_SELECTION':
       return { ...state, selectedReportIds: new Set() };
     default:
@@ -57,6 +62,25 @@ export default function ReportDataPage() {
     isDeletingId: null,
   });
   const { toast } = useToast();
+  
+  useEffect(() => {
+    try {
+        const storedIds = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (storedIds) {
+            dispatch({ type: 'SET_STATE', state: { selectedReportIds: new Set(JSON.parse(storedIds)) } });
+        }
+    } catch (error) {
+        console.error("Failed to parse selected reports from localStorage", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(Array.from(state.selectedReportIds)));
+    } catch (error) {
+        console.error("Failed to save selected reports to localStorage", error);
+    }
+  }, [state.selectedReportIds]);
 
   const handleSelectReport = (reportId: string) => {
     dispatch({ type: 'TOGGLE_REPORT', reportId });
@@ -64,6 +88,10 @@ export default function ReportDataPage() {
   
   const getSelectedReportData = (): Report[] => {
     return reports.filter(report => state.selectedReportIds.has(report.id));
+  };
+  
+  const onActionComplete = () => {
+    dispatch({ type: 'RESET_SELECTION' });
   };
   
   const handleDelete = async (reportId: string) => {
@@ -150,7 +178,7 @@ export default function ReportDataPage() {
               {state.selectedReportIds.size > 0 && (
                 <ReportActions
                   selectedReports={getSelectedReportData()}
-                  onReportsDeleted={() => dispatch({ type: 'RESET_SELECTION' })}
+                  onReportsDeleted={onActionComplete}
                 />
               )}
               <Button asChild>

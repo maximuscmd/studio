@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useReducer } from 'react';
+import { useReducer, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -12,12 +12,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useEngineers } from '@/contexts/engineer-context';
 import type { Engineer } from '@/lib/schema';
 
+const LOCAL_STORAGE_KEY = 'selectedEngineerIds';
+
 type State = {
   selectedEngineerIds: Set<string>;
 };
 
 type Action =
   | { type: 'TOGGLE_ENGINEER'; engineerId: string }
+  | { type: 'SET_STATE'; state: State }
   | { type: 'RESET' };
 
 function selectionReducer(state: State, action: Action): State {
@@ -31,6 +34,9 @@ function selectionReducer(state: State, action: Action): State {
       }
       return { ...state, selectedEngineerIds: newSelectedIds };
     }
+    case 'SET_STATE': {
+        return action.state;
+    }
     case 'RESET': {
       return { ...state, selectedEngineerIds: new Set() };
     }
@@ -43,12 +49,35 @@ export default function EngineerDataPage() {
   const { engineers, loading } = useEngineers();
   const [state, dispatch] = useReducer(selectionReducer, { selectedEngineerIds: new Set() });
 
+  useEffect(() => {
+    try {
+        const storedIds = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (storedIds) {
+            dispatch({ type: 'SET_STATE', state: { selectedEngineerIds: new Set(JSON.parse(storedIds)) } });
+        }
+    } catch (error) {
+        console.error("Failed to parse selected engineers from localStorage", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(Array.from(state.selectedEngineerIds)));
+    } catch (error) {
+        console.error("Failed to save selected engineers to localStorage", error);
+    }
+  }, [state.selectedEngineerIds]);
+
   const handleSelectEngineer = (engineerId: string) => {
     dispatch({ type: 'TOGGLE_ENGINEER', engineerId });
   };
   
   const getSelectedEngineerData = (): Engineer[] => {
     return engineers.filter(engineer => state.selectedEngineerIds.has(engineer.id));
+  };
+  
+  const onActionComplete = () => {
+    dispatch({ type: 'RESET' });
   };
 
   const renderLoadingSkeleton = () => (
@@ -96,7 +125,7 @@ export default function EngineerDataPage() {
                 {state.selectedEngineerIds.size > 0 && (
                     <EngineerActions 
                         selectedEngineers={selectedEngineersData} 
-                        onEngineersDeleted={() => dispatch({ type: 'RESET' })}
+                        onEngineersDeleted={onActionComplete}
                     />
                 )}
                 <Button asChild>

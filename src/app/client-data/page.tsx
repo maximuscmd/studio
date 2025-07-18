@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useReducer } from 'react';
+import { useReducer, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -12,12 +12,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useClients } from '@/contexts/client-context';
 import type { Client } from '@/lib/schema';
 
+const LOCAL_STORAGE_KEY = 'selectedClientIds';
+
 type State = {
   selectedClientIds: Set<string>;
 };
 
 type Action =
   | { type: 'TOGGLE_CLIENT'; clientId: string }
+  | { type: 'SET_STATE'; state: State }
   | { type: 'RESET' };
 
 function selectionReducer(state: State, action: Action): State {
@@ -31,6 +34,9 @@ function selectionReducer(state: State, action: Action): State {
       }
       return { ...state, selectedClientIds: newSelectedClientIds };
     }
+    case 'SET_STATE': {
+      return action.state;
+    }
     case 'RESET': {
       return { ...state, selectedClientIds: new Set() };
     }
@@ -43,12 +49,35 @@ export default function ClientDataPage() {
   const { clients, loading } = useClients();
   const [state, dispatch] = useReducer(selectionReducer, { selectedClientIds: new Set() });
 
+  useEffect(() => {
+    try {
+        const storedIds = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (storedIds) {
+            dispatch({ type: 'SET_STATE', state: { selectedClientIds: new Set(JSON.parse(storedIds)) } });
+        }
+    } catch (error) {
+        console.error("Failed to parse selected clients from localStorage", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(Array.from(state.selectedClientIds)));
+    } catch (error) {
+        console.error("Failed to save selected clients to localStorage", error);
+    }
+  }, [state.selectedClientIds]);
+  
   const handleSelectClient = (clientId: string) => {
     dispatch({ type: 'TOGGLE_CLIENT', clientId });
   };
   
   const getSelectedClientData = (): Client[] => {
     return clients.filter(client => state.selectedClientIds.has(client.id));
+  };
+  
+  const onActionComplete = () => {
+    dispatch({ type: 'RESET' });
   };
   
   const renderLoadingSkeleton = () => (
@@ -96,7 +125,7 @@ export default function ClientDataPage() {
                 {state.selectedClientIds.size > 0 && (
                     <ClientActions 
                         selectedClients={selectedClientsData} 
-                        onClientsDeleted={() => dispatch({ type: 'RESET' })}
+                        onClientsDeleted={onActionComplete}
                     />
                 )}
                 <Button asChild>
