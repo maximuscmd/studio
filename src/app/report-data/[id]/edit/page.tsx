@@ -178,6 +178,9 @@ export default function EditReportPage() {
 
     setAttachmentUploading(prev => ({ ...prev, [workIndex]: true }));
     try {
+        const currentWork = form.getValues(`works.${workIndex}`);
+        let updatedAttachments = [...(currentWork.attachments || [])];
+
         for (const file of files) {
           const storageRef = ref(storage, `reports/${uuidv4()}-${file.name}`);
           const snapshot = await uploadBytes(storageRef, file);
@@ -190,10 +193,9 @@ export default function EditReportPage() {
             path: snapshot.ref.fullPath,
           };
 
-          const currentWork = form.getValues(`works.${workIndex}`);
-          const updatedAttachments = [...(currentWork.attachments || []), newAttachment];
-          update(workIndex, { ...currentWork, attachments: updatedAttachments });
+          updatedAttachments.push(newAttachment);
         }
+        update(workIndex, { ...currentWork, attachments: updatedAttachments });
     } catch (error) {
         toast({ title: "Attachment Error", description: "Failed to upload file.", variant: "destructive"});
         console.error("File upload error: ", error);
@@ -219,9 +221,10 @@ export default function EditReportPage() {
       
       const updatedReportData = {
         ...data,
-        id: undefined, // Don't save id field in the document
         client: selectedClient || null,
       };
+      
+      delete (updatedReportData as any).id;
 
       const reportDocRef = doc(db, 'reports', reportId);
       await updateDoc(reportDocRef, updatedReportData);
@@ -419,7 +422,7 @@ export default function EditReportPage() {
                 </div>
                 <div className="space-y-4 rounded-md border p-4">
                   <div className="flex justify-between items-center mb-4">
-                     <h3 className="text-lg font-medium">Work Report</h3>
+                     <h3 className="text-lg font-medium">Work Entry</h3>
                      <Button
                         type="button"
                         variant="outline"

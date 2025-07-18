@@ -11,7 +11,7 @@ const contactPersonSchema = z.object({
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
-// Skema untuk validasi formulir (tanpa ID)
+// Schema for form validation (without ID)
 export const clientFormSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   code: z.string().optional(),
@@ -21,10 +21,10 @@ export const clientFormSchema = z.object({
   contactPersons: z.array(contactPersonSchema).optional(),
 });
 
-// Tipe data klien lengkap (dengan ID)
+// Full client data type (with ID)
 export type Client = z.infer<typeof clientFormSchema> & { id: string };
 
-// Skema lengkap klien (dengan ID)
+// Full client schema (with ID)
 export const clientSchema = clientFormSchema.extend({
   id: z.string(),
 });
@@ -51,7 +51,6 @@ export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional(),
   specialization: z.string().optional(),
-  // Include other engineer fields if they are part of the manual entry
   id: z.string().optional(),
   code: z.string().optional(),
   email: z.string().email().optional().or(z.literal('')),
@@ -100,6 +99,7 @@ export type Report = {
   title: string,
   reportCode?: string,
   date: Date,
+  createdAt: Date,
   clientName: string,
   client?: Client, // The full client object, optional if manually entered
   works: Work[],

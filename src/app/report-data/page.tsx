@@ -14,7 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
 import { db, storage } from '@/lib/firebase';
-import { collection, onSnapshot, doc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, deleteDoc, Timestamp, query, orderBy } from 'firebase/firestore';
 import { ref, deleteObject } from "firebase/storage";
 
 export default function ReportDataPage() {
@@ -25,15 +25,16 @@ export default function ReportDataPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const reportsCollectionRef = collection(db, 'reports');
+    const reportsQuery = query(collection(db, 'reports'), orderBy('createdAt', 'desc'));
     
-    const unsubscribe = onSnapshot(reportsCollectionRef, (querySnapshot) => {
+    const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
         const reportsData = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
                 ...data,
                 date: (data.date as Timestamp).toDate(),
+                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : new Date(),
                 works: data.works?.map((work: any) => ({
                     ...work,
                     date: work.date ? (work.date as Timestamp).toDate() : new Date()
@@ -88,6 +89,7 @@ export default function ReportDataPage() {
                 title: "Report Deleted",
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
             });
+            // The onSnapshot listener will automatically update the UI
         } catch (error) {
             toast({
                 title: "Error Deleting Report",
@@ -167,7 +169,7 @@ export default function ReportDataPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {reports.slice().reverse().map((report) => {
+              {reports.map((report) => {
                 const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
                 return (
                   <Card key={report.id} className="flex flex-col relative">
@@ -184,30 +186,6 @@ export default function ReportDataPage() {
                       </CardTitle>
                       {report.reportCode && <CardDescription>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</CardDescription>}
                     </CardHeader>
-                     <CardFooter className="flex justify-end gap-2 !p-3 !pt-0">
-                       <Button variant="outline" size="sm" asChild>
-                         <Link href={`/report-data/${report.id}`}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          Preview
-                         </Link>
-                      </Button>
-                      <Button variant="secondary" size="sm" asChild>
-                         <Link href={`/report-data/${report.id}/edit`}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Edit
-                         </Link>
-                      </Button>
-                      <Button 
-                        variant="destructive" 
-                        size="sm" 
-                        onClick={() => handleDelete(report.id)}
-                        disabled={isDeletingId === report.id}
-                      >
-                        {isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Delete
-                      </Button>
-                    </CardFooter>
-                    <Separator className="mb-4"/>
                     <CardContent className="flex-grow space-y-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                           <Calendar className="h-4 w-4"/>
@@ -249,6 +227,29 @@ export default function ReportDataPage() {
                           </div>
                       )}
                     </CardContent>
+                     <CardFooter className="flex justify-end gap-2 !p-3 mt-4">
+                       <Button variant="outline" size="sm" asChild>
+                         <Link href={`/report-data/${report.id}`}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          Preview
+                         </Link>
+                      </Button>
+                      <Button variant="secondary" size="sm" asChild>
+                         <Link href={`/report-data/${report.id}/edit`}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                         </Link>
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        size="sm" 
+                        onClick={() => handleDelete(report.id)}
+                        disabled={isDeletingId === report.id}
+                      >
+                        {isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Delete
+                      </Button>
+                    </CardFooter>
                   </Card>
                 );
               })}

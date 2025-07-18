@@ -24,7 +24,7 @@ import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
 import { db, storage } from '@/lib/firebase';
-import { collection, getDocs, addDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 
@@ -116,6 +116,9 @@ export default function NewReportPage() {
     setAttachmentUploading(prev => ({ ...prev, [workIndex]: true }));
   
     try {
+      const currentWork = form.getValues(`works.${workIndex}`);
+      let updatedAttachments = [...(currentWork.attachments || [])];
+
       for (const file of files) {
         const storageRef = ref(storage, `reports/${uuidv4()}-${file.name}`);
         const snapshot = await uploadBytes(storageRef, file);
@@ -128,10 +131,9 @@ export default function NewReportPage() {
           path: snapshot.ref.fullPath,
         };
   
-        const currentWork = form.getValues(`works.${workIndex}`);
-        const updatedAttachments = [...(currentWork.attachments || []), newAttachment];
-        update(workIndex, { ...currentWork, attachments: updatedAttachments });
+        updatedAttachments.push(newAttachment);
       }
+      update(workIndex, { ...currentWork, attachments: updatedAttachments });
     } catch (error) {
       console.error("Error uploading file: ", error);
       toast({
@@ -146,7 +148,7 @@ export default function NewReportPage() {
   };
 
   const removeAttachment = (workIndex: number, attachmentIndex: number) => {
-    // Note: This only removes from the form state. Deletion from storage is handled on report deletion.
+    // Note: This only removes from the form state. Deletion from storage is handled on report submission.
     const currentWork = form.getValues(`works.${workIndex}`);
     const updatedAttachments = [...(currentWork.attachments || [])];
     updatedAttachments.splice(attachmentIndex, 1);
@@ -163,6 +165,7 @@ export default function NewReportPage() {
         id: undefined, // Let firestore generate id
         reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}`,
         client: selectedClient || null,
+        createdAt: serverTimestamp(),
       };
 
       await addDoc(collection(db, "reports"), newReportData);
@@ -330,7 +333,7 @@ export default function NewReportPage() {
 
                 <div className="space-y-4 rounded-md border p-4">
                   <div className="flex justify-between items-center mb-4">
-                     <h3 className="text-lg font-medium">Work Report</h3>
+                     <h3 className="text-lg font-medium">Work Entry</h3>
                      <Button
                         type="button"
                         variant="outline"
@@ -467,7 +470,7 @@ export default function NewReportPage() {
                                                 <Check
                                                     className={cn(
                                                     "mr-2 h-4 w-4",
-                                                    (value as Engineer).id === engineer.id ? "opacity-100" : "opacity-0"
+                                                    (value as Engineer)?.id === engineer.id ? "opacity-100" : "opacity-0"
                                                     )}
                                                 />
                                                 <div className="flex flex-col">
