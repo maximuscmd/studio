@@ -8,6 +8,9 @@ const contactPersonSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
+}).refine(data => !!data.firstName || (!data.lastName && !data.email && !data.phone && !data.address && !data.occupation), {
+    message: "First name is required if other contact details are provided.",
+    path: ['firstName'],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
@@ -48,8 +51,8 @@ export type Engineer = z.infer<typeof engineerFormSchema> & {
 // Schema for manually entered engineer in report - simplified for robustness
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
-  lastName: z.string().optional(),
-  specialization: z.string().optional(),
+  lastName: z.string().optional().default(''),
+  specialization: z.string().optional().default(''),
 });
 export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
