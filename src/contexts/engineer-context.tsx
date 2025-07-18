@@ -7,6 +7,8 @@ import { db } from '@/lib/firebase';
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
+const CACHE_KEY = 'engineersCache';
+
 interface EngineerContextType {
   engineers: Engineer[];
   loading: boolean;
@@ -24,6 +26,19 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
+    // 1. Load from localStorage first for instant UI
+    try {
+      const cachedEngineers = localStorage.getItem(CACHE_KEY);
+      if (cachedEngineers) {
+        setEngineers(JSON.parse(cachedEngineers));
+      }
+    } catch (error) {
+      console.error("Failed to load engineers from localStorage", error);
+    } finally {
+        setLoading(false);
+    }
+
+    // 2. Subscribe to Firebase for real-time data
     const engineersQuery = query(
       collection(db, 'engineers'), 
       orderBy('firstName', 'asc'),
@@ -35,14 +50,17 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
             const data = doc.data();
             return {
                 id: doc.id,
-                ...data
+                ...data,
+                createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
+                updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : new Date(),
             } as Engineer;
         });
         setEngineers(engineersData);
+        localStorage.setItem(CACHE_KEY, JSON.stringify(engineersData));
         setLoading(false);
     }, (error) => {
         console.error("Error fetching engineers:", error);
-        toast({ title: "Error", description: "Could not fetch engineers.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not fetch engineers from cloud. Displaying cached data.", variant: "destructive" });
         setLoading(false);
     });
 
@@ -50,31 +68,48 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const optimisticId = `optimistic-${Date.now()}`;
     const optimisticEngineer: Engineer = {
-      id: `optimistic-${Date.now()}`,
+      id: optimisticId,
       ...engineerData,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
-    setEngineers(prev => [...prev, optimisticEngineer].sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+    setEngineers(prev => {
+        const newEngineers = [...prev, optimisticEngineer].sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(newEngineers));
+        return newEngineers;
+    });
 
     try {
-      await addDoc(collection(db, 'engineers'), {
+      const docRef = await addDoc(collection(db, 'engineers'), {
         ...engineerData,
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       });
+      setEngineers(prev => {
+        const finalEngineers = prev.map(e => e.id === optimisticId ? { ...e, id: docRef.id } : e);
+        localStorage.setItem(CACHE_KEY, JSON.stringify(finalEngineers));
+        return finalEngineers;
+      });
     } catch (error) {
       console.error("Error adding engineer:", error);
-      toast({ title: "Error", description: "Failed to save engineer.", variant: "destructive" });
-      setEngineers(prev => prev.filter(e => e.id !== optimisticEngineer.id));
+      toast({ title: "Error", description: "Failed to save engineer. Reverting changes.", variant: "destructive" });
+      setEngineers(prev => {
+          const revertedEngineers = prev.filter(e => e.id !== optimisticId);
+          localStorage.setItem(CACHE_KEY, JSON.stringify(revertedEngineers));
+          return revertedEngineers;
+      });
     }
   }, [toast]);
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
-    const originalEngineers = engineers;
-    setEngineers(prev => prev.map(e => e.id === engineerId ? { ...e, ...engineerData, updatedAt: new Date() } : e));
+    const originalEngineers = [...engineers];
+    const optimisticEngineers = engineers.map(e => e.id === engineerId ? { ...e, ...engineerData, updatedAt: new Date() } : e);
+    
+    setEngineers(optimisticEngineers);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(optimisticEngineers));
 
     try {
       await updateDoc(doc(db, 'engineers', engineerId), {
@@ -83,27 +118,35 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       console.error("Error updating engineer:", error);
-      toast({ title: "Error", description: "Failed to update engineer.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to update engineer. Reverting changes.", variant: "destructive" });
       setEngineers(originalEngineers);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(originalEngineers));
     }
   }, [engineers, toast]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
-    const originalEngineers = engineers;
-    setEngineers(prev => prev.filter(e => e.id !== engineerId));
+    const originalEngineers = [...engineers];
+    const newEngineers = engineers.filter(e => e.id !== engineerId);
+    
+    setEngineers(newEngineers);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(newEngineers));
 
     try {
       await deleteDoc(doc(db, 'engineers', engineerId));
     } catch (error) {
       console.error("Error deleting engineer:", error);
-      toast({ title: "Error", description: "Failed to delete engineer.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete engineer. Reverting changes.", variant: "destructive" });
       setEngineers(originalEngineers);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(originalEngineers));
     }
   }, [engineers, toast]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
-    const originalEngineers = engineers;
-    setEngineers(prev => prev.filter(e => !engineerIds.includes(e.id)));
+    const originalEngineers = [...engineers];
+    const newEngineers = engineers.filter(e => !engineerIds.includes(e.id));
+    
+    setEngineers(newEngineers);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(newEngineers));
 
     try {
       const batch = writeBatch(db);
@@ -113,8 +156,9 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       await batch.commit();
     } catch (error) {
       console.error("Error deleting engineers:", error);
-      toast({ title: "Error", description: "Failed to delete selected engineers.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete selected engineers. Reverting changes.", variant: "destructive" });
       setEngineers(originalEngineers);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(originalEngineers));
     }
   }, [engineers, toast]);
 

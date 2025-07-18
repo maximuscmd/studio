@@ -20,7 +20,7 @@ type State = {
 
 type Action =
   | { type: 'TOGGLE_CLIENT'; clientId: string }
-  | { type: 'SET_STATE'; state: State }
+  | { type: 'SET_STATE'; state: Pick<State, 'selectedClientIds'> }
   | { type: 'RESET' };
 
 function selectionReducer(state: State, action: Action): State {
@@ -35,7 +35,7 @@ function selectionReducer(state: State, action: Action): State {
       return { ...state, selectedClientIds: newSelectedClientIds };
     }
     case 'SET_STATE': {
-      return action.state;
+      return { ...state, selectedClientIds: action.state.selectedClientIds };
     }
     case 'RESET': {
       return { ...state, selectedClientIds: new Set() };
@@ -138,7 +138,7 @@ export default function ClientDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
+          {loading && clients.length === 0 ? (
              renderLoadingSkeleton()
           ) : clients.length === 0 ? (
             <div className="text-center py-12">

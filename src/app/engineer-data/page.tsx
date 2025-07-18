@@ -20,7 +20,7 @@ type State = {
 
 type Action =
   | { type: 'TOGGLE_ENGINEER'; engineerId: string }
-  | { type: 'SET_STATE'; state: State }
+  | { type: 'SET_STATE'; state: Pick<State, 'selectedEngineerIds'> }
   | { type: 'RESET' };
 
 function selectionReducer(state: State, action: Action): State {
@@ -35,7 +35,7 @@ function selectionReducer(state: State, action: Action): State {
       return { ...state, selectedEngineerIds: newSelectedIds };
     }
     case 'SET_STATE': {
-        return action.state;
+        return { ...state, selectedEngineerIds: action.state.selectedEngineerIds };
     }
     case 'RESET': {
       return { ...state, selectedEngineerIds: new Set() };
@@ -138,7 +138,7 @@ export default function EngineerDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
+          {loading && engineers.length === 0 ? (
              renderLoadingSkeleton()
           ) : engineers.length === 0 ? (
             <div className="text-center py-12">

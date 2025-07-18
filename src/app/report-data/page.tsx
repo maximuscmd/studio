@@ -52,6 +52,16 @@ function reportReducer(state: State, action: Action): State {
   }
 }
 
+const safeFormatDate = (date: any) => {
+    try {
+        const d = date instanceof Date ? date : new Date(date);
+        if (isNaN(d.getTime())) return 'Invalid date';
+        return format(d, 'PPP');
+    } catch {
+        return 'No date';
+    }
+}
+
 export default function ReportDataPage() {
   const { reports, loading, deleteReport } = useReports();
   const [state, dispatch] = useReducer(reportReducer, {
@@ -104,7 +114,6 @@ export default function ReportDataPage() {
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
             });
         } catch (error) {
-            // Error toast is handled by context
             console.error("Error deleting document: ", error);
         } finally {
             dispatch({ type: 'FINISH_DELETE' });
@@ -170,7 +179,7 @@ export default function ReportDataPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
+          {loading && reports.length === 0 ? (
              renderLoadingSkeleton()
           ) : reports.length === 0 ? (
             <div className="text-center py-12">
@@ -198,7 +207,7 @@ export default function ReportDataPage() {
                     <CardContent className="flex-grow space-y-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                           <Calendar className="h-4 w-4"/>
-                          <span>{report.date ? format(new Date(report.date), 'PPP') : 'No date'}</span>
+                          <span>{safeFormatDate(report.date)}</span>
                       </div>
                        <div className="flex items-start gap-2">
                           <Building className="h-4 w-4 mt-0.5 text-muted-foreground"/>
