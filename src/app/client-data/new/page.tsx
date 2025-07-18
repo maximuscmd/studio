@@ -12,7 +12,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { clientFormSchema } from '@/lib/schema';
+import { clientFormSchema, type ContactPerson } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { db } from '@/lib/firebase';
@@ -43,9 +43,8 @@ export default function NewClientPage() {
     name: "contactPersons",
   });
   
-  const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
+  const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
     if (!contactPersons) return [];
-    // Only keep contact persons that have a first name.
     return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
   };
 

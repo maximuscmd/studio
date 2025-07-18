@@ -87,7 +87,7 @@ export default function EditClientPage() {
     fetchClient();
   }, [clientId, form, router, toast]);
 
-  const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
+  const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
     if (!contactPersons) return [];
     return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
   };

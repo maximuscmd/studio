@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Engineer, type Attachment, type ManualEngineer } from '@/lib/schema';
+import { reportFormSchema, type Attachment, type ManualEngineer } from '@/lib/schema';
 import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -185,7 +185,7 @@ export default function NewReportPage() {
       
       const newReportData = {
         ...data,
-        reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}`,
+        reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}-${Math.floor(1000 + Math.random() * 9000)}`,
         client: selectedClient ? {
           id: selectedClient.id,
           name: selectedClient.name,
@@ -193,7 +193,7 @@ export default function NewReportPage() {
           email: selectedClient.email,
           phone: selectedClient.phone,
           address: selectedClient.address,
-        } : null,
+        } : { name: data.clientName },
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };

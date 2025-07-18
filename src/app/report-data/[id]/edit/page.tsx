@@ -251,7 +251,7 @@ export default function EditReportPage() {
           email: selectedClient.email,
           phone: selectedClient.phone,
           address: selectedClient.address,
-        } : { name: data.clientName }, // Save client name if not found in list
+        } : { name: data.clientName },
         updatedAt: serverTimestamp(),
       };
       
