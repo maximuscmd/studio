@@ -17,7 +17,7 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Report, type Engineer, type Attachment } from '@/lib/schema';
-import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2 } from 'lucide-react';
+import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
@@ -30,6 +30,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
+import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -43,6 +44,7 @@ export default function EditReportPage() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachmentUploading, setAttachmentUploading] = useState<{ [key: number]: boolean }>({});
+  const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
@@ -69,7 +71,7 @@ export default function EditReportPage() {
     name: "works",
   });
   
-  const { watch, setValue } = form;
+  const { watch, setValue, getValues } = form;
   const firstEngineer = watch('works.0.engineer');
 
   useEffect(() => {
@@ -160,7 +162,7 @@ export default function EditReportPage() {
 
     setAttachmentUploading(prev => ({ ...prev, [workIndex]: true }));
     try {
-        const currentWork = form.getValues(`works.${workIndex}`);
+        const currentWork = getValues(`works.${workIndex}`);
         let updatedAttachments = [...(currentWork.attachments || [])];
 
         for (const file of Array.from(files)) {
@@ -188,12 +190,39 @@ export default function EditReportPage() {
   };
 
   const removeAttachment = (workIndex: number, attachmentIndex: number) => {
-    const currentWork = form.getValues(`works.${workIndex}`);
+    const currentWork = getValues(`works.${workIndex}`);
     const updatedAttachments = [...(currentWork.attachments || [])];
     updatedAttachments.splice(attachmentIndex, 1);
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
   
+  const handleGenerateContent = async (workIndex: number) => {
+    const keywords = getValues(`works.${workIndex}.content`);
+    if (!keywords || keywords.trim().length < 5) {
+      toast({
+        title: 'Input Required',
+        description: 'Please provide a few keywords or a short description first.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setGeneratingContent(prev => ({ ...prev, [workIndex]: true }));
+    try {
+      const result = await generateReportContent({ keywords });
+      setValue(`works.${index}.content`, result.content, { shouldValidate: true });
+    } catch (error) {
+      console.error('AI content generation failed:', error);
+      toast({
+        title: 'AI Generation Failed',
+        description: 'Could not generate the report content. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGeneratingContent(prev => ({ ...prev, [workIndex]: false }));
+    }
+  };
+
   const onSubmit = async (data: ReportFormValues) => {
     if (!reportId) return;
     setIsSubmitting(true);
@@ -409,7 +438,7 @@ export default function EditReportPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => append({ date: form.getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] })}
+                        onClick={() => append({ date: getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] })}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work
@@ -626,10 +655,22 @@ export default function EditReportPage() {
                             name={`works.${index}.content`}
                             render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Activity/Work Description</FormLabel>
+                                  <div className="flex justify-between items-center">
+                                    <FormLabel>Activity/Work Description</FormLabel>
+                                     <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleGenerateContent(index)}
+                                      disabled={generatingContent[index]}
+                                    >
+                                      {generatingContent[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                                      {generatingContent[index] ? 'Generating...' : 'Generate with AI'}
+                                    </Button>
+                                  </div>
                                 <FormControl>
                                     <Textarea
-                                    placeholder="Describe the activities, progress, and any issues..."
+                                    placeholder="Describe the activities, progress, and any issues... or add keywords and use AI."
                                     className="resize-y min-h-[150px]"
                                     {...field}
                                     value={field.value || ''}
