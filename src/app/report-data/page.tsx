@@ -10,7 +10,6 @@ import type { Report } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
 import { db, storage } from '@/lib/firebase';
@@ -43,6 +42,9 @@ export default function ReportDataPage() {
         });
         setReports(reportsData);
         setLoading(false);
+    }, (error) => {
+        console.error("Error fetching reports:", error);
+        setLoading(false);
     });
 
     return () => unsubscribe();
@@ -55,11 +57,7 @@ export default function ReportDataPage() {
       setSelectedReports(prev => prev.filter(id => id !== reportId));
     }
   };
-
-  const onReportsDeleted = () => {
-    setSelectedReports([]);
-  };
-
+  
   const getSelectedReportData = () => {
     return reports.filter(report => selectedReports.includes(report.id));
   };
@@ -105,7 +103,7 @@ export default function ReportDataPage() {
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {[...Array(3)].map((_, i) => (
+      {[...Array(6)].map((_, i) => (
         <Card key={i}>
           <CardHeader>
             <Skeleton className="h-6 w-3/4" />
@@ -116,7 +114,7 @@ export default function ReportDataPage() {
             <Skeleton className="h-4 w-5/6" />
           </CardContent>
            <CardFooter>
-             <Skeleton className="h-8 w-24" />
+             <Skeleton className="h-8 w-full" />
           </CardFooter>
         </Card>
       ))}
@@ -148,7 +146,7 @@ export default function ReportDataPage() {
               {selectedReports.length > 0 && (
                 <ReportActions
                   selectedReports={getSelectedReportData()}
-                  onReportsDeleted={onReportsDeleted}
+                  onReportsDeleted={() => setSelectedReports([])}
                 />
               )}
               <Button asChild>

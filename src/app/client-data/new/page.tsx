@@ -12,7 +12,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { clientFormSchema, type Client } from '@/lib/schema';
+import { clientFormSchema } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { db } from '@/lib/firebase';
@@ -56,7 +56,7 @@ export default function NewClientPage() {
         contactPersons: filterEmptyContactPersons(data.contactPersons),
       };
       
-      const docRef = await addDoc(collection(db, "clients"), newClientData);
+      await addDoc(collection(db, "clients"), newClientData);
       
       toast({
         title: 'Client Added',

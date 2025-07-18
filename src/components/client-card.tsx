@@ -18,10 +18,9 @@ interface ClientCardProps {
   client: Client;
   isSelected: boolean;
   onSelectChange: (clientId: string, isSelected: boolean) => void;
-  onClientDeleted: (deletedClientIds: string[]) => void;
 }
 
-export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted }: ClientCardProps) {
+export function ClientCard({ client, isSelected, onSelectChange }: ClientCardProps) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -32,8 +31,6 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
         const clientDocRef = doc(db, 'clients', client.id);
         await deleteDoc(clientDocRef);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
-        // The onSnapshot listener on the parent page will handle the UI update.
-        // No need to call onClientDeleted here.
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
         console.error("Error deleting client: ", error);

@@ -29,6 +29,9 @@ export default function ClientDataPage() {
         } as Client));
         setClients(clientsData);
         setLoading(false);
+    }, (error) => {
+        console.error("Error fetching clients:", error);
+        setLoading(false);
     });
 
     return () => unsubscribe();
@@ -42,27 +45,14 @@ export default function ClientDataPage() {
       setSelectedClients(prev => prev.filter(id => id !== clientId));
     }
   };
-
-  const onClientsDeleted = (deletedClientIds: string[]) => {
-    setClients(prevClients => prevClients.filter(client => !deletedClientIds.includes(client.id)));
-    setSelectedClients(prevSelected => prevSelected.filter(id => !deletedClientIds.includes(id)));
-  };
-
+  
   const getSelectedClientData = () => {
     return clients.filter(client => selectedClients.includes(client.id));
   };
   
-  const handleSelectAll = (isChecked: boolean) => {
-    if (isChecked) {
-      setSelectedClients(clients.map(c => c.id));
-    } else {
-      setSelectedClients([]);
-    }
-  };
-
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {[...Array(4)].map((_, i) => (
+      {[...Array(8)].map((_, i) => (
         <Card key={i}>
           <CardHeader className="pt-12">
             <Skeleton className="h-6 w-3/4" />
@@ -104,7 +94,7 @@ export default function ClientDataPage() {
                 {selectedClients.length > 0 && (
                     <ClientActions 
                         selectedClients={getSelectedClientData()} 
-                        onClientsDeleted={onClientsDeleted}
+                        onClientsDeleted={() => setSelectedClients([])}
                     />
                 )}
                 <Button asChild>
@@ -131,7 +121,6 @@ export default function ClientDataPage() {
                   client={client}
                   isSelected={selectedClients.includes(client.id)}
                   onSelectChange={handleSelectClient}
-                  onClientDeleted={onClientsDeleted}
                 />
               ))}
             </div>

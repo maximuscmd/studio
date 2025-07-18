@@ -12,7 +12,7 @@ import { ref, deleteObject } from "firebase/storage";
 
 interface ReportActionsProps {
   selectedReports: Report[];
-  onReportsDeleted: (deletedReportIds: string[]) => void;
+  onReportsDeleted: () => void;
 }
 
 export function ReportActions({ selectedReports, onReportsDeleted }: ReportActionsProps) {
@@ -23,7 +23,6 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
       setIsDeleting(true);
       try {
-        const selectedIds = selectedReports.map(c => c.id);
         const batch = writeBatch(db);
         
         for (const report of selectedReports) {
@@ -38,7 +37,7 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
               }
             }
           }
-          // Delete report document from Firestore
+          // Add report deletion to batch
           const reportDocRef = doc(db, 'reports', report.id);
           batch.delete(reportDocRef);
         }
@@ -47,9 +46,9 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
         
         toast({
           title: 'Reports Deleted',
-          description: `${selectedIds.length} report(s) have been successfully deleted.`,
+          description: `${selectedReports.length} report(s) have been successfully deleted.`,
         });
-        onReportsDeleted(selectedIds);
+        onReportsDeleted();
 
       } catch (error) {
         toast({

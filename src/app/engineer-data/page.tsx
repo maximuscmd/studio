@@ -29,6 +29,9 @@ export default function EngineerDataPage() {
         } as Engineer));
         setEngineers(engineersData);
         setLoading(false);
+    }, (error) => {
+        console.error("Error fetching engineers:", error);
+        setLoading(false);
     });
 
     return () => unsubscribe();
@@ -41,18 +44,14 @@ export default function EngineerDataPage() {
       setSelectedEngineers(prev => prev.filter(id => id !== engineerId));
     }
   };
-
-  const onEngineersDeleted = () => {
-    setSelectedEngineers([]);
-  };
-
+  
   const getSelectedEngineerData = () => {
     return engineers.filter(engineer => selectedEngineers.includes(engineer.id));
   };
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {[...Array(4)].map((_, i) => (
+      {[...Array(8)].map((_, i) => (
         <Card key={i}>
           <CardHeader className="pt-12">
             <Skeleton className="h-6 w-3/4" />
@@ -93,7 +92,7 @@ export default function EngineerDataPage() {
                 {selectedEngineers.length > 0 && (
                     <EngineerActions 
                         selectedEngineers={getSelectedEngineerData()} 
-                        onEngineersDeleted={onEngineersDeleted}
+                        onEngineersDeleted={() => setSelectedEngineers([])}
                     />
                 )}
                 <Button asChild>

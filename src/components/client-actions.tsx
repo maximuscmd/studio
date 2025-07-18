@@ -12,7 +12,7 @@ import { doc, writeBatch } from 'firebase/firestore';
 
 interface ClientActionsProps {
   selectedClients: Client[];
-  onClientsDeleted: (deletedClientIds: string[]) => void;
+  onClientsDeleted: () => void;
 }
 
 export function ClientActions({ selectedClients, onClientsDeleted }: ClientActionsProps) {
@@ -38,9 +38,7 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
           title: 'Clients Deleted',
           description: `${selectedIds.length} client(s) have been successfully deleted.`,
         });
-        // The onSnapshot listener on the parent page will handle UI updates.
-        // We still call this to clear the selection state in the parent.
-        onClientsDeleted(selectedIds);
+        onClientsDeleted();
 
       } catch (error) {
         toast({
