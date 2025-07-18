@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -17,7 +17,7 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
@@ -202,11 +202,15 @@ export default function NewReportPage() {
       toast({
         title: 'Report Created',
         description: `Report for "${data.clientName}" has been successfully created.`,
+        action: (
+           <Button variant="outline" size="sm" asChild>
+              <Link href="/report-data"><Eye className="mr-2 h-4 w-4" />View List</Link>
+           </Button>
+        ),
       });
-      router.push('/report-data');
     } catch (error) {
        toast({
-        title: 'Error',
+        title: 'Error Creating Report',
         description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
@@ -280,8 +284,8 @@ export default function NewReportPage() {
                                             <CommandItem
                                             value={client.name}
                                             key={client.id}
-                                            onSelect={(currentValue) => {
-                                                field.onChange(currentValue === field.value ? "" : client.name);
+                                            onSelect={() => {
+                                                field.onChange(client.name);
                                                 setOpenPopovers(prev => ({...prev, client: false}));
                                             }}
                                             >
@@ -335,7 +339,6 @@ export default function NewReportPage() {
                                         onSelect={(date) => {
                                           if (date) {
                                             field.onChange(date);
-                                            // Update work dates if they haven't been touched
                                             getValues('works').forEach((work, index) => {
                                                 setValue(`works.${index}.date`, date);
                                             });
