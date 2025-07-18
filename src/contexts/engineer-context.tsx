@@ -29,11 +29,18 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
             const data = doc.data();
             const safeGetDate = (timestamp: any): Date | undefined => {
               if (timestamp instanceof Timestamp) return timestamp.toDate();
+              if (typeof timestamp === 'string') return new Date(timestamp);
               return undefined;
             };
             return {
                 id: doc.id,
-                ...data,
+                firstName: data.firstName || '',
+                lastName: data.lastName || '',
+                code: data.code || '',
+                email: data.email || '',
+                phone: data.phone || '',
+                address: data.address || '',
+                specialization: data.specialization || '',
                 createdAt: safeGetDate(data.createdAt),
                 updatedAt: safeGetDate(data.updatedAt),
             } as Engineer;

@@ -8,6 +8,13 @@ const contactPersonSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
+}).refine(data => {
+    const { firstName, ...rest } = data;
+    const hasDetails = Object.values(rest).some(val => val && val.length > 0);
+    return !hasDetails || (hasDetails && firstName && firstName.length > 0);
+}, {
+    message: "First name is required if other contact details are provided.",
+    path: ["firstName"],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
@@ -81,10 +88,7 @@ const workSchema = z.object({
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
-  engineer: manualEngineerSchema.refine(data => !!data.firstName, {
-    message: "Engineer name is required.",
-    path: ["firstName"],
-  }),
+  engineer: manualEngineerSchema,
   attachments: z.array(attachmentSchema).optional(),
 });
 
@@ -109,7 +113,7 @@ export type Report = {
   createdAt: Date,
   updatedAt?: Date,
   clientName: string,
-  client?: Client, // The full client object, optional if manually entered
+  client?: Partial<Client>, // The full client object, optional if manually entered
   works: Work[],
   signature?: string;
 };

@@ -31,6 +31,7 @@ export function ClientCard({ client, isSelected, onSelectChange }: ClientCardPro
         const clientDocRef = doc(db, 'clients', client.id);
         await deleteDoc(clientDocRef);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
+        // No need to manually remove from state, onSnapshot will handle it.
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
         console.error("Error deleting client: ", error);

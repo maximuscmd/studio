@@ -25,12 +25,19 @@ export function ClientProvider({ children }: { children: ReactNode }) {
             const data = doc.data();
             const safeGetDate = (timestamp: any): Date | undefined => {
               if (timestamp instanceof Timestamp) return timestamp.toDate();
+              // Handle potential server-side date strings if necessary, though Timestamp is standard
+              if (typeof timestamp === 'string') return new Date(timestamp);
               return undefined;
             };
 
             return {
                 id: doc.id,
-                ...data,
+                name: data.name || '',
+                code: data.code || '',
+                email: data.email || '',
+                phone: data.phone || '',
+                address: data.address || '',
+                contactPersons: data.contactPersons || [],
                 createdAt: safeGetDate(data.createdAt),
                 updatedAt: safeGetDate(data.updatedAt),
             } as Client;

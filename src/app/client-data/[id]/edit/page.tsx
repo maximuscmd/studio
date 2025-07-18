@@ -102,7 +102,7 @@ export default function EditClientPage() {
         contactPersons: filterEmptyContactPersons(data.contactPersons),
         updatedAt: serverTimestamp(),
       };
-      await updateDoc(clientDocRef, updatedData);
+      await updateDoc(clientDocRef, updatedData as any);
 
       toast({
         title: 'Client Updated',

@@ -34,6 +34,17 @@ import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
+const defaultWorkEntry = {
+    date: new Date(),
+    machineName: '',
+    content: '',
+    startTime: '',
+    endTime: '',
+    totalTime: '',
+    engineer: { firstName: '', lastName: '', specialization: '' },
+    attachments: [],
+};
+
 export default function EditReportPage() {
   const router = useRouter();
   const params = useParams();
@@ -61,7 +72,7 @@ export default function EditReportPage() {
       reportCode: '',
       date: new Date(),
       clientName: '',
-      works: [],
+      works: [defaultWorkEntry],
       signature: '',
     },
   });
@@ -112,9 +123,11 @@ export default function EditReportPage() {
 
             if (reportDoc.exists()) {
                 const report = reportDoc.data() as Report;
+                const reportDate = (report.date as unknown as Timestamp)?.toDate() || new Date();
+                
                 const sanitizedReport = {
                     ...report,
-                    date: (report.date as unknown as Timestamp).toDate(),
+                    date: reportDate,
                     title: report.title || '',
                     reportCode: report.reportCode || '',
                     clientName: report.clientName || '',
@@ -122,7 +135,7 @@ export default function EditReportPage() {
                     works: (report.works && report.works.length > 0) 
                     ? report.works.map(w => ({
                         ...w,
-                        date: w.date ? (w.date as unknown as Timestamp).toDate() : (report.date as unknown as Timestamp).toDate(),
+                        date: w.date ? (w.date as unknown as Timestamp).toDate() : reportDate,
                         machineName: w.machineName || '',
                         content: w.content || '',
                         startTime: w.startTime || '',
@@ -131,7 +144,7 @@ export default function EditReportPage() {
                         engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
                         attachments: w.attachments || [],
                         }))
-                    : [{ machineName: '', content: '', startTime: '', endTime: '', totalTime: '', date: (report.date as unknown as Timestamp).toDate(), engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
+                    : [{ ...defaultWorkEntry, date: reportDate }],
                 };
                 form.reset(sanitizedReport);
             } else {
@@ -238,7 +251,7 @@ export default function EditReportPage() {
           email: selectedClient.email,
           phone: selectedClient.phone,
           address: selectedClient.address,
-        } : null,
+        } : { name: data.clientName }, // Save client name if not found in list
         updatedAt: serverTimestamp(),
       };
       
@@ -445,7 +458,7 @@ export default function EditReportPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => append({ date: getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] })}
+                        onClick={() => append({ ...defaultWorkEntry, date: getValues('date') })}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work
@@ -539,7 +552,8 @@ export default function EditReportPage() {
                                             value={value?.firstName || ''}
                                             onChange={(e) => {
                                                 const typedValue = e.target.value;
-                                                onChange({ ...(value || {}), firstName: typedValue });
+                                                const currentEngineer = getValues(`works.${index}.engineer`);
+                                                onChange({ ...currentEngineer, firstName: typedValue });
                                                 if (!openPopovers.engineer[index]) {
                                                     setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: true}}));
                                                 }
