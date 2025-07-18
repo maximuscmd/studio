@@ -33,6 +33,18 @@ import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
+const defaultWorkEntry = {
+    date: new Date(),
+    machineName: '',
+    content: '',
+    startTime: '',
+    endTime: '',
+    totalTime: '',
+    engineer: { firstName: '', lastName: '', specialization: '' },
+    attachments: [],
+};
+
+
 export default function NewReportPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -56,7 +68,7 @@ export default function NewReportPage() {
       reportCode: '',
       date: new Date(),
       clientName: '',
-      works: [{ date: new Date(), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] }],
+      works: [defaultWorkEntry],
       signature: '',
     },
   });
@@ -323,7 +335,15 @@ export default function NewReportPage() {
                                     <Calendar
                                         mode="single"
                                         selected={field.value}
-                                        onSelect={field.onChange}
+                                        onSelect={(date) => {
+                                          if (date) {
+                                            field.onChange(date);
+                                            // Update work dates if they haven't been touched
+                                            getValues('works').forEach((work, index) => {
+                                                setValue(`works.${index}.date`, date);
+                                            });
+                                          }
+                                        }}
                                         disabled={(date) =>
                                         date > new Date() || date < new Date("1900-01-01")
                                         }
@@ -358,7 +378,7 @@ export default function NewReportPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => append({ date: getValues('date'), machineName: '', content: '', startTime: '', endTime: '', totalTime: '', engineer: { firstName: '', lastName: '', specialization: '' }, attachments: [] })}
+                        onClick={() => append({ ...defaultWorkEntry, date: getValues('date') })}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work
@@ -451,7 +471,8 @@ export default function NewReportPage() {
                                             value={value?.firstName || ''}
                                             onChange={(e) => {
                                                 const typedValue = e.target.value;
-                                                onChange({ ...(value || {}), firstName: typedValue });
+                                                const currentEngineer = getValues(`works.${index}.engineer`);
+                                                onChange({ ...currentEngineer, firstName: typedValue });
                                                 if (!openPopovers.engineer[index]) {
                                                     setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: true}}));
                                                 }
@@ -661,5 +682,3 @@ export default function NewReportPage() {
     </main>
   );
 }
-
-    

@@ -18,16 +18,17 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const engineersQuery = query(collection(db, 'engineers'), orderBy('createdAt', 'desc'));
+    const engineersQuery = query(
+      collection(db, 'engineers'), 
+      orderBy('firstName', 'asc'),
+      orderBy('lastName', 'asc')
+    );
     
     const unsubscribe = onSnapshot(engineersQuery, (querySnapshot) => {
         const engineersData = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            // Safely convert timestamps, providing fallbacks for robustness
             const safeGetDate = (timestamp: any): Date | undefined => {
-              if (timestamp instanceof Timestamp) {
-                return timestamp.toDate();
-              }
+              if (timestamp instanceof Timestamp) return timestamp.toDate();
               return undefined;
             };
             return {

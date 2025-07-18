@@ -18,18 +18,13 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Sort by name for a stable and predictable order.
     const clientsQuery = query(collection(db, 'clients'), orderBy('name', 'asc'));
     
     const unsubscribe = onSnapshot(clientsQuery, (querySnapshot) => {
         const clientsData = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            // Safely convert timestamps, providing fallbacks for robustness
             const safeGetDate = (timestamp: any): Date | undefined => {
-              if (timestamp instanceof Timestamp) {
-                return timestamp.toDate();
-              }
-              // Handle cases where timestamp might be null or undefined initially
+              if (timestamp instanceof Timestamp) return timestamp.toDate();
               return undefined;
             };
 

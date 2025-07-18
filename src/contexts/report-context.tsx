@@ -18,28 +18,27 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const reportsQuery = query(collection(db, 'reports'), orderBy('createdAt', 'desc'));
+    const reportsQuery = query(collection(db, 'reports'), orderBy('date', 'desc'));
     
     const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
         const reportsData = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            // Safely convert timestamps, providing fallbacks for robustness
             const safeGetDate = (timestamp: any): Date | undefined => {
-              if (timestamp instanceof Timestamp) {
-                return timestamp.toDate();
-              }
+              if (timestamp instanceof Timestamp) return timestamp.toDate();
               return undefined;
             };
             
+            const reportDate = safeGetDate(data.date) || new Date();
+
             return {
                 id: doc.id,
                 ...data,
-                date: safeGetDate(data.date) || new Date(), // fallback to now
+                date: reportDate,
                 createdAt: safeGetDate(data.createdAt),
                 updatedAt: safeGetDate(data.updatedAt),
                 works: data.works?.map((work: any) => ({
                     ...work,
-                    date: safeGetDate(work.date) || safeGetDate(data.date) || new Date(),
+                    date: safeGetDate(work.date) || reportDate,
                 })) || []
             } as Report;
         });
