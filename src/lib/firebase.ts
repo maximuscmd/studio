@@ -1,7 +1,6 @@
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 
 const getFirebaseConfig = () => ({
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -16,6 +15,5 @@ const getFirebaseConfig = () => ({
 const app = !getApps().length ? initializeApp(getFirebaseConfig()) : getApp();
 
 const db = getFirestore(app);
-const storage = getStorage(app);
 
-export { db, storage };
+export { db };

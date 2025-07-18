@@ -3,8 +3,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, updateDoc, deleteDoc, doc, writeBatch } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, deleteObject } from "firebase/storage";
+import { db } from '@/lib/firebase';
 import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
@@ -49,13 +48,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                 works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
             }));
             setReports(parsedReports);
-            setLoading(false); // Data is loaded from cache, no need for loading state.
-        } else {
-            setLoading(true); // No cache, so we are truly loading.
         }
     } catch (error) {
         console.error("Failed to load reports from localStorage", error);
-        setLoading(true); // If cache fails, we need to load from Firestore.
+    } finally {
+        setLoading(false); // We show cached data immediately, so no initial loading state needed if cache exists.
     }
     
     // 2. Subscribe to Firebase
@@ -78,7 +75,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         });
         setReports(reportsData);
         localStorage.setItem(CACHE_KEY, JSON.stringify(reportsData));
-        setLoading(false);
+        setLoading(false); // Fresh data arrived, ensure loading is off.
     }, (error) => {
         console.error("Error fetching reports:", error);
         toast({ title: "Error", description: "Could not fetch reports from cloud. Displaying cached data.", variant: "destructive" });
@@ -157,18 +154,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       throw error;
     }
   }, [reports, toast]);
-
-  const deleteAttachments = async (report: Report) => {
-    for (const work of report.works) {
-        if (work.attachments) {
-          for (const attachment of work.attachments) {
-            if (attachment.path) {
-              await deleteObject(ref(storage, attachment.path)).catch(err => console.warn("Attachment not found, skipping.", err));
-            }
-          }
-        }
-    }
-  }
   
   const deleteReport = useCallback(async (reportId: string) => {
     const originalReports = [...reports];
@@ -182,7 +167,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     });
 
     try {
-        await deleteAttachments(reportToDelete);
         await deleteDoc(doc(db, 'reports', reportId));
     } catch (error) {
       console.error("Error deleting report: ", error);
@@ -205,7 +189,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     try {
       const batch = writeBatch(db);
       for (const report of reportsToDelete) {
-        await deleteAttachments(report);
         batch.delete(doc(db, 'reports', report.id));
       }
       await batch.commit();

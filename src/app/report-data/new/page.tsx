@@ -23,8 +23,6 @@ import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
@@ -52,7 +50,7 @@ export default function NewReportPage() {
   const { engineers } = useEngineers();
   const { addReport } = useReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [attachmentUploading, setAttachmentUploading] = useState<{ [key: number]: boolean }>({});
+  const [attachmentProcessing, setAttachmentProcessing] = useState<{ [key: number]: boolean }>({});
   const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
@@ -106,40 +104,45 @@ export default function NewReportPage() {
     return () => subscription.unsubscribe();
   }, [watch, setValue]);
 
+  const fileToDataUri = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+  
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
   
-    setAttachmentUploading(prev => ({ ...prev, [workIndex]: true }));
+    setAttachmentProcessing(prev => ({ ...prev, [workIndex]: true }));
   
     try {
       const currentWork = getValues(`works.${workIndex}`);
       let updatedAttachments = [...(currentWork.attachments || [])];
 
       for (const file of Array.from(files)) {
-        const storageRef = ref(storage, `reports/${uuidv4()}-${file.name}`);
-        const snapshot = await uploadBytes(storageRef, file);
-        const downloadURL = await getDownloadURL(snapshot.ref);
-  
+        const dataUrl = await fileToDataUri(file);
         const newAttachment: Attachment = {
           name: file.name,
           type: file.type,
-          url: downloadURL,
-          path: snapshot.ref.fullPath,
+          url: dataUrl, // Store Data URI directly
         };
   
         updatedAttachments.push(newAttachment);
       }
       update(workIndex, { ...currentWork, attachments: updatedAttachments });
     } catch (error) {
-      console.error("Error uploading file: ", error);
+      console.error("Error processing file: ", error);
       toast({
         title: "Attachment Error",
-        description: "Failed to upload one or more files.",
+        description: "Failed to process one or more files.",
         variant: "destructive"
       });
     } finally {
-      setAttachmentUploading(prev => ({ ...prev, [workIndex]: false }));
+      setAttachmentProcessing(prev => ({ ...prev, [workIndex]: false }));
       if (e.target) e.target.value = '';
     }
   };
@@ -285,14 +288,14 @@ export default function NewReportPage() {
                                             value={client.name}
                                             key={client.id}
                                             onSelect={() => {
-                                                field.onChange(client.name);
+                                                form.setValue('clientName', client.name);
                                                 setOpenPopovers(prev => ({...prev, client: false}));
                                             }}
                                             >
                                             <Check
                                                 className={cn(
                                                 "mr-2 h-4 w-4",
-                                                client.name.toLowerCase() === field.value?.toLowerCase() ? "opacity-100" : "opacity-0"
+                                                client.name.toLowerCase() === (form.getValues('clientName') || '').toLowerCase() ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
                                             {client.name}
@@ -630,11 +633,12 @@ export default function NewReportPage() {
                             type="file" 
                             className="hidden" 
                             multiple
+                            accept="image/*,application/pdf"
                             onChange={(e) => handleFileChange(e, index)}
                           />
-                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()} disabled={attachmentUploading[index]}>
-                             {attachmentUploading[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Paperclip className="mr-2 h-4 w-4" />}
-                             {attachmentUploading[index] ? 'Uploading...' : 'Add Attachment'}
+                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()} disabled={attachmentProcessing[index]}>
+                             {attachmentProcessing[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Paperclip className="mr-2 h-4 w-4" />}
+                             {attachmentProcessing[index] ? 'Processing...' : 'Add Attachment'}
                           </Button>
                         </div>
                         {index < fields.length - 1 && <Separator className="my-6"/>}

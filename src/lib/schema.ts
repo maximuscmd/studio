@@ -9,13 +9,12 @@ const contactPersonSchema = z.object({
   address: z.string().optional(),
   occupation: z.string().optional(),
 }).refine(data => {
-    // If firstName is empty, the whole object is considered "empty" unless other fields are filled.
     // If other fields are filled, firstName becomes required.
     const otherFieldsFilled = !!data.lastName || !!data.email || !!data.phone || !!data.address || !!data.occupation;
     if (otherFieldsFilled) {
         return !!data.firstName; // firstName is required if any other field is filled
     }
-    return true; // If no other fields are filled, it's ok for firstName to be empty (the whole object is empty)
+    return true; // If no other fields are filled, it's ok for firstName to be empty
 }, {
     message: "First name is required if other contact details are provided.",
     path: ['firstName'],
@@ -68,8 +67,7 @@ export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 const attachmentSchema = z.object({
   name: z.string(),
   type: z.string(),
-  url: z.string().url(),
-  path: z.string(),
+  url: z.string(), // This will now store a Base64 Data URI
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
