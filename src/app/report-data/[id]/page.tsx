@@ -22,18 +22,20 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!loading && reportId) {
+    if (reportId) {
       const foundReport = reports.find(r => r.id === reportId);
-      setReport(foundReport || null);
+      if (foundReport) {
+        setReport(foundReport);
+      }
     }
-  }, [reportId, reports, loading]);
+  }, [reportId, reports]);
 
 
   const handlePrint = () => {
     window.print();
   };
   
-  if (loading) {
+  if (loading && !report) {
     return (
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">

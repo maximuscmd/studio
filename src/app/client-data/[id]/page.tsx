@@ -23,17 +23,19 @@ export default function ClientPreviewPage() {
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!loading && clientId) {
+    if (clientId) {
       const foundClient = clients.find(c => c.id === clientId);
-      setClient(foundClient || null);
+      if (foundClient) {
+        setClient(foundClient);
+      }
     }
-  }, [clientId, clients, loading]);
+  }, [clientId, clients]);
 
   const handlePrint = () => {
     window.print();
   };
   
-  if (loading) {
+  if (loading && !client) {
     return (
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">

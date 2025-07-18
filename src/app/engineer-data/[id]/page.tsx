@@ -20,18 +20,20 @@ export default function EngineerPreviewPage() {
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!loading && engineerId) {
+    if (engineerId) {
       const foundEngineer = engineers.find(e => e.id === engineerId);
-      setEngineer(foundEngineer || null);
+      if (foundEngineer) {
+        setEngineer(foundEngineer);
+      }
     }
-  }, [engineerId, engineers, loading]);
+  }, [engineerId, engineers]);
 
 
   const handlePrint = () => {
     window.print();
   };
   
-  if (loading) {
+  if (loading && !engineer) {
     return (
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">
