@@ -45,7 +45,8 @@ export default function NewClientPage() {
   
   const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
     if (!contactPersons) return [];
-    return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
+    // Only keep contact persons that have a first name.
+    return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
   };
 
   const onSubmit = async (data: ClientFormValues) => {

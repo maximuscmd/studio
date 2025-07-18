@@ -8,13 +8,6 @@ const contactPersonSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
-}).refine(data => {
-    const { firstName, ...rest } = data;
-    const hasDetails = Object.values(rest).some(val => val && val.length > 0);
-    return !hasDetails || (hasDetails && firstName && firstName.length > 0);
-}, {
-    message: "First name is required if other contact details are provided.",
-    path: ["firstName"],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
