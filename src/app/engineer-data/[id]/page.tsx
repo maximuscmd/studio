@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -15,6 +15,7 @@ import { doc, getDoc } from 'firebase/firestore';
 
 export default function EngineerPreviewPage() {
   const params = useParams();
+  const router = useRouter();
   const [engineer, setEngineer] = useState<Engineer | null>(null);
   const [loading, setLoading] = useState(true);
 

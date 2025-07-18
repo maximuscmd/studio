@@ -5,12 +5,13 @@ import type { Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye } from 'lucide-react';
+import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
+import { useState } from 'react';
 
 
 interface EngineerCardProps {
@@ -21,10 +22,12 @@ interface EngineerCardProps {
 
 export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerCardProps) {
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
   const engineerName = `${engineer.firstName} ${engineer.lastName || ''}`;
 
   const handleDelete = async () => {
     if (confirm(`Are you sure you want to delete ${engineerName}?`)) {
+       setIsDeleting(true);
        try {
         const engineerDocRef = doc(db, 'engineers', engineer.id);
         await deleteDoc(engineerDocRef);
@@ -32,6 +35,8 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${engineerName}.`, variant: "destructive" });
         console.error("Error deleting engineer: ", error);
+      } finally {
+        setIsDeleting(false);
       }
     }
   };
@@ -93,8 +98,9 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
                 variant="destructive" 
                 size="sm" 
                 onClick={handleDelete}
+                disabled={isDeleting}
             >
-                <Trash2 className="mr-2 h-4 w-4" />
+                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                 Delete
             </Button>
         </CardFooter>
