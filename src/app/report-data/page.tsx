@@ -33,10 +33,10 @@ export default function ReportDataPage() {
                 id: doc.id,
                 ...data,
                 date: (data.date as Timestamp).toDate(),
-                works: data.works.map((work: any) => ({
+                works: data.works?.map((work: any) => ({
                     ...work,
-                    date: (work.date as Timestamp).toDate()
-                }))
+                    date: work.date ? (work.date as Timestamp).toDate() : new Date()
+                })) || []
             } as Report;
         });
         setReports(reportsData);
@@ -74,7 +74,7 @@ export default function ReportDataPage() {
                 title: "Report Deleted",
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
             });
-            onReportsDeleted([reportId]);
+            // onReportsDeleted will be called by the snapshot listener
         } catch (error) {
             toast({
                 title: "Error Deleting Report",

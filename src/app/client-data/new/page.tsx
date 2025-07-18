@@ -54,7 +54,6 @@ export default function NewClientPage() {
       };
       
       const docRef = await addDoc(collection(db, "clients"), newClientData);
-      console.log("New client added with ID: ", docRef.id);
       
       toast({
         title: 'Client Added',

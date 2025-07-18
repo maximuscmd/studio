@@ -5,7 +5,7 @@ import type { Client } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { MoreVertical, Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye } from 'lucide-react';
+import { Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
@@ -29,7 +29,8 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
         const clientDocRef = doc(db, 'clients', client.id);
         await deleteDoc(clientDocRef);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
-        onClientDeleted([client.id]);
+        // The onSnapshot listener in the parent page will handle UI updates.
+        // onClientDeleted([client.id]);
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
         console.error("Error deleting client: ", error);
