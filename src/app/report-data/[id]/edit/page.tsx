@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Engineer, type Attachment, manualEngineerSchema } from '@/lib/schema';
+import { reportFormSchema, type Report, type Engineer, type Attachment, type ManualEngineer } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -538,17 +538,11 @@ export default function EditReportPage() {
                                             placeholder="Type or select an engineer"
                                             value={value?.firstName || ''}
                                             onChange={(e) => {
-                                            const typedValue = e.target.value;
-                                            const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
-                                            if (existingEngineer) {
-                                                const validEngineerData = manualEngineerSchema.parse(existingEngineer);
-                                                onChange(validEngineerData);
-                                            } else {
-                                                onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
-                                            }
-                                            if (!openPopovers.engineer[index]) {
-                                                 setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: true}}));
-                                            }
+                                                const typedValue = e.target.value;
+                                                onChange({ ...(value || {}), firstName: typedValue });
+                                                if (!openPopovers.engineer[index]) {
+                                                    setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: true}}));
+                                                }
                                             }}
                                             className="pr-10"
                                         />
@@ -567,16 +561,19 @@ export default function EditReportPage() {
                                                 value={`${engineer.firstName} ${engineer.lastName || ''} - ${engineer.specialization || 'No Specialization'}`}
                                                 key={engineer.id}
                                                 onSelect={() => {
-                                                  const validEngineerData = manualEngineerSchema.parse(engineer);
-                                                  onChange(validEngineerData);
-                                                  form.setValue(`works.${index}.engineer.specialization`, engineer.specialization || '');
-                                                  setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: false}}));
+                                                    const newEngineerValue: ManualEngineer = {
+                                                      firstName: engineer.firstName,
+                                                      lastName: engineer.lastName || '',
+                                                      specialization: engineer.specialization || '',
+                                                    };
+                                                    onChange(newEngineerValue);
+                                                    setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: false}}));
                                                 }}
                                             >
                                                 <Check
                                                 className={cn(
                                                     "mr-2 h-4 w-4",
-                                                    (value as Engineer)?.id === engineer.id ? "opacity-100" : "opacity-0"
+                                                     value?.firstName === engineer.firstName && value?.lastName === engineer.lastName ? "opacity-100" : "opacity-0"
                                                 )}
                                                 />
                                                 <div className="flex flex-col">
@@ -753,5 +750,3 @@ export default function EditReportPage() {
     </main>
   );
 }
-
-    

@@ -58,16 +58,11 @@ export const engineerSchema = engineerFormSchema.extend({
   updatedAt: z.date().optional(),
 });
 
-// Schema for manually entered engineer in report
+// Schema for manually entered engineer in report - simplified for robustness
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional(),
   specialization: z.string().optional(),
-  id: z.string().optional(),
-  code: z.string().optional(),
-  email: z.string().email().optional().or(z.literal('')),
-  phone: z.string().optional(),
-  address: z.string().optional(),
 });
 export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 
