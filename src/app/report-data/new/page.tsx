@@ -152,7 +152,7 @@ export default function NewReportPage() {
     setGeneratingContent(prev => ({ ...prev, [workIndex]: true }));
     try {
       const result = await generateReportContent({ keywords });
-      setValue(`works.${index}.content`, result.content, { shouldValidate: true });
+      setValue(`works.${workIndex}.content`, result.content, { shouldValidate: true });
     } catch (error) {
       console.error('AI content generation failed:', error);
       toast({
@@ -174,7 +174,14 @@ export default function NewReportPage() {
       const newReportData = {
         ...data,
         reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}`,
-        client: selectedClient || null,
+        client: selectedClient ? {
+          id: selectedClient.id,
+          name: selectedClient.name,
+          code: selectedClient.code,
+          email: selectedClient.email,
+          phone: selectedClient.phone,
+          address: selectedClient.address,
+        } : null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
