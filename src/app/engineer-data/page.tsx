@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useReducer } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -10,22 +10,45 @@ import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEngineers } from '@/contexts/engineer-context';
+import type { Engineer } from '@/lib/schema';
 
+type State = {
+  selectedEngineerIds: Set<string>;
+};
+
+type Action =
+  | { type: 'TOGGLE_ENGINEER'; engineerId: string }
+  | { type: 'RESET' };
+
+function selectionReducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'TOGGLE_ENGINEER': {
+      const newSelectedIds = new Set(state.selectedEngineerIds);
+      if (newSelectedIds.has(action.engineerId)) {
+        newSelectedIds.delete(action.engineerId);
+      } else {
+        newSelectedIds.add(action.engineerId);
+      }
+      return { ...state, selectedEngineerIds: newSelectedIds };
+    }
+    case 'RESET': {
+      return { ...state, selectedEngineerIds: new Set() };
+    }
+    default:
+      return state;
+  }
+}
 
 export default function EngineerDataPage() {
   const { engineers, loading } = useEngineers();
-  const [selectedEngineers, setSelectedEngineers] = useState<string[]>([]);
+  const [state, dispatch] = useReducer(selectionReducer, { selectedEngineerIds: new Set() });
 
-  const handleSelectEngineer = (engineerId: string, isSelected: boolean) => {
-    if (isSelected) {
-      setSelectedEngineers(prev => [...prev, engineerId]);
-    } else {
-      setSelectedEngineers(prev => prev.filter(id => id !== engineerId));
-    }
+  const handleSelectEngineer = (engineerId: string) => {
+    dispatch({ type: 'TOGGLE_ENGINEER', engineerId });
   };
   
-  const getSelectedEngineerData = () => {
-    return engineers.filter(engineer => selectedEngineers.includes(engineer.id));
+  const getSelectedEngineerData = (): Engineer[] => {
+    return engineers.filter(engineer => state.selectedEngineerIds.has(engineer.id));
   };
 
   const renderLoadingSkeleton = () => (
@@ -45,6 +68,8 @@ export default function EngineerDataPage() {
       ))}
     </div>
   );
+
+  const selectedEngineersData = getSelectedEngineerData();
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -68,10 +93,10 @@ export default function EngineerDataPage() {
               <CardDescription>Manage your engineer data here. Select engineers to print or delete.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {selectedEngineers.length > 0 && (
+                {state.selectedEngineerIds.size > 0 && (
                     <EngineerActions 
-                        selectedEngineers={getSelectedEngineerData()} 
-                        onEngineersDeleted={() => setSelectedEngineers([])}
+                        selectedEngineers={selectedEngineersData} 
+                        onEngineersDeleted={() => dispatch({ type: 'RESET' })}
                     />
                 )}
                 <Button asChild>
@@ -96,7 +121,7 @@ export default function EngineerDataPage() {
                 <EngineerCard 
                   key={engineer.id} 
                   engineer={engineer}
-                  isSelected={selectedEngineers.includes(engineer.id)}
+                  isSelected={state.selectedEngineerIds.has(engineer.id)}
                   onSelectChange={handleSelectEngineer}
                 />
               ))}

@@ -28,13 +28,6 @@ export type Client = z.infer<typeof clientFormSchema> & {
   updatedAt?: Date;
 };
 
-// Full client schema (with ID)
-export const clientSchema = clientFormSchema.extend({
-  id: z.string(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
-});
-
 // Engineer schema
 export const engineerFormSchema = z.object({
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
@@ -51,12 +44,6 @@ export type Engineer = z.infer<typeof engineerFormSchema> & {
   createdAt?: Date;
   updatedAt?: Date;
 };
-
-export const engineerSchema = engineerFormSchema.extend({
-  id: z.string(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
-});
 
 // Schema for manually entered engineer in report - simplified for robustness
 export const manualEngineerSchema = z.object({
@@ -103,7 +90,7 @@ export type Report = {
   title: string,
   reportCode?: string,
   date: Date,
-  createdAt: Date,
+  createdAt?: Date,
   updatedAt?: Date,
   clientName: string,
   client?: Partial<Client>, // The full client object, optional if manually entered

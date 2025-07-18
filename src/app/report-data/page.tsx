@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useReducer } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -15,23 +15,55 @@ import { db, storage } from '@/lib/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { ref, deleteObject } from "firebase/storage";
 import { useReports } from '@/contexts/report-context';
+import type { Report } from '@/lib/schema';
+
+type State = {
+  selectedReportIds: Set<string>;
+  isDeletingId: string | null;
+};
+
+type Action =
+  | { type: 'TOGGLE_REPORT'; reportId: string }
+  | { type: 'START_DELETE'; reportId: string }
+  | { type: 'FINISH_DELETE' }
+  | { type: 'RESET_SELECTION' };
+
+function reportReducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'TOGGLE_REPORT': {
+      const newSelectedIds = new Set(state.selectedReportIds);
+      if (newSelectedIds.has(action.reportId)) {
+        newSelectedIds.delete(action.reportId);
+      } else {
+        newSelectedIds.add(action.reportId);
+      }
+      return { ...state, selectedReportIds: newSelectedIds };
+    }
+    case 'START_DELETE':
+      return { ...state, isDeletingId: action.reportId };
+    case 'FINISH_DELETE':
+      return { ...state, isDeletingId: null };
+    case 'RESET_SELECTION':
+      return { ...state, selectedReportIds: new Set() };
+    default:
+      return state;
+  }
+}
 
 export default function ReportDataPage() {
   const { reports, loading } = useReports();
-  const [selectedReports, setSelectedReports] = useState<string[]>([]);
-  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(reportReducer, {
+    selectedReportIds: new Set(),
+    isDeletingId: null,
+  });
   const { toast } = useToast();
 
-  const handleSelectReport = (reportId: string, isSelected: boolean) => {
-    if (isSelected) {
-      setSelectedReports(prev => [...prev, reportId]);
-    } else {
-      setSelectedReports(prev => prev.filter(id => id !== reportId));
-    }
+  const handleSelectReport = (reportId: string) => {
+    dispatch({ type: 'TOGGLE_REPORT', reportId });
   };
   
-  const getSelectedReportData = () => {
-    return reports.filter(report => selectedReports.includes(report.id));
+  const getSelectedReportData = (): Report[] => {
+    return reports.filter(report => state.selectedReportIds.has(report.id));
   };
   
   const handleDelete = async (reportId: string) => {
@@ -39,7 +71,7 @@ export default function ReportDataPage() {
     if (!reportToDelete) return;
 
     if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
-       setIsDeletingId(reportId);
+       dispatch({ type: 'START_DELETE', reportId });
        try {
             // Delete attachments from Firebase Storage
             for (const work of reportToDelete.works) {
@@ -68,7 +100,7 @@ export default function ReportDataPage() {
             });
             console.error("Error deleting document: ", error);
         } finally {
-            setIsDeletingId(null);
+            dispatch({ type: 'FINISH_DELETE' });
         }
     }
   };
@@ -115,10 +147,10 @@ export default function ReportDataPage() {
               <CardDescription>Manage your reports here. Select reports to delete.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              {selectedReports.length > 0 && (
+              {state.selectedReportIds.size > 0 && (
                 <ReportActions
                   selectedReports={getSelectedReportData()}
-                  onReportsDeleted={() => setSelectedReports([])}
+                  onReportsDeleted={() => dispatch({ type: 'RESET_SELECTION' })}
                 />
               )}
               <Button asChild>
@@ -145,8 +177,8 @@ export default function ReportDataPage() {
                   <Card key={report.id} className="flex flex-col relative">
                     <div className="absolute top-4 left-4 z-10">
                       <Checkbox
-                        checked={selectedReports.includes(report.id)}
-                        onCheckedChange={(checked) => handleSelectReport(report.id, !!checked)}
+                        checked={state.selectedReportIds.has(report.id)}
+                        onCheckedChange={() => handleSelectReport(report.id)}
                         aria-label={`Select report for ${report.clientName}`}
                       />
                     </div>
@@ -214,9 +246,9 @@ export default function ReportDataPage() {
                         variant="destructive" 
                         size="sm" 
                         onClick={() => handleDelete(report.id)}
-                        disabled={isDeletingId === report.id}
+                        disabled={state.isDeletingId === report.id}
                       >
-                        {isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        {state.isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                         Delete
                       </Button>
                     </CardFooter>

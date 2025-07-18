@@ -90,6 +90,7 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
         isOpen={showPrintPreview}
         onClose={() => setShowPrintPreview(false)}
         clients={clientsForPreview}
+        isEngineerPrint={true}
       />
     </>
   );

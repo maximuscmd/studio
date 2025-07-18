@@ -25,6 +25,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
             const data = doc.data();
             const safeGetDate = (timestamp: any): Date | undefined => {
               if (timestamp instanceof Timestamp) return timestamp.toDate();
+              if (typeof timestamp === 'string') return new Date(timestamp);
               return undefined;
             };
             

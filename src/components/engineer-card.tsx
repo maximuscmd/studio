@@ -13,11 +13,10 @@ import { db } from '@/lib/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { useState } from 'react';
 
-
 interface EngineerCardProps {
   engineer: Engineer;
   isSelected: boolean;
-  onSelectChange: (engineerId: string, isSelected: boolean) => void;
+  onSelectChange: (engineerId: string) => void;
 }
 
 export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerCardProps) {
@@ -46,7 +45,7 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
        <div className="absolute top-4 left-4 z-10">
         <Checkbox
           checked={isSelected}
-          onCheckedChange={(checked) => onSelectChange(engineer.id, !!checked)}
+          onCheckedChange={() => onSelectChange(engineer.id)}
           aria-label={`Select ${engineerName}`}
         />
       </div>

@@ -10,6 +10,7 @@ import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useClients } from '@/contexts/client-context';
+import type { Client } from '@/lib/schema';
 
 type State = {
   selectedClientIds: Set<string>;
@@ -46,7 +47,7 @@ export default function ClientDataPage() {
     dispatch({ type: 'TOGGLE_CLIENT', clientId });
   };
   
-  const getSelectedClientData = () => {
+  const getSelectedClientData = (): Client[] => {
     return clients.filter(client => state.selectedClientIds.has(client.id));
   };
   

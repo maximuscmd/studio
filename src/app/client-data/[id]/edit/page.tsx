@@ -89,7 +89,7 @@ export default function EditClientPage() {
 
   const filterEmptyContactPersons = (contactPersons: any[] | undefined) => {
     if (!contactPersons) return [];
-    return contactPersons.filter(p => p.firstName || p.lastName || p.email || p.phone || p.address || p.occupation);
+    return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
   };
   
   const onSubmit = async (data: ClientFormValues) => {
@@ -102,7 +102,7 @@ export default function EditClientPage() {
         contactPersons: filterEmptyContactPersons(data.contactPersons),
         updatedAt: serverTimestamp(),
       };
-      await updateDoc(clientDocRef, updatedData as any);
+      await updateDoc(clientDocRef, updatedData);
 
       toast({
         title: 'Client Updated',
@@ -279,8 +279,7 @@ export default function EditClientPage() {
                       >
                         <Send className="h-4 w-4" />
                       </Button>
-                      {fields.length > 1 && (
-                        <Button
+                      <Button
                           type="button"
                           variant="ghost"
                           size="icon"
@@ -289,7 +288,6 @@ export default function EditClientPage() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
-                      )}
                     </div>
                     <FormField
                       control={form.control}

@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Engineer, type Attachment, type ManualEngineer } from '@/lib/schema';
+import { reportFormSchema, type Report, type Attachment, type ManualEngineer } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -466,8 +466,7 @@ export default function EditReportPage() {
                   </div>
                    {fields.map((field, index) => (
                     <div key={field.id} className="space-y-6 rounded-md border p-4 relative">
-                        {fields.length > 1 && (
-                          <Button
+                        <Button
                             type="button"
                             variant="ghost"
                             size="icon"
@@ -476,7 +475,6 @@ export default function EditReportPage() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
-                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                              <FormField

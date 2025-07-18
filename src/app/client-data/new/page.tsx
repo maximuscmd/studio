@@ -193,8 +193,7 @@ export default function NewClientPage() {
                 </div>
                 {fields.map((field, index) => (
                   <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                     {fields.length > 1 && (
-                      <Button
+                     <Button
                         type="button"
                         variant="ghost"
                         size="icon"
@@ -203,7 +202,6 @@ export default function NewClientPage() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    )}
                     <FormField
                       control={form.control}
                       name={`contactPersons.${index}.firstName`}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -18,9 +19,10 @@ interface PrintPreviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
   clients: Client[];
+  isEngineerPrint?: boolean;
 }
 
-export function PrintPreviewDialog({ isOpen, onClose, clients }: PrintPreviewDialogProps) {
+export function PrintPreviewDialog({ isOpen, onClose, clients, isEngineerPrint = false }: PrintPreviewDialogProps) {
   
   const handlePrint = () => {
     const printContents = document.getElementById('print-preview-content-cards')?.innerHTML;
@@ -128,13 +130,21 @@ export function PrintPreviewDialog({ isOpen, onClose, clients }: PrintPreviewDia
     }
   };
 
+  const getBuildingIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" style="margin-top: 4px;"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z"/><path d="M6 18h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 6h4"/><path d="M6 10h.01"/><path d="M6 14h.01"/><path d="M6 6h.01"/></svg>`;
+  const getUserIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" style="margin-top: 4px;"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+  const getMailIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`;
+  const getPhoneIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+  const getMapPinIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>`;
+  const getBriefcaseIcon = () => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>`;
+
   const generatePrintContent = (client: Client) => {
     let content = `<div class="card">`;
-    content += `<h2><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" style="margin-top: 4px;"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z"/><path d="M6 18h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 6h4"/><path d="M6 10h.01"/><path d="M6 14h.01"/><path d="M6 6h.01"/></svg>${client.name}</h2>`;
+    const titleIcon = isEngineerPrint ? getUserIcon() : getBuildingIcon();
+    content += `<h2>${titleIcon}${client.name}</h2>`;
     if (client.code) content += `<p style="margin-left: 32px; margin-top: -5px; font-size: 0.8rem;">${client.code}</p>`;
-    if (client.email) content += `<p><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>${client.email}</p>`;
-    if (client.phone) content += `<p><a href="${formatWhatsAppLink(client.phone)}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>${client.phone}</a></p>`;
-    if (client.address) content += `<p><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>${client.address}</p>`;
+    if (client.email) content += `<p>${getMailIcon()}${client.email}</p>`;
+    if (client.phone) content += `<p><a href="${formatWhatsAppLink(client.phone)}" target="_blank">${getPhoneIcon()}${client.phone}</a></p>`;
+    if (client.address) content += `<p>${getMapPinIcon()}${client.address}</p>`;
 
     if (client.contactPersons && client.contactPersons.length > 0) {
        client.contactPersons.forEach(contact => {
@@ -143,14 +153,15 @@ export function PrintPreviewDialog({ isOpen, onClose, clients }: PrintPreviewDia
             content += '<hr />';
             const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
             if (contactName) {
-              content += `<p class="contact-person"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${contactName}</p>`;
+              const contactIcon = isEngineerPrint ? getBriefcaseIcon() : getUserIcon();
+              content += `<p class="contact-person">${contactIcon}${contactName}</p>`;
             }
-            if (contact.occupation) {
-              content += `<p class="occupation" style="margin-left: 32px; margin-top: -2px;"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>${contact.occupation}</p>`;
+            if (contact.occupation && !isEngineerPrint) {
+              content += `<p class="occupation" style="margin-left: 32px; margin-top: -2px;">${getBriefcaseIcon()}${contact.occupation}</p>`;
             }
-             if (contact.email) content += `<p style="margin-left: 32px;"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>${contact.email}</p>`;
-             if (contact.phone) content += `<p style="margin-left: 32px;"><a href="${formatWhatsAppLink(contact.phone)}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>${contact.phone}</a></p>`;
-             if (contact.address) content += `<p style="margin-left: 32px;"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>${contact.address}</p>`;
+             if (contact.email) content += `<p style="margin-left: 32px;">${getMailIcon()}${contact.email}</p>`;
+             if (contact.phone) content += `<p style="margin-left: 32px;"><a href="${formatWhatsAppLink(contact.phone)}" target="_blank">${getPhoneIcon()}${contact.phone}</a></p>`;
+             if (contact.address) content += `<p style="margin-left: 32px;">${getMapPinIcon()}${contact.address}</p>`;
           }
        })
     }
