@@ -5,13 +5,14 @@ import type { Client } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye } from 'lucide-react';
+import { Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from './ui/separator';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { db } from '@/lib/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
+import { useState } from 'react';
 
 interface ClientCardProps {
   client: Client;
@@ -22,16 +23,22 @@ interface ClientCardProps {
 
 export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted }: ClientCardProps) {
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+      setIsDeleting(true);
       try {
         const clientDocRef = doc(db, 'clients', client.id);
         await deleteDoc(clientDocRef);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
+        // The onSnapshot listener on the parent page will handle the UI update.
+        // No need to call onClientDeleted here.
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
         console.error("Error deleting client: ", error);
+      } finally {
+        setIsDeleting(false);
       }
     }
   };
@@ -123,8 +130,9 @@ export function ClientCard({ client, isSelected, onSelectChange, onClientDeleted
                 variant="destructive" 
                 size="sm" 
                 onClick={handleDelete}
+                disabled={isDeleting}
             >
-                <Trash2 className="mr-2 h-4 w-4" />
+                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                 Delete
             </Button>
         </CardFooter>

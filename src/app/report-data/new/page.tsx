@@ -17,14 +17,16 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Client, type Engineer, type Attachment } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, getDocs, addDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { v4 as uuidv4 } from 'uuid';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -33,6 +35,8 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const [clients, setClients] = useState<Client[]>([]);
   const [engineers, setEngineers] = useState<Engineer[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [attachmentUploading, setAttachmentUploading] = useState<{ [key: number]: boolean }>({});
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
@@ -105,30 +109,44 @@ export default function NewReportPage() {
     return () => subscription.unsubscribe();
   }, [watch, setValue]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, workIndex: number) => {
     const files = e.target.files;
-    if (!files) return;
-
-    for (const file of files) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target && typeof event.target.result === 'string') {
-          const newAttachment: Attachment = {
-            name: file.name,
-            type: file.type,
-            data: event.target.result,
-          };
-          const currentWork = form.getValues(`works.${workIndex}`);
-          const updatedAttachments = [...(currentWork.attachments || []), newAttachment];
-          update(workIndex, { ...currentWork, attachments: updatedAttachments });
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!files || files.length === 0) return;
+  
+    setAttachmentUploading(prev => ({ ...prev, [workIndex]: true }));
+  
+    try {
+      for (const file of files) {
+        const storageRef = ref(storage, `reports/${uuidv4()}-${file.name}`);
+        const snapshot = await uploadBytes(storageRef, file);
+        const downloadURL = await getDownloadURL(snapshot.ref);
+  
+        const newAttachment: Attachment = {
+          name: file.name,
+          type: file.type,
+          url: downloadURL,
+          path: snapshot.ref.fullPath,
+        };
+  
+        const currentWork = form.getValues(`works.${workIndex}`);
+        const updatedAttachments = [...(currentWork.attachments || []), newAttachment];
+        update(workIndex, { ...currentWork, attachments: updatedAttachments });
+      }
+    } catch (error) {
+      console.error("Error uploading file: ", error);
+      toast({
+        title: "Attachment Error",
+        description: "Failed to upload one or more files.",
+        variant: "destructive"
+      });
+    } finally {
+      setAttachmentUploading(prev => ({ ...prev, [workIndex]: false }));
+      if (e.target) e.target.value = '';
     }
-    if (e.target) e.target.value = '';
   };
 
   const removeAttachment = (workIndex: number, attachmentIndex: number) => {
+    // Note: This only removes from the form state. Deletion from storage is handled on report deletion.
     const currentWork = form.getValues(`works.${workIndex}`);
     const updatedAttachments = [...(currentWork.attachments || [])];
     updatedAttachments.splice(attachmentIndex, 1);
@@ -136,6 +154,7 @@ export default function NewReportPage() {
   };
 
   const onSubmit = async (data: ReportFormValues) => {
+    setIsSubmitting(true);
     try {
       const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
@@ -160,6 +179,8 @@ export default function NewReportPage() {
         variant: 'destructive',
       });
       console.error("Error adding document: ", error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -560,9 +581,9 @@ export default function NewReportPage() {
                             multiple
                             onChange={(e) => handleFileChange(e, index)}
                           />
-                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()}>
-                            <Paperclip className="mr-2 h-4 w-4" />
-                            Add Attachment
+                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()} disabled={attachmentUploading[index]}>
+                             {attachmentUploading[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Paperclip className="mr-2 h-4 w-4" />}
+                             {attachmentUploading[index] ? 'Uploading...' : 'Add Attachment'}
                           </Button>
                         </div>
                         {index < fields.length - 1 && <Separator className="my-6"/>}
@@ -599,7 +620,10 @@ export default function NewReportPage() {
               <Button type="button" variant="secondary" asChild>
                 <Link href="/report-data">Cancel</Link>
               </Button>
-              <Button type="submit">Create Report</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {isSubmitting ? 'Creating...' : 'Create Report'}
+              </Button>
             </CardFooter>
           </Card>
         </form>

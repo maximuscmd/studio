@@ -13,15 +13,17 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Home, Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
+import { useState } from 'react';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
 export default function NewEngineerPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerFormSchema),
@@ -37,6 +39,7 @@ export default function NewEngineerPage() {
   });
 
   const onSubmit = async (data: EngineerFormValues) => {
+    setIsSubmitting(true);
     try {
       await addDoc(collection(db, "engineers"), data);
       toast({
@@ -51,6 +54,8 @@ export default function NewEngineerPage() {
         variant: 'destructive',
       });
        console.error("Error adding document: ", error);
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
@@ -184,7 +189,10 @@ export default function NewEngineerPage() {
               <Button type="button" variant="secondary" asChild>
                 <Link href="/engineer-data">Cancel</Link>
               </Button>
-              <Button type="submit">Save Engineer</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                 {isSubmitting ? 'Saving...' : 'Save Engineer'}
+              </Button>
             </CardFooter>
           </Card>
         </form>

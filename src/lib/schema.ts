@@ -63,7 +63,8 @@ export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 const attachmentSchema = z.object({
   name: z.string(),
   type: z.string(),
-  data: z.string(), // data URL
+  url: z.string().url(), // URL from Firebase Storage
+  path: z.string(), // Path in Firebase Storage for deletion
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 

@@ -33,7 +33,7 @@ export function AttachmentPreview({ attachment, onRemove, className }: Attachmen
 
       {isImage ? (
         <Image
-          src={attachment.data}
+          src={attachment.url}
           alt={attachment.name}
           fill
           className="object-cover rounded-md border"

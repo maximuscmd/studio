@@ -223,14 +223,16 @@ export default function ReportPreviewPage() {
                             return (
                               <a 
                                 key={attIndex}
-                                href={att.data} 
+                                href={att.url} 
                                 download={att.name}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 className="group relative block w-full aspect-square border rounded-md overflow-hidden hover:shadow-md transition-shadow"
                               >
                                 {isImage ? (
                                     <>
                                         <Image
-                                            src={att.data}
+                                            src={att.url}
                                             alt={att.name}
                                             fill
                                             className="object-cover"

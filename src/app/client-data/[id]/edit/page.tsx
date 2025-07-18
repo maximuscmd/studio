@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2, Send } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Send, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
@@ -28,6 +28,7 @@ export default function EditClientPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
@@ -93,6 +94,7 @@ export default function EditClientPage() {
   
   const onSubmit = async (data: ClientFormValues) => {
     if (!clientId) return;
+    setIsSubmitting(true);
     try {
       const clientDocRef = doc(db, 'clients', clientId);
       const updatedData = { ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) };
@@ -110,6 +112,8 @@ export default function EditClientPage() {
         variant: 'destructive',
       });
       console.error("Error updating document: ", error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -377,7 +381,10 @@ export default function EditClientPage() {
               <Button type="button" variant="secondary" asChild>
                 <Link href="/client-data">Cancel</Link>
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting ? 'Saving...' : 'Save Changes'}
+              </Button>
             </CardFooter>
           </Card>
         </form>

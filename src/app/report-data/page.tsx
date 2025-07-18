@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2 } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
@@ -13,14 +13,15 @@ import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, onSnapshot, doc, deleteDoc, Timestamp } from 'firebase/firestore';
-
+import { ref, deleteObject } from "firebase/storage";
 
 export default function ReportDataPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedReports, setSelectedReports] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -54,10 +55,8 @@ export default function ReportDataPage() {
     }
   };
 
-  const onReportsDeleted = (deletedReportIds: string[]) => {
-    // This function is now only responsible for clearing the selection state.
-    // The onSnapshot listener will handle updating the reports list.
-    setSelectedReports(prevSelected => prevSelected.filter(id => !deletedReportIds.includes(id)));
+  const onReportsDeleted = () => {
+    setSelectedReports([]);
   };
 
   const getSelectedReportData = () => {
@@ -69,8 +68,22 @@ export default function ReportDataPage() {
     if (!reportToDelete) return;
 
     if (confirm(`Are you sure you want to delete the report for "${reportToDelete.clientName}"?`)) {
+       setIsDeletingId(reportId);
        try {
+            // Delete attachments from Firebase Storage
+            for (const work of reportToDelete.works) {
+              if (work.attachments) {
+                for (const attachment of work.attachments) {
+                  if (attachment.path) {
+                    const fileRef = ref(storage, attachment.path);
+                    await deleteObject(fileRef);
+                  }
+                }
+              }
+            }
+            // Delete report document from Firestore
             await deleteDoc(doc(db, 'reports', reportId));
+
             toast({
                 title: "Report Deleted",
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
@@ -82,6 +95,8 @@ export default function ReportDataPage() {
                 variant: 'destructive',
             });
             console.error("Error deleting document: ", error);
+        } finally {
+            setIsDeletingId(null);
         }
     }
   };
@@ -186,8 +201,9 @@ export default function ReportDataPage() {
                         variant="destructive" 
                         size="sm" 
                         onClick={() => handleDelete(report.id)}
+                        disabled={isDeletingId === report.id}
                       >
-                        <Trash2 className="mr-2 h-4 w-4" />
+                        {isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                         Delete
                       </Button>
                     </CardFooter>

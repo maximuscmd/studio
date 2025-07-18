@@ -13,16 +13,18 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client } from '@/lib/schema';
-import { ArrowLeft, Home, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
+import { useState } from 'react';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -47,6 +49,7 @@ export default function NewClientPage() {
   };
 
   const onSubmit = async (data: ClientFormValues) => {
+    setIsSubmitting(true);
     try {
       const newClientData = {
         ...data,
@@ -67,6 +70,8 @@ export default function NewClientPage() {
         variant: 'destructive',
       });
       console.error("Error adding document: ", error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -290,7 +295,10 @@ export default function NewClientPage() {
               <Button type="button" variant="secondary" asChild>
                 <Link href="/client-data">Cancel</Link>
               </Button>
-              <Button type="submit">Save Client</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting ? 'Saving...' : 'Save Client'}
+              </Button>
             </CardFooter>
           </Card>
         </form>

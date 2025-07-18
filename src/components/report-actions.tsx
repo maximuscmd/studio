@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Trash2, Loader2 } from 'lucide-react';
 import type { Report } from '@/lib/schema';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { writeBatch, doc } from 'firebase/firestore';
+import { ref, deleteObject } from "firebase/storage";
 
 interface ReportActionsProps {
   selectedReports: Report[];
@@ -25,10 +26,22 @@ export function ReportActions({ selectedReports, onReportsDeleted }: ReportActio
         const selectedIds = selectedReports.map(c => c.id);
         const batch = writeBatch(db);
         
-        selectedIds.forEach(id => {
-          const reportDocRef = doc(db, 'reports', id);
+        for (const report of selectedReports) {
+          // Delete attachments from Firebase Storage
+          for (const work of report.works) {
+            if (work.attachments) {
+              for (const attachment of work.attachments) {
+                 if (attachment.path) {
+                    const fileRef = ref(storage, attachment.path);
+                    await deleteObject(fileRef).catch(err => console.warn("Could not delete attachment file:", err));
+                 }
+              }
+            }
+          }
+          // Delete report document from Firestore
+          const reportDocRef = doc(db, 'reports', report.id);
           batch.delete(reportDocRef);
-        });
+        }
         
         await batch.commit();
         
