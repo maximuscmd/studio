@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema, type Engineer } from '@/lib/schema';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -26,6 +26,7 @@ export default function EditEngineerPage() {
   const params = useParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   const form = useForm<EngineerFormValues>({
@@ -78,6 +79,7 @@ export default function EditEngineerPage() {
 
   const onSubmit = async (data: EngineerFormValues) => {
     if (!engineerId) return;
+    setIsSubmitting(true);
     try {
       const engineerDocRef = doc(db, 'engineers', engineerId);
       await updateDoc(engineerDocRef, data);
@@ -94,6 +96,8 @@ export default function EditEngineerPage() {
         variant: 'destructive',
       });
       console.error("Error updating document: ", error);
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
@@ -252,7 +256,10 @@ export default function EditEngineerPage() {
               <Button type="button" variant="secondary" asChild>
                 <Link href="/engineer-data">Cancel</Link>
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting ? 'Saving...' : 'Save Changes'}
+              </Button>
             </CardFooter>
           </Card>
         </form>

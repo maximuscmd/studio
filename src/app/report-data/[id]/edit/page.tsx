@@ -181,7 +181,7 @@ export default function EditReportPage() {
         const currentWork = form.getValues(`works.${workIndex}`);
         let updatedAttachments = [...(currentWork.attachments || [])];
 
-        for (const file of files) {
+        for (const file of Array.from(files)) {
           const storageRef = ref(storage, `reports/${uuidv4()}-${file.name}`);
           const snapshot = await uploadBytes(storageRef, file);
           const downloadURL = await getDownloadURL(snapshot.ref);
@@ -206,7 +206,6 @@ export default function EditReportPage() {
   };
 
   const removeAttachment = (workIndex: number, attachmentIndex: number) => {
-    // This only removes from the form state. Deletion from storage is handled on report deletion.
     const currentWork = form.getValues(`works.${workIndex}`);
     const updatedAttachments = [...(currentWork.attachments || [])];
     updatedAttachments.splice(attachmentIndex, 1);
@@ -329,7 +328,7 @@ export default function EditReportPage() {
                                         value={client.name}
                                         key={client.id}
                                         onSelect={(currentValue) => {
-                                          field.onChange(currentValue === field.value ? "" : currentValue);
+                                          field.onChange(client.name.toLowerCase() === field.value?.toLowerCase() ? "" : client.name);
                                           setOpenPopovers(prev => ({...prev, client: false}));
                                         }}
                                       >
