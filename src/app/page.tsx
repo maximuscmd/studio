@@ -34,18 +34,20 @@ export default function Home() {
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
-          <Link href={feature.href} key={feature.href} passHref>
-            <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
-              <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                <div className="bg-primary/10 p-3 rounded-full">
-                  {feature.icon}
-                </div>
-                <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
+          <Link href={feature.href} key={feature.href} passHref legacyBehavior>
+            <a className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg">
+              <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
+                <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
+                  <div className="bg-primary/10 p-3 rounded-full">
+                    {feature.icon}
+                  </div>
+                  <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">{feature.description}</p>
+                </CardContent>
+              </Card>
+            </a>
           </Link>
         ))}
       </div>
