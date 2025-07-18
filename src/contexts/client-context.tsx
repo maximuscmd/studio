@@ -18,7 +18,8 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const clientsQuery = query(collection(db, 'clients'), orderBy('createdAt', 'desc'));
+    // Sort by name for a stable and predictable order.
+    const clientsQuery = query(collection(db, 'clients'), orderBy('name', 'asc'));
     
     const unsubscribe = onSnapshot(clientsQuery, (querySnapshot) => {
         const clientsData = querySnapshot.docs.map(doc => {
