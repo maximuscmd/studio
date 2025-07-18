@@ -58,33 +58,6 @@ export const engineerSchema = engineerFormSchema.extend({
   updatedAt: z.date().optional(),
 });
 
-// Device schema
-export const deviceFormSchema = z.object({
-  name: z.string().min(2, { message: "Device name must be at least 2 characters." }),
-  clientName: z.string().min(1, { message: "Client name is required." }),
-  location: z.string().optional(),
-  serialNumber: z.string().optional(),
-  type: z.string().optional(),
-  brand: z.string().optional(),
-  model: z.string().optional(),
-  description: z.string().optional(),
-});
-
-export type Device = z.infer<typeof deviceFormSchema> & {
-  id: string;
-  client?: Client;
-  createdAt?: Date;
-  updatedAt?: Date;
-};
-
-export const deviceSchema = deviceFormSchema.extend({
-  id: z.string(),
-  client: clientSchema.optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
-});
-
-
 // Schema for manually entered engineer in report
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),

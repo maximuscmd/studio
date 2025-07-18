@@ -1,99 +1,119 @@
+import { z } from 'zod';
 
-'use client';
+const contactPersonSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  occupation: z.string().optional(),
+});
+export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
-import type { Device } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, HardDrive, Building, MapPin, Hash, Eye, Loader2 } from 'lucide-react';
-import Link from 'next/link';
-import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
-import { useState } from 'react';
+// Schema for form validation (without ID)
+export const clientFormSchema = z.object({
+  name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
+  code: z.string().optional(),
+  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  contactPersons: z.array(contactPersonSchema).optional(),
+});
 
-interface DeviceCardProps {
-  device: Device;
-  isSelected: boolean;
-  onSelectChange: (deviceId: string, isSelected: boolean) => void;
-}
+// Full client data type (with ID)
+export type Client = z.infer<typeof clientFormSchema> & { 
+  id: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+};
 
-export function DeviceCard({ device, isSelected, onSelectChange }: DeviceCardProps) {
-  const { toast } = useToast();
-  const [isDeleting, setIsDeleting] = useState(false);
+// Full client schema (with ID)
+export const clientSchema = clientFormSchema.extend({
+  id: z.string(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
 
-  const handleDelete = async () => {
-    if (confirm(`Are you sure you want to delete ${device.name}?`)) {
-      setIsDeleting(true);
-      try {
-        const deviceDocRef = doc(db, 'devices', device.id);
-        await deleteDoc(deviceDocRef);
-        toast({ title: "Device Deleted", description: `${device.name} has been successfully deleted.` });
-      } catch (error) {
-        toast({ title: "Error", description: `Failed to delete ${device.name}.`, variant: "destructive" });
-        console.error("Error deleting device: ", error);
-      } finally {
-        setIsDeleting(false);
-      }
-    }
-  };
+// Engineer schema
+export const engineerFormSchema = z.object({
+  firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
+  lastName: z.string().optional(),
+  code: z.string().optional(),
+  email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  specialization: z.string().optional(),
+});
 
-  return (
-    <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
-       <div className="absolute top-4 left-4 z-10">
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={(checked) => onSelectChange(device.id, !!checked)}
-          aria-label={`Select ${device.name}`}
-        />
-      </div>
-      <div id={`device-card-${device.id}`} className="flex flex-col flex-grow">
-        <CardHeader className="pt-12">
-          <CardTitle className="flex items-start gap-2 hover:underline">
-             <Link href={`/device-data/${device.id}`} className="flex items-start gap-2">
-                <HardDrive className="h-6 w-6 text-muted-foreground mt-1" />
-                <span className="flex-1">{device.name}</span>
-            </Link>
-          </CardTitle>
-           {device.serialNumber && <p className="text-sm text-muted-foreground ml-8 -mt-1 flex items-center gap-1"><Hash className="h-3 w-3" />{device.serialNumber}</p>}
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2 flex-grow">
-            {device.clientName && (
-              <p className="flex items-center gap-2 font-semibold text-foreground"><Building className="h-4 w-4 text-muted-foreground" /> {device.clientName}</p>
-            )}
-            {device.location && (
-              <p className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {device.location}</p>
-            )}
-            {(device.brand || device.type || device.model) && (
-              <p className="text-sm text-muted-foreground">
-                {device.brand || ''} {device.type || ''} {device.model || ''}
-              </p>
-            )}
-        </CardContent>
-        <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
-            <Button variant="outline" size="sm" asChild>
-                <Link href={`/device-data/${device.id}`}>
-                <Eye className="mr-2 h-4 w-4" />
-                Preview
-                </Link>
-            </Button>
-            <Button variant="secondary" size="sm" asChild>
-                <Link href={`/device-data/${device.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
-                </Link>
-            </Button>
-            <Button 
-                variant="destructive" 
-                size="sm" 
-                onClick={handleDelete}
-                disabled={isDeleting}
-            >
-                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                Delete
-            </Button>
-        </CardFooter>
-      </div>
-    </Card>
-  );
-}
+export type Engineer = z.infer<typeof engineerFormSchema> & { 
+  id: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+};
+
+export const engineerSchema = engineerFormSchema.extend({
+  id: z.string(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+// Schema for manually entered engineer in report
+export const manualEngineerSchema = z.object({
+  firstName: z.string().min(1, { message: "First name is required." }),
+  lastName: z.string().optional(),
+  specialization: z.string().optional(),
+  id: z.string().optional(),
+  code: z.string().optional(),
+  email: z.string().email().optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+});
+export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
+
+const attachmentSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  url: z.string().url(), // URL from Firebase Storage
+  path: z.string(), // Path in Firebase Storage for deletion
+});
+export type Attachment = z.infer<typeof attachmentSchema>;
+
+const workSchema = z.object({
+  date: z.date({ required_error: "A work date is required." }),
+  machineName: z.string().optional(),
+  content: z.string().min(10, { message: "The report content must be at least 10 characters." }),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  totalTime: z.string().optional(),
+  engineer: manualEngineerSchema.refine(data => !!data.firstName, {
+    message: "Engineer name is required.",
+    path: ["firstName"],
+  }),
+  attachments: z.array(attachmentSchema).optional(),
+});
+
+export type Work = z.infer<typeof workSchema>;
+
+// Report schema
+export const reportFormSchema = z.object({
+  id: z.string().optional(), // for editing
+  title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
+  reportCode: z.string().optional(),
+  date: z.date({ required_error: "A report date is required." }),
+  clientName: z.string().min(1, { message: "A client name must be entered." }),
+  works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
+  signature: z.string().optional(),
+});
+
+export type Report = { 
+  id: string,
+  title: string,
+  reportCode?: string,
+  date: Date,
+  createdAt: Date,
+  updatedAt?: Date,
+  clientName: string,
+  client?: Client, // The full client object, optional if manually entered
+  works: Work[],
+  signature?: string;
+};
