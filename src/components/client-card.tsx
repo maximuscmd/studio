@@ -17,7 +17,7 @@ import { useState } from 'react';
 interface ClientCardProps {
   client: Client;
   isSelected: boolean;
-  onSelectChange: (clientId: string, isSelected: boolean) => void;
+  onSelectChange: (clientId: string) => void;
 }
 
 export function ClientCard({ client, isSelected, onSelectChange }: ClientCardProps) {
@@ -31,7 +31,6 @@ export function ClientCard({ client, isSelected, onSelectChange }: ClientCardPro
         const clientDocRef = doc(db, 'clients', client.id);
         await deleteDoc(clientDocRef);
         toast({ title: "Client Deleted", description: `${client.name} has been successfully deleted.` });
-        // No need to manually remove from state, onSnapshot will handle it.
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${client.name}.`, variant: "destructive" });
         console.error("Error deleting client: ", error);
@@ -48,7 +47,7 @@ export function ClientCard({ client, isSelected, onSelectChange }: ClientCardPro
        <div className="absolute top-4 left-4 z-10">
         <Checkbox
           checked={isSelected}
-          onCheckedChange={(checked) => onSelectChange(client.id, !!checked)}
+          onCheckedChange={() => onSelectChange(client.id)}
           aria-label={`Select ${client.name}`}
         />
       </div>

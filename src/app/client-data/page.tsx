@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useReducer } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -11,21 +11,43 @@ import { ClientActions } from '@/components/client-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useClients } from '@/contexts/client-context';
 
+type State = {
+  selectedClientIds: Set<string>;
+};
+
+type Action =
+  | { type: 'TOGGLE_CLIENT'; clientId: string }
+  | { type: 'RESET' };
+
+function selectionReducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'TOGGLE_CLIENT': {
+      const newSelectedClientIds = new Set(state.selectedClientIds);
+      if (newSelectedClientIds.has(action.clientId)) {
+        newSelectedClientIds.delete(action.clientId);
+      } else {
+        newSelectedClientIds.add(action.clientId);
+      }
+      return { ...state, selectedClientIds: newSelectedClientIds };
+    }
+    case 'RESET': {
+      return { ...state, selectedClientIds: new Set() };
+    }
+    default:
+      return state;
+  }
+}
 
 export default function ClientDataPage() {
   const { clients, loading } = useClients();
-  const [selectedClients, setSelectedClients] = useState<string[]>([]);
+  const [state, dispatch] = useReducer(selectionReducer, { selectedClientIds: new Set() });
 
-  const handleSelectClient = (clientId: string, isSelected: boolean) => {
-    if (isSelected) {
-      setSelectedClients(prev => [...prev, clientId]);
-    } else {
-      setSelectedClients(prev => prev.filter(id => id !== clientId));
-    }
+  const handleSelectClient = (clientId: string) => {
+    dispatch({ type: 'TOGGLE_CLIENT', clientId });
   };
   
   const getSelectedClientData = () => {
-    return clients.filter(client => selectedClients.includes(client.id));
+    return clients.filter(client => state.selectedClientIds.has(client.id));
   };
   
   const renderLoadingSkeleton = () => (
@@ -46,6 +68,7 @@ export default function ClientDataPage() {
     </div>
   );
 
+  const selectedClientsData = getSelectedClientData();
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -69,10 +92,10 @@ export default function ClientDataPage() {
               <CardDescription>Manage your client data here. Select clients to print or delete.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {selectedClients.length > 0 && (
+                {state.selectedClientIds.size > 0 && (
                     <ClientActions 
-                        selectedClients={getSelectedClientData()} 
-                        onClientsDeleted={() => setSelectedClients([])}
+                        selectedClients={selectedClientsData} 
+                        onClientsDeleted={() => dispatch({ type: 'RESET' })}
                     />
                 )}
                 <Button asChild>
@@ -97,7 +120,7 @@ export default function ClientDataPage() {
                 <ClientCard 
                   key={client.id} 
                   client={client}
-                  isSelected={selectedClients.includes(client.id)}
+                  isSelected={state.selectedClientIds.has(client.id)}
                   onSelectChange={handleSelectClient}
                 />
               ))}
