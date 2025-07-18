@@ -2,51 +2,32 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { type Client, type ContactPerson } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer, Pencil, Building, User, Mail, Phone, MapPin, Briefcase, Send } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
-import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { useClients } from '@/contexts/client-context';
 
 export default function ClientPreviewPage() {
   const params = useParams();
-  const router = useRouter();
+  const { clients, loading } = useClients();
   const [client, setClient] = useState<Client | null>(null);
-  const [loading, setLoading] = useState(true);
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!clientId) {
-        setLoading(false);
-        return;
+    if (!loading && clientId) {
+      const foundClient = clients.find(c => c.id === clientId);
+      setClient(foundClient || null);
     }
-    const fetchClient = async () => {
-        try {
-            const clientDocRef = doc(db, 'clients', clientId);
-            const clientDoc = await getDoc(clientDocRef);
-            if (clientDoc.exists()) {
-              setClient({ id: clientDoc.id, ...clientDoc.data() } as Client);
-            } else {
-              setClient(null);
-            }
-        } catch (error) {
-            console.error("Error fetching client:", error);
-            setClient(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchClient();
-  }, [clientId]);
+  }, [clientId, clients, loading]);
 
   const handlePrint = () => {
     window.print();

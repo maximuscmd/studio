@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
@@ -12,49 +12,22 @@ import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileTe
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, Timestamp } from 'firebase/firestore';
+import { useReports } from '@/contexts/report-context';
 
 export default function ReportPreviewPage() {
   const params = useParams();
-  const router = useRouter();
+  const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
-  const [loading, setLoading] = useState(true);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!reportId) {
-        setLoading(false);
-        return;
+    if (!loading && reportId) {
+      const foundReport = reports.find(r => r.id === reportId);
+      setReport(foundReport || null);
     }
-    const fetchReport = async () => {
-        try {
-            const reportDocRef = doc(db, 'reports', reportId);
-            const reportDoc = await getDoc(reportDocRef);
-            if (reportDoc.exists()) {
-                const data = reportDoc.data();
-                setReport({
-                    id: reportDoc.id,
-                    ...data,
-                    date: (data.date as Timestamp).toDate(),
-                    works: data.works.map((work: any) => ({
-                        ...work,
-                        date: (work.date as Timestamp).toDate()
-                    }))
-                } as Report);
-            } else {
-              setReport(null);
-            }
-        } catch (error) {
-            console.error("Error fetching report:", error);
-            setReport(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchReport();
-  }, [reportId]);
+  }, [reportId, reports, loading]);
+
 
   const handlePrint = () => {
     window.print();
@@ -97,6 +70,7 @@ export default function ReportPreviewPage() {
   }
 
   const firstEngineer = report.works && report.works.length > 0 ? report.works[0].engineer : null;
+  const safeDate = (d: any) => d instanceof Date ? d : new Date();
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -133,7 +107,7 @@ export default function ReportPreviewPage() {
                 <CardTitle className="text-2xl">{report.title}</CardTitle>
                  <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                     {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                    <span>Report generated on {format(new Date(report.date), 'PPP')}</span>
+                    <span>Report generated on {format(safeDate(report.date), 'PPP')}</span>
                 </CardDescription>
             </div>
         </CardHeader>
@@ -163,7 +137,7 @@ export default function ReportPreviewPage() {
                       {work.date && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Calendar className="h-4 w-4" />
-                          <span>{format(new Date(work.date), 'PPP')}</span>
+                          <span>{format(safeDate(work.date), 'PPP')}</span>
                         </div>
                       )}
                     </div>

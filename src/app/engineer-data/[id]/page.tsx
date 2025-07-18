@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,40 +10,22 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { useEngineers } from '@/contexts/engineer-context';
 
 export default function EngineerPreviewPage() {
   const params = useParams();
-  const router = useRouter();
+  const { engineers, loading } = useEngineers();
   const [engineer, setEngineer] = useState<Engineer | null>(null);
-  const [loading, setLoading] = useState(true);
 
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!engineerId) {
-        setLoading(false);
-        return;
+    if (!loading && engineerId) {
+      const foundEngineer = engineers.find(e => e.id === engineerId);
+      setEngineer(foundEngineer || null);
     }
-    const fetchEngineer = async () => {
-        try {
-            const engineerDocRef = doc(db, 'engineers', engineerId);
-            const engineerDoc = await getDoc(engineerDocRef);
-            if (engineerDoc.exists()) {
-              setEngineer({ id: engineerDoc.id, ...engineerDoc.data() } as Engineer);
-            } else {
-              setEngineer(null);
-            }
-        } catch (error) {
-            console.error("Error fetching engineer:", error);
-            setEngineer(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchEngineer();
-  }, [engineerId]);
+  }, [engineerId, engineers, loading]);
+
 
   const handlePrint = () => {
     window.print();
