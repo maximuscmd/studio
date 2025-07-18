@@ -31,11 +31,13 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       const cachedEngineers = localStorage.getItem(CACHE_KEY);
       if (cachedEngineers) {
         setEngineers(JSON.parse(cachedEngineers));
+        setLoading(false); // Data is loaded from cache, no need for loading state.
+      } else {
+        setLoading(true); // No cache, so we are truly loading.
       }
     } catch (error) {
       console.error("Failed to load engineers from localStorage", error);
-    } finally {
-        setLoading(false);
+      setLoading(true); // If cache fails, we need to load from Firestore.
     }
 
     // 2. Subscribe to Firebase for real-time data
@@ -101,6 +103,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
           localStorage.setItem(CACHE_KEY, JSON.stringify(revertedEngineers));
           return revertedEngineers;
       });
+      throw error;
     }
   }, [toast]);
 
@@ -121,6 +124,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       toast({ title: "Error", description: "Failed to update engineer. Reverting changes.", variant: "destructive" });
       setEngineers(originalEngineers);
       localStorage.setItem(CACHE_KEY, JSON.stringify(originalEngineers));
+      throw error;
     }
   }, [engineers, toast]);
 

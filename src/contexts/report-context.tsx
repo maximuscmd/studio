@@ -23,7 +23,10 @@ const ReportContext = createContext<ReportContextType | undefined>(undefined);
 
 const safeParseDate = (date: any): Date => {
   if (date instanceof Timestamp) return date.toDate();
-  if (typeof date === 'string' || typeof date === 'number') return new Date(date);
+  if (typeof date === 'string' || typeof date === 'number') {
+    const d = new Date(date);
+    if (!isNaN(d.getTime())) return d;
+  }
   if (date instanceof Date) return date;
   return new Date();
 }
@@ -46,11 +49,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                 works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
             }));
             setReports(parsedReports);
+            setLoading(false); // Data is loaded from cache, no need for loading state.
+        } else {
+            setLoading(true); // No cache, so we are truly loading.
         }
     } catch (error) {
         console.error("Failed to load reports from localStorage", error);
-    } finally {
-        setLoading(false);
+        setLoading(true); // If cache fails, we need to load from Firestore.
     }
     
     // 2. Subscribe to Firebase
@@ -59,12 +64,10 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
         const reportsData = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            const reportDate = safeParseDate(data.date);
-
             return {
                 id: doc.id,
                 ...data,
-                date: reportDate,
+                date: safeParseDate(data.date),
                 createdAt: safeParseDate(data.createdAt),
                 updatedAt: safeParseDate(data.updatedAt),
                 works: data.works?.map((work: any) => ({
@@ -94,7 +97,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       updatedAt: new Date(),
     };
 
-    // Optimistic update
     setReports(prev => {
         const newReports = [...prev, optimisticReport].sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
         localStorage.setItem(CACHE_KEY, JSON.stringify(newReports));
@@ -117,12 +119,12 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error adding report: ", error);
       toast({ title: "Error", description: "Failed to save report. Reverting changes.", variant: "destructive" });
-      // Rollback
       setReports(prev => {
           const revertedReports = prev.filter(r => r.id !== optimisticId);
           localStorage.setItem(CACHE_KEY, JSON.stringify(revertedReports));
           return revertedReports;
       });
+      throw error;
     }
   }, [toast]);
 
@@ -152,6 +154,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       toast({ title: "Error", description: "Failed to update report. Reverting changes.", variant: "destructive" });
       setReports(originalReports);
       localStorage.setItem(CACHE_KEY, JSON.stringify(originalReports));
+      throw error;
     }
   }, [reports, toast]);
 

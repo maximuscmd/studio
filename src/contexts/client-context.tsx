@@ -27,15 +27,18 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // 1. Load from localStorage first for instant UI
+    // Only set loading to true if there's no cached data.
     try {
       const cachedClients = localStorage.getItem(CACHE_KEY);
       if (cachedClients) {
         setClients(JSON.parse(cachedClients));
+        setLoading(false); // Data is loaded from cache, no need for loading state.
+      } else {
+        setLoading(true); // No cache, so we are truly loading.
       }
     } catch (error) {
       console.error("Failed to load clients from localStorage", error);
-    } finally {
-        setLoading(false); // Stop loading after cache is checked
+      setLoading(true); // If cache fails, we need to load from Firestore.
     }
 
     // 2. Subscribe to Firebase for real-time data
@@ -47,7 +50,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
             return {
                 id: doc.id,
                 ...data,
-                // Ensure timestamps are handled correctly if they exist
                 createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
                 updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : new Date(),
             } as Client;
@@ -77,7 +79,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       updatedAt: new Date(),
     };
 
-    // Optimistic UI update to local state and localStorage
     setClients(prevClients => {
         const newClients = [...prevClients, optimisticClient].sort((a, b) => a.name.localeCompare(b.name));
         localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
@@ -90,7 +91,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       });
-      // Replace optimistic data with real data once confirmed
       setClients(prevClients => {
         const finalClients = prevClients.map(c => c.id === optimisticId ? { ...c, id: docRef.id } : c);
         localStorage.setItem(CACHE_KEY, JSON.stringify(finalClients));
@@ -99,12 +99,12 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error adding client: ", error);
       toast({ title: "Error", description: "Failed to save client to cloud. Reverting changes.", variant: "destructive" });
-      // Rollback on failure
       setClients(prevClients => {
           const revertedClients = prevClients.filter(c => c.id !== optimisticId);
           localStorage.setItem(CACHE_KEY, JSON.stringify(revertedClients));
           return revertedClients;
       });
+      throw error;
     }
   }, [toast]);
 
@@ -112,7 +112,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     const originalClients = [...clients];
     const optimisticClients = clients.map(c => c.id === clientId ? { ...c, ...clientData, updatedAt: new Date() } : c);
     
-    // Optimistic UI update
     setClients(optimisticClients);
     localStorage.setItem(CACHE_KEY, JSON.stringify(optimisticClients));
 
@@ -124,9 +123,9 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error updating client: ", error);
       toast({ title: "Error", description: "Failed to update client. Reverting changes.", variant: "destructive" });
-      // Rollback
       setClients(originalClients);
       localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
+      throw error;
     }
   }, [clients, toast]);
 
@@ -134,7 +133,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     const originalClients = [...clients];
     const newClients = clients.filter(c => c.id !== clientId);
 
-    // Optimistic UI update
     setClients(newClients);
     localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
     
@@ -143,7 +141,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error deleting client: ", error);
       toast({ title: "Error", description: "Failed to delete client. Reverting changes.", variant: "destructive" });
-      // Rollback
       setClients(originalClients);
       localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
     }
@@ -153,7 +150,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     const originalClients = [...clients];
     const newClients = clients.filter(c => !clientIds.includes(c.id));
 
-    // Optimistic UI update
     setClients(newClients);
     localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
 
@@ -166,7 +162,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error deleting clients: ", error);
       toast({ title: "Error", description: "Failed to delete selected clients. Reverting changes.", variant: "destructive" });
-      // Rollback
       setClients(originalClients);
       localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
     }
