@@ -12,10 +12,10 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { engineerFormSchema, type Engineer } from '@/lib/schema';
+import { engineerFormSchema } from '@/lib/schema';
 import { ArrowLeft, Home, Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState } from 'react';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
@@ -41,7 +41,12 @@ export default function NewEngineerPage() {
   const onSubmit = async (data: EngineerFormValues) => {
     setIsSubmitting(true);
     try {
-      await addDoc(collection(db, "engineers"), data);
+      const newEngineerData = {
+        ...data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await addDoc(collection(db, "engineers"), newEngineerData);
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,

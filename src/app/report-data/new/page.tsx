@@ -164,6 +164,7 @@ export default function NewReportPage() {
         reportCode: `${selectedClient?.code || 'REP'}-${format(data.date, 'yyyyMMdd')}`,
         client: selectedClient || null,
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       };
       
       delete (newReportData as any).id;

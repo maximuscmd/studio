@@ -34,6 +34,7 @@ export default function ReportDataPage() {
                 ...data,
                 date: (data.date as Timestamp).toDate(),
                 createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : new Date(),
+                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
                 works: data.works?.map((work: any) => ({
                     ...work,
                     date: work.date ? (work.date as Timestamp).toDate() : new Date()

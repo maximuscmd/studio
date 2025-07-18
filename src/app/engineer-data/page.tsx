@@ -11,7 +11,7 @@ import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
 
 
 export default function EngineerDataPage() {
@@ -20,13 +20,18 @@ export default function EngineerDataPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const engineersCollectionRef = collection(db, 'engineers');
+    const engineersQuery = query(collection(db, 'engineers'), orderBy('createdAt', 'desc'));
     
-    const unsubscribe = onSnapshot(engineersCollectionRef, (querySnapshot) => {
-        const engineersData = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        } as Engineer));
+    const unsubscribe = onSnapshot(engineersQuery, (querySnapshot) => {
+        const engineersData = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined,
+                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
+            } as Engineer
+        });
         setEngineers(engineersData);
         setLoading(false);
     }, (error) => {

@@ -16,7 +16,7 @@ import { clientFormSchema } from '@/lib/schema';
 import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState } from 'react';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
@@ -54,6 +54,8 @@ export default function NewClientPage() {
       const newClientData = {
         ...data,
         contactPersons: filterEmptyContactPersons(data.contactPersons),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       };
       
       await addDoc(collection(db, "clients"), newClientData);

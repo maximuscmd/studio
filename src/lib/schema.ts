@@ -22,11 +22,17 @@ export const clientFormSchema = z.object({
 });
 
 // Full client data type (with ID)
-export type Client = z.infer<typeof clientFormSchema> & { id: string };
+export type Client = z.infer<typeof clientFormSchema> & { 
+  id: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+};
 
 // Full client schema (with ID)
 export const clientSchema = clientFormSchema.extend({
   id: z.string(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
 // Engineer schema
@@ -40,10 +46,16 @@ export const engineerFormSchema = z.object({
   specialization: z.string().optional(),
 });
 
-export type Engineer = z.infer<typeof engineerFormSchema> & { id: string };
+export type Engineer = z.infer<typeof engineerFormSchema> & { 
+  id: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+};
 
 export const engineerSchema = engineerFormSchema.extend({
   id: z.string(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
 // Schema for manually entered engineer in report
@@ -100,6 +112,7 @@ export type Report = {
   reportCode?: string,
   date: Date,
   createdAt: Date,
+  updatedAt?: Date,
   clientName: string,
   client?: Client, // The full client object, optional if manually entered
   works: Work[],

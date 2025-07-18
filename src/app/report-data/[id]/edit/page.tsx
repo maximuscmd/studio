@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
 import { db, storage } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, collection, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, Timestamp, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
 
@@ -221,12 +221,13 @@ export default function EditReportPage() {
       const updatedReportData = {
         ...data,
         client: selectedClient || null,
+        updatedAt: serverTimestamp(),
       };
       
       delete (updatedReportData as any).id;
 
       const reportDocRef = doc(db, 'reports', reportId);
-      await updateDoc(reportDocRef, updatedReportData);
+      await updateDoc(reportDocRef, updatedReportData as any);
 
       toast({
         title: 'Report Updated',

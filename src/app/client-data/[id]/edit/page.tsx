@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
@@ -97,7 +97,11 @@ export default function EditClientPage() {
     setIsSubmitting(true);
     try {
       const clientDocRef = doc(db, 'clients', clientId);
-      const updatedData = { ...data, contactPersons: filterEmptyContactPersons(data.contactPersons) };
+      const updatedData = { 
+        ...data, 
+        contactPersons: filterEmptyContactPersons(data.contactPersons),
+        updatedAt: serverTimestamp(),
+      };
       await updateDoc(clientDocRef, updatedData);
 
       toast({

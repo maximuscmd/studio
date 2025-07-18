@@ -17,7 +17,7 @@ import { engineerFormSchema, type Engineer } from '@/lib/schema';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -82,7 +82,11 @@ export default function EditEngineerPage() {
     setIsSubmitting(true);
     try {
       const engineerDocRef = doc(db, 'engineers', engineerId);
-      await updateDoc(engineerDocRef, data);
+      const updatedData = {
+        ...data,
+        updatedAt: serverTimestamp(),
+      };
+      await updateDoc(engineerDocRef, updatedData);
 
       toast({
         title: 'Engineer Updated',
