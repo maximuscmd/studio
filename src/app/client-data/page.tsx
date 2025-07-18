@@ -11,7 +11,7 @@ import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 
 
 export default function ClientDataPage() {
@@ -20,9 +20,9 @@ export default function ClientDataPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const clientsCollectionRef = collection(db, 'clients');
+    const clientsQuery = query(collection(db, 'clients'), orderBy('name'));
     
-    const unsubscribe = onSnapshot(clientsCollectionRef, (querySnapshot) => {
+    const unsubscribe = onSnapshot(clientsQuery, (querySnapshot) => {
         const clientsData = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
