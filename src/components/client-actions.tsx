@@ -34,7 +34,6 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
         onClientsDeleted();
 
       } catch (error) {
-        // Error is handled by context
         console.error("Error deleting clients: ", error);
       } finally {
         setIsDeleting(false);

@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2, Send, Loader2 } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Send, Loader2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { ContactCardDialog } from '@/components/contact-card-dialog';
@@ -26,7 +26,7 @@ export default function EditClientPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { clients, updateClient } = useClients();
+  const { clients, updateClient, loading: clientsLoading } = useClients();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -50,6 +50,10 @@ export default function EditClientPage() {
   });
 
   useEffect(() => {
+    if (clientsLoading) {
+      setLoading(true);
+      return;
+    }
     const client = clients.find(c => c.id === clientId);
     if (client) {
       form.reset({
@@ -57,11 +61,8 @@ export default function EditClientPage() {
           contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
       });
       setLoading(false);
-    } else if (clientId) {
-      // Data might still be loading, wait for context
-      setLoading(true);
     }
-  }, [clientId, clients, form]);
+  }, [clientId, clients, form, clientsLoading]);
 
   const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
     if (!contactPersons) return [];
@@ -81,8 +82,12 @@ export default function EditClientPage() {
       toast({
         title: 'Client Updated',
         description: `${data.name} has been successfully updated.`,
+        action: (
+           <Button variant="outline" size="sm" asChild>
+              <Link href="/client-data"><Eye className="mr-2 h-4 w-4" />View List</Link>
+           </Button>
+        ),
       });
-      router.push('/client-data');
     } catch (error) {
       toast({
         title: 'Error',

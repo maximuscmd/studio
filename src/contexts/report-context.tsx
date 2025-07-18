@@ -2,12 +2,11 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, updateDoc, deleteDoc, doc, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
+import { v4 as uuidv4 } from 'uuid';
 
-const CACHE_KEY = 'reportsCache';
+const LOCAL_STORAGE_KEY = 'reports';
 
 interface ReportContextType {
   reports: Report[];
@@ -21,14 +20,13 @@ interface ReportContextType {
 const ReportContext = createContext<ReportContextType | undefined>(undefined);
 
 const safeParseDate = (date: any): Date => {
-  if (date instanceof Timestamp) return date.toDate();
   if (typeof date === 'string' || typeof date === 'number') {
     const d = new Date(date);
     if (!isNaN(d.getTime())) return d;
   }
   if (date instanceof Date) return date;
   return new Date();
-}
+};
 
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<Report[]>([]);
@@ -36,167 +34,84 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    // 1. Load from localStorage first
     try {
-        const cachedReports = localStorage.getItem(CACHE_KEY);
-        if (cachedReports) {
-            const parsedReports = JSON.parse(cachedReports).map((r: any) => ({
-                ...r,
-                date: safeParseDate(r.date),
-                createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
-                updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
-                works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
-            }));
-            setReports(parsedReports);
-        }
+      const storedReports = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (storedReports) {
+        const parsedReports = JSON.parse(storedReports).map((r: any) => ({
+          ...r,
+          date: safeParseDate(r.date),
+          createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
+          updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
+          works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
+        }));
+        setReports(parsedReports);
+      }
     } catch (error) {
-        console.error("Failed to load reports from localStorage", error);
+      console.error("Failed to load reports from localStorage", error);
+      toast({ title: "Error", description: "Could not load local data.", variant: "destructive" });
     } finally {
-        setLoading(false); // We show cached data immediately, so no initial loading state needed if cache exists.
+      setLoading(false);
     }
-    
-    // 2. Subscribe to Firebase
-    const reportsQuery = query(collection(db, 'reports'), orderBy('date', 'desc'));
-    
-    const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
-        const reportsData = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                date: safeParseDate(data.date),
-                createdAt: safeParseDate(data.createdAt),
-                updatedAt: safeParseDate(data.updatedAt),
-                works: data.works?.map((work: any) => ({
-                    ...work,
-                    date: safeParseDate(work.date),
-                })) || []
-            } as Report;
-        });
-        setReports(reportsData);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(reportsData));
-        setLoading(false); // Fresh data arrived, ensure loading is off.
-    }, (error) => {
-        console.error("Error fetching reports:", error);
-        toast({ title: "Error", description: "Could not fetch reports from cloud. Displaying cached data.", variant: "destructive" });
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
   }, [toast]);
-
+  
+  const persistReports = (updatedReports: Report[]) => {
+    const sortedReports = updatedReports.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
+    setReports(sortedReports);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedReports));
+  };
+  
   const addReport = useCallback(async (reportData: ReportFormData) => {
-    const optimisticId = `optimistic-${Date.now()}`;
-    const optimisticReport: Report = {
-      id: optimisticId,
-      ...reportData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    setReports(prev => {
-        const newReports = [...prev, optimisticReport].sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
-        localStorage.setItem(CACHE_KEY, JSON.stringify(newReports));
-        return newReports;
-    });
-
     try {
-      const docRef = await addDoc(collection(db, "reports"), {
+      const newReport: Report = {
+        id: uuidv4(),
         ...reportData,
-        date: Timestamp.fromDate(safeParseDate(reportData.date)),
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        works: reportData.works.map(w => ({...w, date: Timestamp.fromDate(safeParseDate(w.date))})),
-      });
-      setReports(prev => {
-          const finalReports = prev.map(r => r.id === optimisticId ? {...r, id: docRef.id } : r);
-          localStorage.setItem(CACHE_KEY, JSON.stringify(finalReports));
-          return finalReports;
-      });
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const updatedReports = [...reports, newReport];
+      persistReports(updatedReports);
     } catch (error) {
       console.error("Error adding report: ", error);
-      toast({ title: "Error", description: "Failed to save report. Reverting changes.", variant: "destructive" });
-      setReports(prev => {
-          const revertedReports = prev.filter(r => r.id !== optimisticId);
-          localStorage.setItem(CACHE_KEY, JSON.stringify(revertedReports));
-          return revertedReports;
-      });
+      toast({ title: "Error", description: "Failed to save report.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [reports, toast]);
 
   const updateReport = useCallback(async (reportId: string, reportData: ReportFormData) => {
-    const originalReports = [...reports];
-    const optimisticReport = {
-        ...reports.find(r => r.id === reportId),
-        ...reportData,
-        updatedAt: new Date(),
-    } as Report;
-
-    setReports(prev => {
-        const newReports = prev.map(r => r.id === reportId ? optimisticReport : r);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(newReports));
-        return newReports;
-    });
-
     try {
-      await updateDoc(doc(db, 'reports', reportId), {
-        ...reportData,
-        date: Timestamp.fromDate(safeParseDate(reportData.date)),
-        updatedAt: Timestamp.now(),
-        works: reportData.works.map(w => ({...w, date: Timestamp.fromDate(safeParseDate(w.date))})),
-      });
+      const updatedReports = reports.map(r => 
+        r.id === reportId 
+          ? { ...r, ...reportData, updatedAt: new Date() } 
+          : r
+      );
+      persistReports(updatedReports);
     } catch (error) {
       console.error("Error updating report: ", error);
-      toast({ title: "Error", description: "Failed to update report. Reverting changes.", variant: "destructive" });
-      setReports(originalReports);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalReports));
+      toast({ title: "Error", description: "Failed to update report.", variant: "destructive" });
       throw error;
     }
   }, [reports, toast]);
   
   const deleteReport = useCallback(async (reportId: string) => {
-    const originalReports = [...reports];
-    const reportToDelete = originalReports.find(r => r.id === reportId);
-    if (!reportToDelete) return;
-    
-    setReports(prev => {
-        const newReports = prev.filter(r => r.id !== reportId);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(newReports));
-        return newReports;
-    });
-
     try {
-        await deleteDoc(doc(db, 'reports', reportId));
+      const updatedReports = reports.filter(r => r.id !== reportId);
+      persistReports(updatedReports);
     } catch (error) {
       console.error("Error deleting report: ", error);
-      toast({ title: "Error", description: "Failed to delete report. Reverting changes.", variant: "destructive" });
-      setReports(originalReports);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalReports));
+      toast({ title: "Error", description: "Failed to delete report.", variant: "destructive" });
+      throw error;
     }
   }, [reports, toast]);
 
   const deleteReports = useCallback(async (reportsToDelete: Report[]) => {
-    const originalReports = [...reports];
-    const reportIdsToDelete = reportsToDelete.map(r => r.id);
-    
-    setReports(prev => {
-        const newReports = prev.filter(r => !reportIdsToDelete.includes(r.id));
-        localStorage.setItem(CACHE_KEY, JSON.stringify(newReports));
-        return newReports;
-    });
-
     try {
-      const batch = writeBatch(db);
-      for (const report of reportsToDelete) {
-        batch.delete(doc(db, 'reports', report.id));
-      }
-      await batch.commit();
+      const reportIdsToDelete = reportsToDelete.map(r => r.id);
+      const updatedReports = reports.filter(r => !reportIdsToDelete.includes(r.id));
+      persistReports(updatedReports);
     } catch (error) {
       console.error("Error deleting reports: ", error);
-      toast({ title: "Error", description: "Failed to delete reports. Reverting changes.", variant: "destructive" });
-      setReports(originalReports);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalReports));
+      toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
+      throw error;
     }
   }, [reports, toast]);
 

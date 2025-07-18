@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema } from '@/lib/schema';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEngineers } from '@/contexts/engineer-context';
 
@@ -24,7 +24,7 @@ export default function EditEngineerPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { engineers, updateEngineer } = useEngineers();
+  const { engineers, updateEngineer, loading: engineersLoading } = useEngineers();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -43,14 +43,16 @@ export default function EditEngineerPage() {
   });
 
   useEffect(() => {
+    if (engineersLoading) {
+      setLoading(true);
+      return;
+    }
     const engineer = engineers.find(e => e.id === engineerId);
     if (engineer) {
       form.reset(engineer);
       setLoading(false);
-    } else if (engineerId) {
-      setLoading(true);
     }
-  }, [engineerId, engineers, form]);
+  }, [engineerId, engineers, form, engineersLoading]);
 
   const onSubmit = async (data: EngineerFormValues) => {
     if (!engineerId) return;
@@ -60,8 +62,12 @@ export default function EditEngineerPage() {
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
+        action: (
+           <Button variant="outline" size="sm" asChild>
+              <Link href="/engineer-data"><Eye className="mr-2 h-4 w-4" />View List</Link>
+           </Button>
+        ),
       });
-      router.push('/engineer-data');
     } catch (error) {
       toast({
         title: 'Error',

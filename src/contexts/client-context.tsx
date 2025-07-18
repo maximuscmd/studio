@@ -2,12 +2,11 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, updateDoc, deleteDoc, doc, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { Client } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
+import { v4 as uuidv4 } from 'uuid';
 
-const CACHE_KEY = 'clientsCache';
+const LOCAL_STORAGE_KEY = 'clients';
 
 interface ClientContextType {
   clients: Client[];
@@ -26,144 +25,80 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    // 1. Load from localStorage first for instant UI
-    // Only set loading to true if there's no cached data.
     try {
-      const cachedClients = localStorage.getItem(CACHE_KEY);
-      if (cachedClients) {
-        setClients(JSON.parse(cachedClients));
-        setLoading(false); // Data is loaded from cache, no need for loading state.
-      } else {
-        setLoading(true); // No cache, so we are truly loading.
+      const storedClients = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (storedClients) {
+        setClients(JSON.parse(storedClients).map((c: any) => ({
+          ...c,
+          createdAt: new Date(c.createdAt),
+          updatedAt: new Date(c.updatedAt),
+        })));
       }
     } catch (error) {
       console.error("Failed to load clients from localStorage", error);
-      setLoading(true); // If cache fails, we need to load from Firestore.
+      toast({ title: "Error", description: "Could not load local data.", variant: "destructive" });
+    } finally {
+      setLoading(false);
     }
-
-    // 2. Subscribe to Firebase for real-time data
-    const clientsQuery = query(collection(db, 'clients'), orderBy('name', 'asc'));
-    
-    const unsubscribe = onSnapshot(clientsQuery, (querySnapshot) => {
-        const clientsData = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
-                updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : new Date(),
-            } as Client;
-        });
-        setClients(clientsData);
-        try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify(clientsData));
-        } catch (error) {
-            console.error("Failed to save clients to localStorage", error);
-        }
-        setLoading(false); // Ensure loading is off after getting fresh data
-    }, (error) => {
-        console.error("Error fetching clients:", error);
-        toast({ title: "Error", description: "Could not fetch clients from cloud. Displaying cached data.", variant: "destructive" });
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
   }, [toast]);
+
+  const persistClients = (updatedClients: Client[]) => {
+    const sortedClients = updatedClients.sort((a, b) => a.name.localeCompare(b.name));
+    setClients(sortedClients);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedClients));
+  };
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const optimisticId = `optimistic-${Date.now()}`;
-    const optimisticClient: Client = {
-      id: optimisticId,
-      ...clientData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    setClients(prevClients => {
-        const newClients = [...prevClients, optimisticClient].sort((a, b) => a.name.localeCompare(b.name));
-        localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
-        return newClients;
-    });
-
     try {
-      const docRef = await addDoc(collection(db, "clients"), {
+      const newClient: Client = {
+        id: uuidv4(),
         ...clientData,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-      setClients(prevClients => {
-        const finalClients = prevClients.map(c => c.id === optimisticId ? { ...c, id: docRef.id } : c);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(finalClients));
-        return finalClients;
-      });
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const updatedClients = [...clients, newClient];
+      persistClients(updatedClients);
     } catch (error) {
       console.error("Error adding client: ", error);
-      toast({ title: "Error", description: "Failed to save client to cloud. Reverting changes.", variant: "destructive" });
-      setClients(prevClients => {
-          const revertedClients = prevClients.filter(c => c.id !== optimisticId);
-          localStorage.setItem(CACHE_KEY, JSON.stringify(revertedClients));
-          return revertedClients;
-      });
+      toast({ title: "Error", description: "Failed to save client.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [clients, toast]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
-    const originalClients = [...clients];
-    const optimisticClients = clients.map(c => c.id === clientId ? { ...c, ...clientData, updatedAt: new Date() } : c);
-    
-    setClients(optimisticClients);
-    localStorage.setItem(CACHE_KEY, JSON.stringify(optimisticClients));
-
     try {
-      await updateDoc(doc(db, 'clients', clientId), {
-        ...clientData,
-        updatedAt: Timestamp.now(),
-      });
+      const updatedClients = clients.map(c => 
+        c.id === clientId 
+          ? { ...c, ...clientData, updatedAt: new Date() } 
+          : c
+      );
+      persistClients(updatedClients);
     } catch (error) {
       console.error("Error updating client: ", error);
-      toast({ title: "Error", description: "Failed to update client. Reverting changes.", variant: "destructive" });
-      setClients(originalClients);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
+      toast({ title: "Error", description: "Failed to update client.", variant: "destructive" });
       throw error;
     }
   }, [clients, toast]);
 
   const deleteClient = useCallback(async (clientId: string) => {
-    const originalClients = [...clients];
-    const newClients = clients.filter(c => c.id !== clientId);
-
-    setClients(newClients);
-    localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
-    
     try {
-      await deleteDoc(doc(db, 'clients', clientId));
+      const updatedClients = clients.filter(c => c.id !== clientId);
+      persistClients(updatedClients);
     } catch (error) {
       console.error("Error deleting client: ", error);
-      toast({ title: "Error", description: "Failed to delete client. Reverting changes.", variant: "destructive" });
-      setClients(originalClients);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
+      toast({ title: "Error", description: "Failed to delete client.", variant: "destructive" });
+      throw error;
     }
   }, [clients, toast]);
 
   const deleteClients = useCallback(async (clientIds: string[]) => {
-    const originalClients = [...clients];
-    const newClients = clients.filter(c => !clientIds.includes(c.id));
-
-    setClients(newClients);
-    localStorage.setItem(CACHE_KEY, JSON.stringify(newClients));
-
     try {
-      const batch = writeBatch(db);
-      clientIds.forEach(id => {
-        batch.delete(doc(db, 'clients', id));
-      });
-      await batch.commit();
+      const updatedClients = clients.filter(c => !clientIds.includes(c.id));
+      persistClients(updatedClients);
     } catch (error) {
       console.error("Error deleting clients: ", error);
-      toast({ title: "Error", description: "Failed to delete selected clients. Reverting changes.", variant: "destructive" });
-      setClients(originalClients);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(originalClients));
+      toast({ title: "Error", description: "Failed to delete selected clients.", variant: "destructive" });
+      throw error;
     }
   }, [clients, toast]);
 

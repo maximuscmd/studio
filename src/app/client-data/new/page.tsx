@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, Home, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { ArrowLeft, Home, PlusCircle, Trash2, Loader2, Eye } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useState } from 'react';
 import { useClients } from '@/contexts/client-context';
@@ -61,8 +61,13 @@ export default function NewClientPage() {
       toast({
         title: 'Client Added',
         description: `${data.name} has been successfully added.`,
+        action: (
+           <Button variant="outline" size="sm" asChild>
+              <Link href="/client-data"><Eye className="mr-2 h-4 w-4" />View List</Link>
+           </Button>
+        ),
       });
-      router.push('/client-data');
+      form.reset();
     } catch (error) {
        toast({
         title: 'Error Adding Client',

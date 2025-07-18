@@ -34,7 +34,6 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
         onEngineersDeleted();
 
       } catch (error) {
-        // Error handled by context
         console.error("Error deleting engineers: ", error);
       } finally {
         setIsDeleting(false);
