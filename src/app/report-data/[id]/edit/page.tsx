@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Engineer, type Attachment } from '@/lib/schema';
+import { reportFormSchema, type Report, type Engineer, type Attachment, manualEngineerSchema } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -541,7 +541,8 @@ export default function EditReportPage() {
                                             const typedValue = e.target.value;
                                             const existingEngineer = engineers.find(eng => eng.firstName.toLowerCase() === typedValue.toLowerCase());
                                             if (existingEngineer) {
-                                                onChange(existingEngineer);
+                                                const validEngineerData = manualEngineerSchema.parse(existingEngineer);
+                                                onChange(validEngineerData);
                                             } else {
                                                 onChange({ ...value, firstName: typedValue, lastName: '', specialization: '' });
                                             }
@@ -566,11 +567,8 @@ export default function EditReportPage() {
                                                 value={`${engineer.firstName} ${engineer.lastName || ''} - ${engineer.specialization || 'No Specialization'}`}
                                                 key={engineer.id}
                                                 onSelect={() => {
-                                                  const newEngineerValue = {
-                                                      ...engineer,
-                                                      specialization: engineer.specialization || ''
-                                                  };
-                                                  onChange(newEngineerValue);
+                                                  const validEngineerData = manualEngineerSchema.parse(engineer);
+                                                  onChange(validEngineerData);
                                                   form.setValue(`works.${index}.engineer.specialization`, engineer.specialization || '');
                                                   setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [index]: false}}));
                                                 }}
@@ -755,3 +753,5 @@ export default function EditReportPage() {
     </main>
   );
 }
+
+    
