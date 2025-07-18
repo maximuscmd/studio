@@ -55,7 +55,8 @@ export default function ReportDataPage() {
   };
 
   const onReportsDeleted = (deletedReportIds: string[]) => {
-    setReports(prevReports => prevReports.filter(report => !deletedReportIds.includes(report.id)));
+    // This function is now only responsible for clearing the selection state.
+    // The onSnapshot listener will handle updating the reports list.
     setSelectedReports(prevSelected => prevSelected.filter(id => !deletedReportIds.includes(id)));
   };
 
@@ -74,7 +75,6 @@ export default function ReportDataPage() {
                 title: "Report Deleted",
                 description: `The report for "${reportToDelete.clientName}" has been deleted.`
             });
-            // onReportsDeleted will be called by the snapshot listener
         } catch (error) {
             toast({
                 title: "Error Deleting Report",

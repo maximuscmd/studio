@@ -30,7 +30,6 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
         const engineerDocRef = doc(db, 'engineers', engineer.id);
         await deleteDoc(engineerDocRef);
         toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
-        onEngineerDeleted([engineer.id]);
       } catch (error) {
         toast({ title: "Error", description: `Failed to delete ${engineerName}.`, variant: "destructive" });
         console.error("Error deleting engineer: ", error);

@@ -8,7 +8,7 @@ import { Printer, Trash2, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/schema';
 import { PrintPreviewDialog } from './print-preview-dialog';
 import { db } from '@/lib/firebase';
-import { doc, deleteDoc, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch } from 'firebase/firestore';
 
 interface ClientActionsProps {
   selectedClients: Client[];
@@ -38,6 +38,8 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
           title: 'Clients Deleted',
           description: `${selectedIds.length} client(s) have been successfully deleted.`,
         });
+        // The onSnapshot listener on the parent page will handle UI updates.
+        // We still call this to clear the selection state in the parent.
         onClientsDeleted(selectedIds);
 
       } catch (error) {
