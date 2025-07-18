@@ -263,8 +263,12 @@ export default function EditReportPage() {
       toast({
         title: 'Report Updated',
         description: `Report for "${data.clientName}" has been successfully updated.`,
+        action: (
+            <Button variant="outline" size="sm" onClick={() => router.push('/report-data')}>
+              View List
+            </Button>
+        ),
       });
-      router.push('/report-data');
     } catch (error) {
        toast({
         title: 'Error',

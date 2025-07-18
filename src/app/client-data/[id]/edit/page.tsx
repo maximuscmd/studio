@@ -107,8 +107,12 @@ export default function EditClientPage() {
       toast({
         title: 'Client Updated',
         description: `${data.name} has been successfully updated.`,
+        action: (
+          <Button variant="outline" size="sm" onClick={() => router.push('/client-data')}>
+            View List
+          </Button>
+        ),
       });
-      router.push('/client-data');
     } catch (error) {
       toast({
         title: 'Error',

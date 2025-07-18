@@ -58,13 +58,18 @@ export default function NewClientPage() {
         updatedAt: serverTimestamp(),
       };
       
-      await addDoc(collection(db, "clients"), newClientData);
+      const docRef = await addDoc(collection(db, "clients"), newClientData);
       
       toast({
         title: 'Client Added',
         description: `${data.name} has been successfully added.`,
+        action: (
+          <Button variant="outline" size="sm" onClick={() => router.push('/client-data')}>
+            View List
+          </Button>
+        ),
       });
-      router.push('/client-data');
+      form.reset(); // Reset form after successful submission
     } catch (error) {
        toast({
         title: 'Error Adding Client',

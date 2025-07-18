@@ -91,8 +91,12 @@ export default function EditEngineerPage() {
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
+        action: (
+            <Button variant="outline" size="sm" onClick={() => router.push('/engineer-data')}>
+              View List
+            </Button>
+        ),
       });
-      router.push('/engineer-data');
     } catch (error) {
       toast({
         title: 'Error',

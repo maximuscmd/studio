@@ -205,8 +205,13 @@ export default function NewReportPage() {
       toast({
         title: 'Report Created',
         description: `Report for "${data.clientName}" has been successfully created.`,
+        action: (
+            <Button variant="outline" size="sm" onClick={() => router.push('/report-data')}>
+              View List
+            </Button>
+        ),
       });
-      router.push('/report-data');
+      form.reset();
     } catch (error) {
        toast({
         title: 'Error',

@@ -50,8 +50,13 @@ export default function NewEngineerPage() {
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,
+        action: (
+            <Button variant="outline" size="sm" onClick={() => router.push('/engineer-data')}>
+              View List
+            </Button>
+        ),
       });
-      router.push('/engineer-data');
+      form.reset();
     } catch (error) {
        toast({
         title: 'Error',
