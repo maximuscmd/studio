@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText } from "lucide-react";
+import { Users, Wrench, FileText, HardDrive } from "lucide-react";
 import Link from "next/link";
 import Logo from "@/components/logo";
 
@@ -23,6 +23,12 @@ export default function Home() {
       description: "Create and manage reports.",
       href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
+    },
+     {
+      title: "Device Data",
+      description: "Manage device and asset data.",
+      href: "/device-data",
+      icon: <HardDrive className="w-8 h-8 text-primary" />,
     },
   ];
 
