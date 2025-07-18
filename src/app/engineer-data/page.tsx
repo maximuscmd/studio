@@ -42,9 +42,8 @@ export default function EngineerDataPage() {
     }
   };
 
-  const onEngineersDeleted = (deletedEngineerIds: string[]) => {
-    setEngineers(prevEngineers => prevEngineers.filter(engineer => !deletedEngineerIds.includes(engineer.id)));
-    setSelectedEngineers(prevSelected => prevSelected.filter(id => !deletedEngineerIds.includes(id)));
+  const onEngineersDeleted = () => {
+    setSelectedEngineers([]);
   };
 
   const getSelectedEngineerData = () => {
@@ -121,7 +120,6 @@ export default function EngineerDataPage() {
                   engineer={engineer}
                   isSelected={selectedEngineers.includes(engineer.id)}
                   onSelectChange={handleSelectEngineer}
-                  onEngineerDeleted={onEngineersDeleted}
                 />
               ))}
             </div>

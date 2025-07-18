@@ -5,7 +5,7 @@ import type { Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { MoreVertical, Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye } from 'lucide-react';
+import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
@@ -17,10 +17,9 @@ interface EngineerCardProps {
   engineer: Engineer;
   isSelected: boolean;
   onSelectChange: (engineerId: string, isSelected: boolean) => void;
-  onEngineerDeleted: (deletedEngineerIds: string[]) => void;
 }
 
-export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerDeleted }: EngineerCardProps) {
+export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerCardProps) {
   const { toast } = useToast();
   const engineerName = `${engineer.firstName} ${engineer.lastName || ''}`;
 
@@ -48,10 +47,12 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
       </div>
       <div id={`engineer-card-${engineer.id}`} className="flex flex-col flex-grow">
         <CardHeader className="pt-12">
-          <CardTitle className="flex items-start gap-2">
-            <User className="h-6 w-6 text-muted-foreground mt-1" />
-            <span className="flex-1">{engineerName}</span>
-          </CardTitle>
+            <CardTitle className="flex items-start gap-2 hover:underline">
+                <Link href={`/engineer-data/${engineer.id}`} className="flex items-start gap-2">
+                    <User className="h-6 w-6 text-muted-foreground mt-1" />
+                    <span className="flex-1">{engineerName}</span>
+                </Link>
+            </CardTitle>
            {engineer.code && <p className="text-sm text-muted-foreground ml-8 -mt-1">{engineer.code}</p>}
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2 flex-grow">
@@ -76,6 +77,12 @@ export function EngineerCard({ engineer, isSelected, onSelectChange, onEngineerD
            </div>
         </CardContent>
          <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
+            <Button variant="outline" size="sm" asChild>
+                <Link href={`/engineer-data/${engineer.id}`}>
+                <Eye className="mr-2 h-4 w-4" />
+                Preview
+                </Link>
+            </Button>
             <Button variant="secondary" size="sm" asChild>
                 <Link href={`/engineer-data/${engineer.id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" />

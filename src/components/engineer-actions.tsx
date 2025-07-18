@@ -12,7 +12,7 @@ import { writeBatch, doc } from 'firebase/firestore';
 
 interface EngineerActionsProps {
   selectedEngineers: Engineer[];
-  onEngineersDeleted: (deletedEngineerIds: string[]) => void;
+  onEngineersDeleted: () => void;
 }
 
 export function EngineerActions({ selectedEngineers, onEngineersDeleted }: EngineerActionsProps) {
@@ -38,9 +38,7 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
           title: 'Engineers Deleted',
           description: `${selectedIds.length} engineer(s) have been successfully deleted.`,
         });
-        // The onSnapshot listener on the parent page will handle UI updates.
-        // We still call this to clear the selection state in the parent.
-        onEngineersDeleted(selectedIds);
+        onEngineersDeleted();
 
       } catch (error) {
         toast({
