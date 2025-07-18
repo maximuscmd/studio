@@ -1,46 +1,20 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { PlusCircle, Home } from 'lucide-react';
-import type { Engineer } from '@/lib/schema';
 import { EngineerCard } from '@/components/engineer-card';
 import { EngineerActions } from '@/components/engineer-actions';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
+import { useEngineers } from '@/contexts/engineer-context';
 
 
 export default function EngineerDataPage() {
-  const [engineers, setEngineers] = useState<Engineer[]>([]);
+  const { engineers, loading } = useEngineers();
   const [selectedEngineers, setSelectedEngineers] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const engineersQuery = query(collection(db, 'engineers'), orderBy('createdAt', 'desc'));
-    
-    const unsubscribe = onSnapshot(engineersQuery, (querySnapshot) => {
-        const engineersData = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined,
-                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
-            } as Engineer
-        });
-        setEngineers(engineersData);
-        setLoading(false);
-    }, (error) => {
-        console.error("Error fetching engineers:", error);
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   const handleSelectEngineer = (engineerId: string, isSelected: boolean) => {
     if (isSelected) {

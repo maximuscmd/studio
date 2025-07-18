@@ -1,47 +1,20 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { PlusCircle, Home } from 'lucide-react';
-import type { Client } from '@/lib/schema';
 import { ClientCard } from '@/components/client-card';
 import { ClientActions } from '@/components/client-actions';
 import { Skeleton } from '@/components/ui/skeleton';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
+import { useClients } from '@/contexts/client-context';
 
 
 export default function ClientDataPage() {
-  const [clients, setClients] = useState<Client[]>([]);
+  const { clients, loading } = useClients();
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const clientsQuery = query(collection(db, 'clients'), orderBy('createdAt', 'desc'));
-    
-    const unsubscribe = onSnapshot(clientsQuery, (querySnapshot) => {
-        const clientsData = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined,
-                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
-            } as Client
-        });
-        setClients(clientsData);
-        setLoading(false);
-    }, (error) => {
-        console.error("Error fetching clients:", error);
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
 
   const handleSelectClient = (clientId: string, isSelected: boolean) => {
     if (isSelected) {

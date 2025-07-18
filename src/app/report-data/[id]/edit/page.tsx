@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Report, type Client, type Engineer, type Attachment } from '@/lib/schema';
+import { reportFormSchema, type Report, type Engineer, type Attachment } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -25,9 +25,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
 import { db, storage } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, collection, getDocs, Timestamp, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, Timestamp, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { v4 as uuidv4 } from 'uuid';
+import { useClients } from '@/contexts/client-context';
+import { useEngineers } from '@/contexts/engineer-context';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -35,8 +37,8 @@ export default function EditReportPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const [clients, setClients] = useState<Client[]>([]);
-  const [engineers, setEngineers] = useState<Engineer[]>([]);
+  const { clients } = useClients();
+  const { engineers } = useEngineers();
   
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,26 +51,6 @@ export default function EditReportPage() {
   });
 
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
-
-   useEffect(() => {
-    const fetchData = async () => {
-        try {
-            const [clientsSnapshot, engineersSnapshot] = await Promise.all([
-                getDocs(collection(db, 'clients')),
-                getDocs(collection(db, 'engineers'))
-            ]);
-            setClients(clientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Client)));
-            setEngineers(engineersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Engineer)));
-        } catch (error) {
-            toast({
-                title: 'Error fetching data',
-                description: 'Could not fetch clients and engineers.',
-                variant: 'destructive'
-            });
-        }
-    };
-    fetchData();
-  }, [toast]);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),

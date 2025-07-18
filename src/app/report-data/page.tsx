@@ -1,55 +1,26 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2 } from 'lucide-react';
-import type { Report } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
 import { db, storage } from '@/lib/firebase';
-import { collection, onSnapshot, doc, deleteDoc, Timestamp, query, orderBy } from 'firebase/firestore';
+import { doc, deleteDoc } from 'firebase/firestore';
 import { ref, deleteObject } from "firebase/storage";
+import { useReports } from '@/contexts/report-context';
 
 export default function ReportDataPage() {
-  const [reports, setReports] = useState<Report[]>([]);
+  const { reports, loading } = useReports();
   const [selectedReports, setSelectedReports] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   const { toast } = useToast();
-
-  useEffect(() => {
-    const reportsQuery = query(collection(db, 'reports'), orderBy('createdAt', 'desc'));
-    
-    const unsubscribe = onSnapshot(reportsQuery, (querySnapshot) => {
-        const reportsData = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                date: (data.date as Timestamp).toDate(),
-                createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate() : new Date(),
-                updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate() : undefined,
-                works: data.works?.map((work: any) => ({
-                    ...work,
-                    date: work.date ? (work.date as Timestamp).toDate() : new Date()
-                })) || []
-            } as Report;
-        });
-        setReports(reportsData);
-        setLoading(false);
-    }, (error) => {
-        console.error("Error fetching reports:", error);
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   const handleSelectReport = (reportId: string, isSelected: boolean) => {
     if (isSelected) {
