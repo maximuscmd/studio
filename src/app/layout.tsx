@@ -6,7 +6,7 @@ import Logo from '@/components/logo';
 import { SidebarNav } from '@/components/sidebar-nav';
 
 export const metadata: Metadata = {
-  title: 'CS Insight',
+  title: 'SOLNA',
   description: 'Your central hub for CS tools and resources.',
 };
 
@@ -28,7 +28,7 @@ export default function RootLayout({
             <SidebarHeader>
               <div className="flex items-center gap-2 p-4 border-b border-sidebar-border">
                 <Logo />
-                <h1 className="text-xl font-semibold font-headline text-primary">CS Insight</h1>
+                <h1 className="text-xl font-semibold font-headline text-primary">SOLNA</h1>
               </div>
             </SidebarHeader>
             <SidebarContent>

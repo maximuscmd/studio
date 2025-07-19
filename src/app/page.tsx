@@ -30,7 +30,7 @@ export default function Home() {
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center mb-8 gap-3">
         <Logo />
-        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">CS Insight</h1>
+        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (

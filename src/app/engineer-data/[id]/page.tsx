@@ -41,10 +41,10 @@ export default function EngineerPreviewPage() {
     if (!engineer) return;
 
     // Use the engineer's company if available, otherwise fallback.
-    const companyName = engineer.companyName || 'CS Insight';
+    const companyName = engineer.companyName || 'SOLNA';
     
     const dummyClient: Client = {
-      id: 'cs-insight-company',
+      id: 'solna-company',
       name: companyName,
       address: ' ', // Keep it clean
     };

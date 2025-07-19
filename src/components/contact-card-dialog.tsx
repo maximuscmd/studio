@@ -66,15 +66,13 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         doc.rect(0, 0, 85, 55, 'F');
         
         // --- Header Section ---
-        // "Logo"
-        doc.setFillColor(13, 98, 204); // Blue from --primary
-        doc.rect(5, 5, 10, 10, 'F');
+        // "Logo" - Simplified for SOLNA
+        doc.setFillColor(36, 42, 84); // Navy blue from --primary HSL(240, 38%, 30%)
+        doc.rect(5, 5, 20, 10, 'F');
         doc.setFont(headlineFont, 'bold');
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(8);
-        doc.text('CS', 10, 9, { align: 'center' });
-        doc.setFontSize(4);
-        doc.text('insight', 10, 12.5, { align: 'center', charSpace: 0.5 });
+        doc.text('SOLNA', 15, 10.5, { align: 'center' });
         
         // Company Name
         doc.setFont(headlineFont, 'bold');
@@ -103,7 +101,7 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         // Occupation
         if(contact.occupation){
             doc.setFont(bodyFont, 'normal');
-            doc.setTextColor(13, 98, 204); // --primary
+            doc.setTextColor(36, 42, 84); // --primary
             doc.setFontSize(7);
             doc.text(contact.occupation, 5, 39);
         }
