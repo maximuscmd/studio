@@ -17,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData } from '@/lib/schema';
+import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData, type Client, type ContactPerson } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles, Eye, Edit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -29,6 +29,7 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
 import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 import { SignatureDialog } from '@/components/signature-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -63,6 +64,9 @@ export default function EditReportPage() {
     client: false,
     engineer: {},
   });
+  
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [selectedContact, setSelectedContact] = useState<ContactPerson | null>(null);
 
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
@@ -87,9 +91,23 @@ export default function EditReportPage() {
   });
   
   const { watch, setValue, getValues, control } = form;
+  const clientName = watch('clientName');
   const firstEngineer = watch('works.0.engineer');
   const signatureValue = watch('signature');
   const clientSignatureValue = watch('clientSignature');
+  
+  useEffect(() => {
+    const client = clients.find(c => c.name.toLowerCase() === (clientName || '').toLowerCase());
+    setSelectedClient(client || null);
+    setSelectedContact(null); // Reset contact person when client changes
+  }, [clientName, clients]);
+  
+  useEffect(() => {
+    if (selectedContact) {
+      setValue('clientSignatureName', `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim());
+      setValue('clientSignaturePosition', selectedContact.occupation || '');
+    }
+  }, [selectedContact, setValue]);
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -236,17 +254,17 @@ export default function EditReportPage() {
     if (!reportId) return;
     setIsSubmitting(true);
     try {
-      const selectedClient = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
+      const clientForReport = clients.find(c => c.name.toLowerCase() === data.clientName.toLowerCase());
       
       const updatedReportData: ReportFormData = {
         ...data,
-        client: selectedClient ? {
-          id: selectedClient.id,
-          name: selectedClient.name,
-          code: selectedClient.code,
-          email: selectedClient.email,
-          phone: selectedClient.phone,
-          address: selectedClient.address,
+        client: clientForReport ? {
+          id: clientForReport.id,
+          name: clientForReport.name,
+          code: clientForReport.code,
+          email: clientForReport.email,
+          phone: clientForReport.phone,
+          address: clientForReport.address,
         } : { name: data.clientName },
       };
 
@@ -280,6 +298,15 @@ export default function EditReportPage() {
       setValue('clientSignature', newSignature, { shouldValidate: true, shouldDirty: true });
     }
     setSignatureDialog({ open: false, type: 'engineer' });
+  };
+  
+  const handleContactPersonSelect = (contactJson: string) => {
+    if (!contactJson) {
+      setSelectedContact(null);
+      return;
+    }
+    const contact = JSON.parse(contactJson) as ContactPerson;
+    setSelectedContact(contact);
   };
 
   if (loading || !report) {
@@ -388,7 +415,28 @@ export default function EditReportPage() {
                         </FormItem>
                       )}
                     />
-                    <FormField
+                    <FormItem>
+                      <FormLabel>Contact Person</FormLabel>
+                        <Select
+                            onValueChange={handleContactPersonSelect}
+                            disabled={!selectedClient || !selectedClient.contactPersons || selectedClient.contactPersons.length === 0}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a contact" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {selectedClient?.contactPersons?.map((contact, index) => (
+                                    <SelectItem key={index} value={JSON.stringify(contact)}>
+                                        {`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                      <FormDescription>
+                          Select a contact to auto-fill approval details.
+                      </FormDescription>
+                    </FormItem>
+                     <FormField
                       control={form.control}
                       name="reportCode"
                       render={({ field }) => (
