@@ -22,13 +22,15 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (!loading) {
+    if (loading && !report) {
+      // Still loading and no report found in cache yet
+    } else {
       const foundReport = reports.find(r => r.id === reportId);
       if (foundReport) {
         setReport(foundReport);
       }
     }
-  }, [reportId, reports, loading]);
+  }, [reportId, reports, loading, report]);
 
 
   const handlePrint = () => {
@@ -72,7 +74,7 @@ export default function ReportPreviewPage() {
   }
 
   const firstEngineer = report.works && report.works.length > 0 ? report.works[0].engineer : null;
-  const safeDate = (d: any) => d instanceof Date ? d : new Date();
+  const safeDate = (d: any) => d instanceof Date ? d : new Date(d);
 
   return (
     <main className="flex-1 p-6 md:p-8 print:p-0">
@@ -225,20 +227,20 @@ export default function ReportPreviewPage() {
              ))}
              {report.signature && (
                 <>
-                <Separator className="signature-print"/>
-                <div className="pt-4 text-center signature-print">
-                    <h3 className="font-semibold text-left flex items-center gap-2 print:text-xl">Signature</h3>
-                    <div className="inline-block mt-4">
-                        <div className="relative w-48 h-24">
+                <div className="pt-4 signature-print">
+                    <Separator />
+                    <h3 className="font-semibold text-left flex items-center gap-2 print:text-xl mt-4">Signature</h3>
+                    <div className="inline-block mt-4 text-center w-full">
+                        <div className="relative w-48 h-24 mx-auto">
                         <Image
                             src={report.signature}
                             alt="Signature"
                             fill
-                            objectFit="contain"
+                            style={{objectFit: "contain"}}
                         />
                         </div>
                         {firstEngineer?.firstName && (
-                        <div className="pt-2 text-center border-t mt-2">
+                        <div className="pt-2 text-center border-t mt-2 inline-block">
                             <p className="font-medium leading-none">
                                 {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
                             </p>
@@ -261,17 +263,15 @@ export default function ReportPreviewPage() {
                 font-size: 12pt;
             }
             main {
-                padding: 0;
+                padding: 0 !important;
             }
-            .work-entry-print {
-                page-break-before: always;
+            .work-entry-print, .signature-print {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
             .attachment-print-item {
-                page-break-inside: avoid;
                 break-inside: avoid;
-            }
-            .signature-print {
-                page-break-before: always;
+                page-break-inside: avoid;
             }
             @page {
                 size: A4;
