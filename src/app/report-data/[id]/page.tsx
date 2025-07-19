@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report } from '@/lib/schema';
+import { type Report, type Attachment } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon } from 'lucide-react';
@@ -23,8 +23,6 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    // Immediately try to find the report in the existing client-side reports array.
-    // This makes the page load instantly if the data is already in the context.
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
@@ -36,7 +34,6 @@ export default function ReportPreviewPage() {
     window.print();
   };
   
-  // Show skeleton only if context is loading AND we haven't found the report in the cache yet.
   if (loading && !report) {
     return (
       <main className="flex-1 p-6 md:p-8">
@@ -75,6 +72,8 @@ export default function ReportPreviewPage() {
 
   const firstEngineer = report.works && report.works.length > 0 ? report.works[0].engineer : null;
   const safeDate = (d: any) => d instanceof Date ? d : new Date(d);
+  const allAttachments = report.works?.flatMap(work => work.attachments || []) || [];
+
 
   return (
     <main className="flex-1 p-6 md:p-8 print:p-0">
@@ -192,53 +191,25 @@ export default function ReportPreviewPage() {
                     <div className="space-y-2">
                         <h4 className="font-semibold print:text-lg">Activity/Work Description</h4>
                         <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md print:bg-transparent print:p-0 print:prose-base">
-                        <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
+                          <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                         </div>
                     </div>
-                    {work.attachments && work.attachments.length > 0 && (
-                      <div className="space-y-4">
-                        <h4 className="font-semibold flex items-center gap-2 print:text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-2 print:gap-6">
-                          {work.attachments.map((att, attIndex) => {
-                            const isImage = att.type.startsWith('image/');
-                            return (
-                              <div key={attIndex} className="attachment-print-item">
-                                {isImage ? (
-                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
-                                    <Image
-                                        src={att.url}
-                                        alt={att.name}
-                                        width={300}
-                                        height={300}
-                                        className="object-cover w-full h-auto"
-                                    />
-                                  </a>
-                                ) : (
-                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
-                                    <FileIcon className="w-12 h-12 text-muted-foreground" />
-                                  </a>
-                                )}
-                                <p className="text-center text-xs mt-1">{att.name}</p>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
+                    {/* Attachments are rendered at the end */}
                 </div>
              ))}
+
              {report.signature && (
                 <div className="pt-4 signature-print">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 print:text-xl mt-4">Signature</h3>
                     <div className="inline-block mt-4 text-center w-full">
                         <div className="relative w-48 h-24 mx-auto">
-                        <Image
-                            src={report.signature}
-                            alt="Signature"
-                            fill
-                            style={{objectFit: "contain"}}
-                        />
+                          <Image
+                              src={report.signature}
+                              alt="Signature"
+                              fill
+                              style={{objectFit: "contain"}}
+                          />
                         </div>
                         {firstEngineer?.firstName && (
                         <div className="pt-2 text-center border-t mt-2 inline-block">
@@ -252,6 +223,38 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
+            )}
+
+            {allAttachments.length > 0 && (
+              <div className="attachments-appendix">
+                <Separator />
+                <h3 className="font-semibold flex items-center gap-2 print:text-2xl pt-4"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-2 print:gap-6 pt-4">
+                  {allAttachments.map((att, attIndex) => {
+                    const isImage = att.type.startsWith('image/');
+                    return (
+                      <div key={attIndex} className="attachment-print-item">
+                        {isImage ? (
+                          <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
+                            <Image
+                                src={att.url}
+                                alt={att.name}
+                                width={300}
+                                height={300}
+                                className="object-cover w-full h-auto"
+                            />
+                          </a>
+                        ) : (
+                          <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
+                            <FileIcon className="w-12 h-12 text-muted-foreground" />
+                          </a>
+                        )}
+                        <p className="text-center text-xs mt-1">{att.name}</p>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             )}
         </CardContent>
       </Card>
@@ -270,6 +273,9 @@ export default function ReportPreviewPage() {
             }
             .attachment-print-item {
                 break-inside: avoid;
+            }
+            .attachments-appendix {
+              break-before: page;
             }
             @page {
                 size: A4;
