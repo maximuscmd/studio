@@ -300,25 +300,47 @@ export default function ReportPreviewPage() {
                 )}
             </React.Fragment>
         ))}
-        {report.signature && (
+        {(report.signature || report.clientSignature) && (
             <div style={{pageBreakInside: "avoid"}}>
                 <div className="pt-8">
                     <Separator />
-                    <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signature</h3>
-                    <div className="inline-block mt-4 text-center w-full">
-                        <div className="relative w-48 h-24 mx-auto">
-                        <Image src={report.signature} alt="Signature" fill style={{objectFit: "contain"}} />
+                    <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signatures</h3>
+                    <div className="grid grid-cols-2 gap-8 mt-4">
+                        <div className="text-center">
+                            {report.signature ? (
+                                <>
+                                    <div className="relative w-48 h-24 mx-auto">
+                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
+                                    </div>
+                                    {report.works?.[0]?.engineer && (
+                                    <div className="pt-2 text-center border-t mt-2 inline-block">
+                                        <p className="font-medium leading-none">
+                                            {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {(report.works[0].engineer.specialization || 'Engineer').trim()}
+                                        </p>
+                                    </div>
+                                    )}
+                                </>
+                            ) : (<div className="h-24" />)}
                         </div>
-                        {report.works?.[0]?.engineer && (
-                        <div className="pt-2 text-center border-t mt-2 inline-block">
-                            <p className="font-medium leading-none">
-                                {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                                {(report.works[0].engineer.specialization || 'Engineer').trim()}
-                            </p>
+                        <div className="text-center">
+                            {report.clientSignature ? (
+                                <>
+                                    <div className="relative w-48 h-24 mx-auto">
+                                    <Image src={report.clientSignature} alt="Client Signature" fill style={{objectFit: "contain"}} />
+                                    </div>
+                                    {(report.clientSignatureName || report.clientSignaturePosition) && (
+                                    <div className="pt-2 text-center border-t mt-2 inline-block">
+                                        {report.clientSignatureName && <p className="font-medium leading-none">{report.clientSignatureName}</p>}
+                                        {report.clientSignaturePosition && <p className="text-xs text-muted-foreground">{report.clientSignaturePosition}</p>}
+                                    </div>
+                                    )}
+                                </>
+                            ) : (<div className="h-24" />)}
+                             
                         </div>
-                        )}
                     </div>
                 </div>
             </div>

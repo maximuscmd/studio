@@ -93,6 +93,9 @@ export const reportFormSchema = z.object({
   clientName: z.string().min(1, { message: "A client name must be entered." }),
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
   signature: z.string().optional(),
+  clientSignature: z.string().optional(),
+  clientSignatureName: z.string().optional(),
+  clientSignaturePosition: z.string().optional(),
 });
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
 

@@ -57,7 +57,7 @@ export default function EditReportPage() {
   const [attachmentProcessing, setAttachmentProcessing] = useState<{ [key: number]: boolean }>({});
   const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
+  const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client' }>({ open: false, type: 'engineer' });
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
@@ -75,6 +75,9 @@ export default function EditReportPage() {
       clientName: '',
       works: [defaultWorkEntry],
       signature: '',
+      clientSignature: '',
+      clientSignatureName: '',
+      clientSignaturePosition: '',
     },
   });
 
@@ -86,6 +89,7 @@ export default function EditReportPage() {
   const { watch, setValue, getValues, control } = form;
   const firstEngineer = watch('works.0.engineer');
   const signatureValue = watch('signature');
+  const clientSignatureValue = watch('clientSignature');
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -126,6 +130,9 @@ export default function EditReportPage() {
           date: reportDate,
           clientName: foundReport.clientName || '',
           signature: foundReport.signature || '',
+          clientSignature: foundReport.clientSignature || '',
+          clientSignatureName: foundReport.clientSignatureName || '',
+          clientSignaturePosition: foundReport.clientSignaturePosition || '',
           works: (foundReport.works && foundReport.works.length > 0) 
           ? foundReport.works.map(w => ({
               date: w.date instanceof Date ? w.date : new Date(w.date),
@@ -264,6 +271,15 @@ export default function EditReportPage() {
     } finally {
         setIsSubmitting(false);
     }
+  };
+
+  const handleSignatureSave = (newSignature: string) => {
+    if (signatureDialog.type === 'engineer') {
+      setValue('signature', newSignature, { shouldValidate: true, shouldDirty: true });
+    } else {
+      setValue('clientSignature', newSignature, { shouldValidate: true, shouldDirty: true });
+    }
+    setSignatureDialog({ open: false, type: 'engineer' });
   };
 
   if (loading || !report) {
@@ -714,32 +730,76 @@ export default function EditReportPage() {
                     </div>
                   ))}
                 </div>
-                 <div className="space-y-4 rounded-md border p-4">
-                  <div className="flex justify-between items-center">
-                    <FormLabel>Signature</FormLabel>
-                     <Button type="button" variant="outline" size="sm" onClick={() => setIsSignatureDialogOpen(true)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        {signatureValue ? 'Edit Signature' : 'Add Signature'}
-                    </Button>
-                  </div>
-                  <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
-                    {signatureValue ? (
-                      <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">No signature provided</span>
-                    )}
-                  </div>
-                  {firstEngineer?.firstName && (
-                    <div className="pt-2">
-                        <p className="font-medium leading-none">
-                            {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                            {(firstEngineer.specialization || 'Engineer').trim()}
-                        </p>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4 rounded-md border p-4">
+                        <div className="flex justify-between items-center">
+                            <FormLabel>Engineer Signature</FormLabel>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'engineer'})}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                {signatureValue ? 'Edit Signature' : 'Add Signature'}
+                            </Button>
+                        </div>
+                        <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
+                            {signatureValue ? (
+                            <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
+                            ) : (
+                            <span className="text-sm text-muted-foreground">No signature provided</span>
+                            )}
+                        </div>
+                      {firstEngineer?.firstName && (
+                        <div className="pt-2">
+                            <p className="font-medium leading-none">
+                                {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {(firstEngineer.specialization || 'Engineer').trim()}
+                            </p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                    <div className="space-y-4 rounded-md border p-4">
+                        <div className="flex justify-between items-center">
+                            <FormLabel>Client Approval</FormLabel>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client'})}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                {clientSignatureValue ? 'Edit Signature' : 'Add Signature'}
+                            </Button>
+                        </div>
+                        <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
+                            {clientSignatureValue ? (
+                            <Image src={clientSignatureValue} alt="Client Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
+                            ) : (
+                            <span className="text-sm text-muted-foreground">No signature provided</span>
+                            )}
+                        </div>
+                        <div className="pt-2 space-y-4">
+                            <FormField
+                              control={form.control}
+                              name="clientSignatureName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Client Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Client's full name" {...field} value={field.value || ''}/>
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="clientSignaturePosition"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Position (Optional)</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="e.g. Project Manager" {...field} value={field.value || ''} />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                        </div>
+                    </div>
+                 </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
               <Button type="button" variant="secondary" asChild>
@@ -755,13 +815,10 @@ export default function EditReportPage() {
       </Form>
     </main>
      <SignatureDialog
-        isOpen={isSignatureDialogOpen}
-        onClose={() => setIsSignatureDialogOpen(false)}
-        value={signatureValue}
-        onSave={(newSignature) => {
-          setValue('signature', newSignature, { shouldValidate: true, shouldDirty: true });
-          setIsSignatureDialogOpen(false);
-        }}
+        isOpen={signatureDialog.open}
+        onClose={() => setSignatureDialog({open: false, type: 'engineer'})}
+        value={signatureDialog.type === 'engineer' ? signatureValue : clientSignatureValue}
+        onSave={handleSignatureSave}
       />
     </>
   );
