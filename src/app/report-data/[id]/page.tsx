@@ -5,10 +5,11 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report, type Attachment } from '@/lib/schema';
+import jsPDF from 'jspdf';
+import { type Report } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +20,7 @@ export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -30,8 +32,55 @@ export default function ReportPreviewPage() {
   }, [reportId, reports]);
 
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = async () => {
+    if (!report) return;
+
+    setIsPrinting(true);
+    try {
+        const doc = new jsPDF({
+            orientation: 'p',
+            unit: 'pt',
+            format: 'a4',
+        });
+
+        const reportElement = document.getElementById('print-area');
+        if (!reportElement) {
+            console.error('Print area not found');
+            setIsPrinting(false);
+            return;
+        }
+
+        // Temporarily modify styles for PDF generation
+        reportElement.style.border = 'none';
+        reportElement.style.boxShadow = 'none';
+        
+        await doc.html(reportElement, {
+            callback: function (doc) {
+                const clientCode = report.client?.code ? `${report.client.code}_` : '';
+                const reportCode = report.reportCode || `report_${report.id.substring(0, 8)}`;
+                const fileName = `${clientCode}${reportCode}.pdf`;
+                doc.save(fileName);
+            },
+            x: 15,
+            y: 15,
+            width: 565, // A4 width in points (595) minus margins (15*2)
+            windowWidth: reportElement.scrollWidth,
+            html2canvas: {
+                scale: 0.75, // Adjust scale to fit content better
+                useCORS: true,
+                logging: false,
+            }
+        });
+
+        // Revert styles
+        reportElement.style.border = '';
+        reportElement.style.boxShadow = '';
+
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+    } finally {
+        setIsPrinting(false);
+    }
   };
   
   if (loading && !report) {
@@ -86,9 +135,9 @@ export default function ReportPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
         </div>
         <div className="flex gap-2">
-           <Button variant="outline" onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Print
+           <Button variant="outline" onClick={handlePrint} disabled={isPrinting}>
+            {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+            {isPrinting ? 'Generating...' : 'Save as PDF'}
           </Button>
           <Button asChild>
             <Link href={`/report-data/${report.id}/edit`}>
@@ -266,8 +315,7 @@ export default function ReportPreviewPage() {
                 padding: 0 !important;
             }
             .signature-print,
-            .attachment-print-item,
-            .attachments-appendix {
+            .attachment-print-item {
                 break-inside: avoid;
             }
             .work-entry-print {
@@ -285,3 +333,5 @@ export default function ReportPreviewPage() {
     </main>
   );
 }
+
+    
