@@ -328,10 +328,8 @@ export default function ReportPreviewPage() {
                           <div key={index} className="text-center">
                             <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                                {approval.signature ? (
+                                {approval.signature && (
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
-                                ) : (
-                                    <div className="text-muted-foreground text-sm">No Signature</div>
                                 )}
                             </div>
                             {(approval.name || approval.position) && (
@@ -398,4 +396,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
