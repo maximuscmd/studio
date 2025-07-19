@@ -3,7 +3,6 @@
 
 import { useRef, useCallback } from 'react';
 import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
 import {
   Dialog,
   DialogContent,
@@ -27,50 +26,6 @@ interface ContactCardDialogProps {
   contact: ContactPerson | null;
 }
 
-// Fetches the font CSS, finds the font URLs, fetches the font files,
-// converts them to base64, and embeds them back into the CSS.
-async function getFontCss() {
-  const cssUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap';
-  const response = await fetch(cssUrl);
-  let cssText = await response.text();
-
-  const fontUrls = cssText.match(/url\((https?:\/\/[^)]+)\)/g);
-  if (!fontUrls) return cssText;
-
-  const fontPromises = fontUrls.map(async (urlMatch) => {
-    const fontUrl = urlMatch.substring(4, urlMatch.length - 1);
-    try {
-      const fontResponse = await fetch(fontUrl);
-      const fontBlob = await fontResponse.blob();
-      return new Promise<[string, string]>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          if (typeof reader.result === 'string') {
-            resolve([fontUrl, reader.result]);
-          } else {
-            reject(new Error('Failed to read font as a data URL.'));
-          }
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(fontBlob);
-      });
-    } catch (error) {
-      console.error(`Failed to fetch/process font: ${fontUrl}`, error);
-      return [fontUrl, fontUrl]; // Fallback to original URL on error
-    }
-  });
-
-  const fontDataPairs = await Promise.all(fontPromises);
-  const dataUrlMap = new Map(fontDataPairs);
-
-  dataUrlMap.forEach((dataUrl, originalUrl) => {
-    cssText = cssText.replace(originalUrl, dataUrl);
-  });
-
-  return cssText;
-}
-
-
 export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactCardDialogProps) {
   const { toast } = useToast();
   const cardPreviewRef = useRef<HTMLDivElement>(null);
@@ -90,29 +45,88 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
   };
 
   const handleDownloadPdf = useCallback(async () => {
-    if (!cardPreviewRef.current || !client || !contact) {
+    if (!client || !contact) {
       toast({ title: 'Error', description: 'Could not generate PDF. Missing data.', variant: 'destructive' });
       return;
     }
 
     try {
-        const fontCss = await getFontCss();
-        const dataUrl = await toPng(cardPreviewRef.current, { 
-            cacheBust: true, 
-            pixelRatio: 3,
-            fontEmbedCss: fontCss,
-        });
-        
-        const pdf = new jsPDF({
+        const doc = new jsPDF({
             orientation: 'landscape',
             unit: 'mm',
-            format: [85, 55]
+            format: [85, 55] // Standard business card size
         });
 
-        pdf.addImage(dataUrl, 'PNG', 0, 0, 85, 55);
+        // Set fonts (jsPDF has built-in fonts)
+        const headlineFont = 'Helvetica';
+        const bodyFont = 'Helvetica';
+
+        // Background
+        doc.setFillColor(255, 255, 255); // White background from --card
+        doc.rect(0, 0, 85, 55, 'F');
         
-        const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').replace(/\s/g, '-');
-        pdf.save(`kartu-nama-${contactName}.pdf`);
+        // --- Header Section ---
+        // "Logo"
+        doc.setFillColor(13, 98, 204); // Blue from --primary
+        doc.rect(5, 5, 10, 10, 'F');
+        doc.setFont(headlineFont, 'bold');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.text('CS', 10, 9, { align: 'center' });
+        doc.setFontSize(4);
+        doc.text('insight', 10, 12.5, { align: 'center', charSpace: 0.5 });
+        
+        // Company Name
+        doc.setFont(headlineFont, 'bold');
+        doc.setTextColor(0, 0, 0); // --card-foreground
+        doc.setFontSize(8);
+        doc.text(client.name, 80, 9, { align: 'right' });
+        
+        // Company Address
+        if(client.address) {
+          doc.setFont(bodyFont, 'normal');
+          doc.setFontSize(5);
+          doc.setTextColor(100, 116, 139); // --muted-foreground
+          doc.text(client.address, 80, 12, { align: 'right', maxWidth: 30 });
+        }
+
+
+        // --- Footer Section ---
+        const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+        
+        // Contact Name
+        doc.setFont(headlineFont, 'bold');
+        doc.setTextColor(0, 0, 0); // --card-foreground
+        doc.setFontSize(11);
+        doc.text(contactName, 5, 35);
+        
+        // Occupation
+        if(contact.occupation){
+            doc.setFont(bodyFont, 'normal');
+            doc.setTextColor(13, 98, 204); // --primary
+            doc.setFontSize(7);
+            doc.text(contact.occupation, 5, 39);
+        }
+        
+        // Contact Details
+        const detailsStartY = 45;
+        const detailsSpacing = 3.5;
+        let currentY = detailsStartY;
+        doc.setFont(bodyFont, 'normal');
+        doc.setFontSize(6);
+        doc.setTextColor(100, 116, 139); // --muted-foreground
+
+        if(contact.phone) {
+            doc.text(`Tel: ${contact.phone}`, 5, currentY);
+            currentY += detailsSpacing;
+        }
+        if(contact.email) {
+            doc.text(`Email: ${contact.email}`, 5, currentY);
+        }
+
+        const fileName = `kartu-nama-${contactName.replace(/\s/g, '-')}.pdf`;
+        doc.save(fileName);
+
         toast({ title: 'Success', description: 'Business card PDF has been downloaded.' });
       } catch (err) {
         console.error(err);
@@ -126,22 +140,18 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     const printWindow = window.open('', '_blank');
     if (printWindow) {
         printWindow.document.write('<html><head><title>Print Contact Card</title>');
-        printWindow.document.write('<style>body { margin: 0; } .card-container { display: inline-block; transform: scale(2.5); transform-origin: top left; } img { max-width: 100%; height: auto; }</style>');
+        printWindow.document.write('<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap"); body { margin: 0; } .card-container { display: inline-block; transform: scale(2.5); transform-origin: top left; } img { max-width: 100%; height: auto; display: block; border: 1px solid #ccc; } @media print { .card-container { transform: scale(1); border: none; } }</style>');
         printWindow.document.write('</head><body><div class="card-container">');
         
-        getFontCss().then(fontCss => {
-            toPng(cardPreviewRef.current, { cacheBust: true, pixelRatio: 3, fontEmbedCss: fontCss })
-                .then(dataUrl => {
-                    printWindow.document.write(`<img src="${dataUrl}" />`);
-                    printWindow.document.write('</div></body></html>');
-                    printWindow.document.close();
-                    printWindow.focus();
-                    setTimeout(() => {
-                        printWindow.print();
-                        printWindow.close();
-                    }, 500);
-                });
-        });
+        const cardHtml = cardPreviewRef.current.outerHTML;
+        printWindow.document.write(cardHtml);
+        printWindow.document.write('</div></body></html>');
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 500);
     }
   };
   
