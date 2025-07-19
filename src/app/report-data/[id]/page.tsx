@@ -326,7 +326,7 @@ export default function ReportPreviewPage() {
                         )}
                        {(report.approvals || []).map((approval, index) => (
                           <div key={index} className="text-center">
-                            <h4 className="text-sm font-semibold mb-2">{approval.position || `Approval #${index + 1}`}</h4>
+                            <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                 {approval.signature ? (
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
@@ -398,3 +398,4 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
