@@ -85,6 +85,13 @@ const workSchema = z.object({
 });
 export type Work = z.infer<typeof workSchema>;
 
+const approvalSchema = z.object({
+  signature: z.string().optional(),
+  name: z.string().optional(),
+  position: z.string().optional(),
+});
+export type Approval = z.infer<typeof approvalSchema>;
+
 // Schema for report form validation
 export const reportFormSchema = z.object({
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
@@ -94,9 +101,7 @@ export const reportFormSchema = z.object({
   contactPerson: contactPersonSchema.nullable().optional(),
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
   signature: z.string().optional(),
-  clientSignature: z.string().optional(),
-  clientSignatureName: z.string().optional(),
-  clientSignaturePosition: z.string().optional(),
+  approvals: z.array(approvalSchema).optional(),
 });
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
 

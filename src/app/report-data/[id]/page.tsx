@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon, Loader2 } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon, Loader2, UserCheck } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -300,13 +300,14 @@ export default function ReportPreviewPage() {
                 )}
             </React.Fragment>
         ))}
-        {(report.signature || report.clientSignature) && (
+        {(report.signature || (report.approvals && report.approvals.length > 0)) && (
             <div style={{pageBreakInside: "avoid"}}>
                 <div className="pt-8">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signatures</h3>
                     <div className="grid grid-cols-2 gap-8 mt-4">
                         <div className="text-center">
+                            <h4 className="text-sm font-semibold mb-2">Engineer</h4>
                             {report.signature ? (
                                 <>
                                     <div className="relative w-48 h-24 mx-auto">
@@ -326,20 +327,28 @@ export default function ReportPreviewPage() {
                             ) : (<div className="h-24" />)}
                         </div>
                         <div className="text-center">
-                            {report.clientSignature ? (
-                                <>
-                                    <div className="relative w-48 h-24 mx-auto">
-                                    <Image src={report.clientSignature} alt="Client Signature" fill style={{objectFit: "contain"}} />
+                           <h4 className="text-sm font-semibold mb-2">Client Approval</h4>
+                            {(report.approvals && report.approvals.length > 0) ? (
+                                <div className='flex flex-wrap justify-center gap-8'>
+                                {report.approvals.map((approval, index) => (
+                                    <div key={index}>
+                                        {approval.signature ? (
+                                            <>
+                                                <div className="relative w-48 h-24 mx-auto">
+                                                <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
+                                                </div>
+                                                {(approval.name || approval.position) && (
+                                                <div className="pt-2 text-center border-t mt-2 inline-block">
+                                                    {approval.name && <p className="font-medium leading-none">{approval.name}</p>}
+                                                    {approval.position && <p className="text-xs text-muted-foreground">{approval.position}</p>}
+                                                </div>
+                                                )}
+                                            </>
+                                        ) : (<div className="h-24" />)}
                                     </div>
-                                    {(report.clientSignatureName || report.clientSignaturePosition) && (
-                                    <div className="pt-2 text-center border-t mt-2 inline-block">
-                                        {report.clientSignatureName && <p className="font-medium leading-none">{report.clientSignatureName}</p>}
-                                        {report.clientSignaturePosition && <p className="text-xs text-muted-foreground">{report.clientSignaturePosition}</p>}
-                                    </div>
-                                    )}
-                                </>
+                                ))}
+                                </div>
                             ) : (<div className="h-24" />)}
-                             
                         </div>
                     </div>
                 </div>

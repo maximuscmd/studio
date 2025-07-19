@@ -43,6 +43,12 @@ const defaultWorkEntry = {
     attachments: [],
 };
 
+const defaultApprovalEntry = {
+    signature: '',
+    name: '',
+    position: '',
+};
+
 export default function EditReportPage() {
   const router = useRouter();
   const params = useParams();
@@ -57,7 +63,7 @@ export default function EditReportPage() {
   const [attachmentProcessing, setAttachmentProcessing] = useState<{ [key: number]: boolean }>({});
   const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client' }>({ open: false, type: 'engineer' });
+  const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client', index?: number }>({ open: false, type: 'engineer' });
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; contact: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
@@ -80,9 +86,7 @@ export default function EditReportPage() {
       contactPerson: null,
       works: [defaultWorkEntry],
       signature: '',
-      clientSignature: '',
-      clientSignatureName: '',
-      clientSignaturePosition: '',
+      approvals: [],
     },
   });
 
@@ -91,11 +95,16 @@ export default function EditReportPage() {
     name: "works",
   });
   
+  const { fields: approvalFields, append: appendApproval, remove: removeApproval } = useFieldArray({
+    control: form.control,
+    name: "approvals",
+  });
+
   const { watch, setValue, getValues, control } = form;
   const clientName = watch('clientName');
   const firstEngineer = watch('works.0.engineer');
   const signatureValue = watch('signature');
-  const clientSignatureValue = watch('clientSignature');
+  const approvalsValue = watch('approvals');
   
   useEffect(() => {
     const client = clients.find(c => c.name.toLowerCase() === (clientName || '').toLowerCase());
@@ -107,14 +116,22 @@ export default function EditReportPage() {
   
   useEffect(() => {
     if (selectedContact) {
-      setValue('clientSignatureName', `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim());
-      setValue('clientSignaturePosition', selectedContact.occupation || '');
-    } else {
-      // Clear if no contact is selected
-      setValue('clientSignatureName', '');
-      setValue('clientSignaturePosition', '');
+        if (approvalFields.length === 0) {
+            appendApproval({
+                signature: '',
+                name: `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim(),
+                position: selectedContact.occupation || '',
+            });
+        } else {
+             setValue(`approvals.0.name`, `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim());
+             setValue(`approvals.0.position`, selectedContact.occupation || '');
+        }
+    } else if (approvalFields.length > 0) {
+        // Optionally clear if no contact is selected
+        // setValue('approvals.0.name', '');
+        // setValue('approvals.0.position', '');
     }
-  }, [selectedContact, setValue]);
+  }, [selectedContact, setValue, appendApproval, approvalFields.length]);
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -156,9 +173,13 @@ export default function EditReportPage() {
           clientName: foundReport.clientName || '',
           contactPerson: foundReport.contactPerson || null,
           signature: foundReport.signature || '',
-          clientSignature: foundReport.clientSignature || '',
-          clientSignatureName: foundReport.clientSignatureName || '',
-          clientSignaturePosition: foundReport.clientSignaturePosition || '',
+          approvals: (foundReport.approvals && foundReport.approvals.length > 0)
+            ? foundReport.approvals.map(a => ({
+                signature: a.signature || '',
+                name: a.name || '',
+                position: a.position || '',
+            }))
+            : [],
           works: (foundReport.works && foundReport.works.length > 0) 
           ? foundReport.works.map(w => ({
               date: w.date instanceof Date ? w.date : new Date(w.date),
@@ -305,8 +326,8 @@ export default function EditReportPage() {
   const handleSignatureSave = (newSignature: string) => {
     if (signatureDialog.type === 'engineer') {
       setValue('signature', newSignature, { shouldValidate: true, shouldDirty: true });
-    } else {
-      setValue('clientSignature', newSignature, { shouldValidate: true, shouldDirty: true });
+    } else if (signatureDialog.type === 'client' && signatureDialog.index !== undefined) {
+      setValue(`approvals.${signatureDialog.index}.signature`, newSignature, { shouldValidate: true, shouldDirty: true });
     }
     setSignatureDialog({ open: false, type: 'engineer' });
   };
@@ -838,48 +859,75 @@ export default function EditReportPage() {
                         </div>
                       )}
                     </div>
+
                     <div className="space-y-4 rounded-md border p-4">
-                        <div className="flex justify-between items-center">
-                            <FormLabel>Client Approval</FormLabel>
-                            <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client'})}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                {clientSignatureValue ? 'Edit Signature' : 'Add Signature'}
+                        <div className="flex justify-between items-center mb-4">
+                           <h3 className="text-lg font-medium">Client Approval</h3>
+                           <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => appendApproval(defaultApprovalEntry)}
+                            >
+                              <PlusCircle className="mr-2 h-4 w-4" />
+                              Add Approval
                             </Button>
                         </div>
-                        <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
-                            {clientSignatureValue ? (
-                            <Image src={clientSignatureValue} alt="Client Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
-                            ) : (
-                            <span className="text-sm text-muted-foreground">No signature provided</span>
-                            )}
-                        </div>
-                        <div className="pt-2 space-y-4">
-                            <FormField
-                              control={form.control}
-                              name="clientSignatureName"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Client Name</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="Client's full name" {...field} value={field.value || ''}/>
-                                  </FormControl>
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name="clientSignaturePosition"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Position (Optional)</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="e.g. Project Manager" {...field} value={field.value || ''} />
-                                  </FormControl>
-                                </FormItem>
-                              )}
-                            />
+                        <div className="space-y-4">
+                          {approvalFields.map((field, index) => (
+                            <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
+                               <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                                  onClick={() => removeApproval(index)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                                <div className="flex justify-between items-center">
+                                    <FormLabel>Signature</FormLabel>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client', index})}>
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        {approvalsValue?.[index]?.signature ? 'Edit' : 'Add'}
+                                    </Button>
+                                </div>
+                                <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
+                                    {approvalsValue?.[index]?.signature ? (
+                                    <Image src={approvalsValue[index].signature} alt="Client Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
+                                    ) : (
+                                    <span className="text-sm text-muted-foreground">No signature provided</span>
+                                    )}
+                                </div>
+                                 <FormField
+                                  control={form.control}
+                                  name={`approvals.${index}.name`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Client Name</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="Client's full name" {...field} />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name={`approvals.${index}.position`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Position (Optional)</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="e.g. Project Manager" {...field} />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                            </div>
+                          ))}
                         </div>
                     </div>
+
                  </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
@@ -898,7 +946,7 @@ export default function EditReportPage() {
      <SignatureDialog
         isOpen={signatureDialog.open}
         onClose={() => setSignatureDialog({open: false, type: 'engineer'})}
-        value={signatureDialog.type === 'engineer' ? signatureValue : clientSignatureValue}
+        value={signatureDialog.type === 'engineer' ? signatureValue : (signatureDialog.index !== undefined ? approvalsValue?.[signatureDialog.index]?.signature : '')}
         onSave={handleSignatureSave}
       />
     </>
