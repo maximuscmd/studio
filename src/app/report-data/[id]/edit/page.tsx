@@ -83,7 +83,7 @@ export default function EditReportPage() {
     name: "works",
   });
   
-  const { watch, setValue, getValues } = form;
+  const { watch, setValue, getValues, control } = form;
   const firstEngineer = watch('works.0.engineer');
   const signatureValue = watch('signature');
 
@@ -189,17 +189,6 @@ export default function EditReportPage() {
     const updatedAttachments = [...(currentWork.attachments || [])];
     updatedAttachments.splice(attachmentIndex, 1);
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
-  };
-  
-  const handleAttachmentCommentChange = (workIndex: number, attachmentIndex: number, newComment: string) => {
-    const currentWork = getValues(`works.${workIndex}`);
-    if (!currentWork || !currentWork.attachments) return;
-
-    const updatedAttachments = [...currentWork.attachments];
-    if (updatedAttachments[attachmentIndex]) {
-      updatedAttachments[attachmentIndex] = { ...updatedAttachments[attachmentIndex], comment: newComment };
-      update(workIndex, { ...currentWork, attachments: updatedAttachments });
-    }
   };
   
   const handleGenerateContent = async (workIndex: number) => {
@@ -693,10 +682,11 @@ export default function EditReportPage() {
                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                             {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
                                <AttachmentPreview 
-                                key={attIndex} 
+                                key={att.url} 
                                 attachment={att} 
                                 onRemove={() => removeAttachment(index, attIndex)}
-                                onCommentChange={(newComment) => handleAttachmentCommentChange(index, attIndex, newComment)}
+                                control={control}
+                                fieldName={`works.${index}.attachments.${attIndex}.comment`}
                                />
                             ))}
                           </div>

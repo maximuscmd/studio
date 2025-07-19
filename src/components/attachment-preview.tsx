@@ -7,15 +7,18 @@ import { Attachment } from '@/lib/schema';
 import { File as FileIcon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
+import { FormField, FormItem, FormControl, FormMessage } from './ui/form';
+import type { Control } from 'react-hook-form';
 
 interface AttachmentPreviewProps {
   attachment: Attachment;
   onRemove: () => void;
-  onCommentChange: (newComment: string) => void;
+  control: Control<any>;
+  fieldName: string;
   className?: string;
 }
 
-export function AttachmentPreview({ attachment, onRemove, onCommentChange, className }: AttachmentPreviewProps) {
+export function AttachmentPreview({ attachment, onRemove, control, fieldName, className }: AttachmentPreviewProps) {
   const isImage = attachment.type.startsWith('image/');
 
   return (
@@ -47,12 +50,22 @@ export function AttachmentPreview({ attachment, onRemove, onCommentChange, class
           </div>
         )}
       </div>
-      <Textarea
-        value={attachment.comment || ''}
-        onChange={(e) => onCommentChange(e.target.value)}
-        className="text-xs h-16 resize-none"
-        placeholder="Add a comment..."
-      />
+      <FormField
+        control={control}
+        name={fieldName}
+        render={({ field }) => (
+          <FormItem>
+            <FormControl>
+              <Textarea
+                {...field}
+                className="text-xs h-16 resize-none"
+                placeholder="Add a comment..."
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+       />
     </div>
   );
 }
