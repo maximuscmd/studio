@@ -29,9 +29,18 @@ export default function ReportPreviewPage() {
     }
   }, [reportId, reports]);
 
-
   const handlePrint = () => {
+    if (!report) return;
+
+    const originalTitle = document.title;
+    const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
+    document.title = reportCode || 'Service Report';
+    
     window.print();
+    
+    // Restore the original title after printing.
+    // The browser print dialog is blocking, so this will execute after it's closed.
+    document.title = originalTitle;
   };
   
   if (loading && !report) {
@@ -270,10 +279,10 @@ export default function ReportPreviewPage() {
                 break-inside: avoid;
             }
             .work-entry-print {
-                break-inside: auto; /* Allow work entries to break across pages */
+                page-break-inside: auto;
             }
             h3, h4 {
-                break-after: avoid; /* Avoid breaking after a heading */
+                page-break-after: avoid;
             }
             @page {
                 size: A4;
