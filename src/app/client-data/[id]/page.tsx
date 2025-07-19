@@ -32,7 +32,12 @@ export default function ClientPreviewPage() {
   }, [clientId, clients]);
 
   const handlePrint = () => {
+    const originalTitle = document.title;
+    if(client?.name) {
+      document.title = client.name;
+    }
     window.print();
+    document.title = originalTitle;
   };
   
   if (loading && !client) {
