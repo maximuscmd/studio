@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Client, ContactPerson } from '@/lib/schema';
-import { Mail, Phone, Building, Download, User, Copy } from 'lucide-react';
+import { Mail, Phone, Building, Download, User, Printer } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import VCard from 'vcf';
+import { formatWhatsAppLink } from '@/lib/utils';
 
 interface ContactCardDialogProps {
   isOpen: boolean;
@@ -25,7 +26,6 @@ interface ContactCardDialogProps {
 }
 
 export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactCardDialogProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
   const generateVcf = useCallback(() => {
@@ -50,7 +50,7 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
 
   }, [client, contact]);
 
-  const handleCopyToClipboard = async () => {
+  const handleShareToWhatsApp = () => {
     if (!contact) return;
     const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
     
@@ -60,20 +60,8 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     if (contact.phone) shareText += `\n- Telepon: ${contact.phone}`;
     if (contact.email) shareText += `\n- Email: ${contact.email}`;
 
-    try {
-        await navigator.clipboard.writeText(shareText);
-        toast({
-            title: "Tersalin!",
-            description: "Informasi kontak telah disalin ke clipboard.",
-        });
-    } catch (error) {
-        console.error('Failed to copy to clipboard:', error);
-        toast({
-            title: "Gagal Menyalin",
-            description: "Tidak dapat menyalin informasi. Silakan coba lagi.",
-            variant: 'destructive'
-        });
-    }
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const handleDownloadVcf = () => {
@@ -92,6 +80,28 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     }
   };
 
+  const handlePrint = () => {
+    const cardElement = document.getElementById('card-preview-area-printable');
+    if (cardElement) {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            printWindow.document.write('<html><head><title>Print Contact Card</title>');
+            printWindow.document.write('<style>body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; } .card-container { transform: scale(2); transform-origin: top left; } </style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write('<div class="card-container">');
+            printWindow.document.write(cardElement.innerHTML);
+            printWindow.document.write('</div>');
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 250);
+        }
+    }
+  };
+  
   const contactName = [contact?.firstName, contact?.lastName].filter(Boolean).join(' ');
 
   const renderCardContent = () => (
@@ -118,20 +128,24 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Contact Card: {contactName}</DialogTitle>
-          <DialogDescription>Share or download this contact information.</DialogDescription>
+          <DialogDescription>Share, save, or print this contact information.</DialogDescription>
         </DialogHeader>
-        <div className="py-4 flex items-center justify-center" id="card-preview-area">
-            <div ref={cardRef}>{renderCardContent()}</div>
+        <div className="py-4 flex items-center justify-center" id="card-preview-area-printable">
+            <div>{renderCardContent()}</div>
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
             <div className='flex gap-2 w-full sm:w-auto'>
-                 <Button onClick={handleCopyToClipboard} className="flex-1">
-                    <Copy className="mr-2 h-4 w-4" />
-                    Salin Info
+                <Button onClick={handleShareToWhatsApp} className="flex-1">
+                    <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.894 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.888-.001 2.225.651 4.315 1.731 6.26l.16.288-1.035 3.823 3.825-1.045.289.171z"/></svg>
+                    Share
                 </Button>
                 <Button onClick={handleDownloadVcf} variant="outline" className="flex-1">
                     <Download className="mr-2 h-4 w-4" />
-                    Simpan Kontak
+                    Save Contact
+                </Button>
+                 <Button onClick={handlePrint} variant="outline" className="flex-1">
+                    <Printer className="mr-2 h-4 w-4" />
+                    Print
                 </Button>
             </div>
             <div className='flex w-full sm:w-auto'>
@@ -146,3 +160,5 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     </Dialog>
   );
 }
+
+    
