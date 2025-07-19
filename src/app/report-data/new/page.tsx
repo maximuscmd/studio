@@ -625,10 +625,10 @@ export default function NewReportPage() {
                          <div className="space-y-2">
                           <FormLabel>Attachments</FormLabel>
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                            {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
-                               <AttachmentPreview 
-                                key={att.url} 
-                                attachment={att} 
+                           {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
+                               <AttachmentPreview
+                                key={`${field.id}-${attIndex}`}
+                                attachment={att}
                                 onRemove={() => removeAttachment(index, attIndex)}
                                 control={control}
                                 fieldName={`works.${index}.attachments.${attIndex}.comment`}
@@ -652,19 +652,21 @@ export default function NewReportPage() {
                     </div>
                   ))}
                 </div>
-                 <div className="space-y-2 rounded-md border p-4">
-                    <FormLabel>Signature</FormLabel>
-                    <div className="relative w-full h-40 bg-muted rounded-md flex items-center justify-center">
+                 <div className="space-y-4 rounded-md border p-4">
+                    <div className="flex justify-between items-center">
+                        <FormLabel>Signature</FormLabel>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setIsSignatureDialogOpen(true)}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            {signatureValue ? 'Edit Signature' : 'Add Signature'}
+                        </Button>
+                    </div>
+                    <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
                         {signatureValue ? (
-                        <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} />
+                        <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
                         ) : (
                         <span className="text-sm text-muted-foreground">No signature provided</span>
                         )}
                     </div>
-                    <Button type="button" variant="outline" onClick={() => setIsSignatureDialogOpen(true)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        {signatureValue ? 'Edit Signature' : 'Add Signature'}
-                    </Button>
                   {firstEngineer?.firstName && (
                     <div className="pt-2">
                         <p className="font-medium leading-none">
