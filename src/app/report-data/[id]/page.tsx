@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useReports } from '@/contexts/report-context';
+import Logo from '@/components/logo';
 
 export default function ReportPreviewPage() {
   const params = useParams();
@@ -22,21 +23,20 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (loading && !report) {
-      // Still loading and no report found in cache yet
-    } else {
-      const foundReport = reports.find(r => r.id === reportId);
-      if (foundReport) {
-        setReport(foundReport);
-      }
+    // Immediately try to find the report in the existing client-side reports array.
+    // This makes the page load instantly if the data is already in the context.
+    const foundReport = reports.find(r => r.id === reportId);
+    if (foundReport) {
+      setReport(foundReport);
     }
-  }, [reportId, reports, loading, report]);
+  }, [reportId, reports]);
 
 
   const handlePrint = () => {
     window.print();
   };
   
+  // Show skeleton only if context is loading AND we haven't found the report in the cache yet.
   if (loading && !report) {
     return (
       <main className="flex-1 p-6 md:p-8">
@@ -103,16 +103,18 @@ export default function ReportPreviewPage() {
       </div>
 
       <Card id="print-area" className="print:shadow-none print:border-none print:p-4">
-        <CardHeader className="flex-row items-start gap-4 print:flex-col print:items-center print:text-center">
-            <div className="bg-primary/10 p-3 rounded-md print:hidden">
-                <FileText className="w-6 h-6 text-primary" />
+        <CardHeader className="flex flex-col items-center text-center space-y-4 pb-4">
+            <div className="print-header flex items-center gap-3">
+              <Logo />
+              <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">CS Insight</h1>
             </div>
-            <div className="flex-1">
-                <CardTitle className="text-2xl print:text-3xl">{report.title}</CardTitle>
-                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 print:flex-col print:gap-1">
+            <div className="w-full">
+                <h2 className="text-2xl font-bold">{report.title}</h2>
+                 <p className="text-muted-foreground">
                     {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                    <span>Report generated on {format(safeDate(report.date), 'PPP')}</span>
-                </CardDescription>
+                    {report.reportCode && <span className="mx-2">·</span>}
+                    <span>{format(safeDate(report.date), 'PPP')}</span>
+                </p>
             </div>
         </CardHeader>
         <CardContent className="space-y-6 print:space-y-8">
@@ -137,7 +139,7 @@ export default function ReportPreviewPage() {
              {report.works && report.works.length > 0 && report.works.map((work, index) => (
                 <div key={index} className="space-y-4 work-entry-print">
                     <Separator />
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start pt-4">
                       <h3 className="font-semibold text-lg print:text-2xl">Work Entry #{index + 1}</h3>
                       {work.date && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground print:text-base">
@@ -226,7 +228,6 @@ export default function ReportPreviewPage() {
                 </div>
              ))}
              {report.signature && (
-                <>
                 <div className="pt-4 signature-print">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 print:text-xl mt-4">Signature</h3>
@@ -251,7 +252,6 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-                </>
             )}
         </CardContent>
       </Card>
@@ -260,18 +260,16 @@ export default function ReportPreviewPage() {
         @media print {
             body {
                 background: white;
-                font-size: 12pt;
+                font-size: 10pt;
             }
             main {
                 padding: 0 !important;
             }
             .work-entry-print, .signature-print {
                 break-inside: avoid;
-                page-break-inside: avoid;
             }
             .attachment-print-item {
                 break-inside: avoid;
-                page-break-inside: avoid;
             }
             @page {
                 size: A4;
