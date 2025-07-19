@@ -24,7 +24,6 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
@@ -110,10 +109,14 @@ export default function EditReportPage() {
   }, [watch, setValue]);
 
   useEffect(() => {
+    if (reportsLoading) {
+        setLoading(true);
+        return;
+    }
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
-      const reportDate = foundReport.date instanceof Date ? foundReport.date : new Date();
+      const reportDate = foundReport.date instanceof Date ? foundReport.date : new Date(foundReport.date);
       const sanitizedReport = {
           ...foundReport,
           date: reportDate,
@@ -124,7 +127,7 @@ export default function EditReportPage() {
           works: (foundReport.works && foundReport.works.length > 0) 
           ? foundReport.works.map(w => ({
               ...w,
-              date: w.date instanceof Date ? w.date : reportDate,
+              date: w.date instanceof Date ? w.date : new Date(w.date),
               machineName: w.machineName || '',
               content: w.content || '',
               startTime: w.startTime || '',
@@ -137,7 +140,7 @@ export default function EditReportPage() {
       };
       form.reset(sanitizedReport);
     }
-    setLoading(reportsLoading);
+    setLoading(false);
   }, [reportId, reports, form, reportsLoading]);
   
   const fileToDataUri = (file: File): Promise<string> => {
@@ -163,7 +166,7 @@ export default function EditReportPage() {
           const newAttachment: Attachment = {
             name: file.name,
             type: file.type,
-            url: dataUrl, // Store Data URI directly
+            url: dataUrl,
           };
           updatedAttachments.push(newAttachment);
         }

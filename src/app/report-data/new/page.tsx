@@ -23,7 +23,6 @@ import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
-import { v4 as uuidv4 } from 'uuid';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
@@ -128,7 +127,7 @@ export default function NewReportPage() {
         const newAttachment: Attachment = {
           name: file.name,
           type: file.type,
-          url: dataUrl, // Store Data URI directly
+          url: dataUrl,
         };
   
         updatedAttachments.push(newAttachment);

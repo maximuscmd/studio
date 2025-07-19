@@ -5,8 +5,9 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
+import { get, set, del, keys } from 'idb-keyval';
 
-const LOCAL_STORAGE_KEY = 'reports';
+const REPORT_STORE_PREFIX = 'report-';
 
 interface ReportContextType {
   reports: Report[];
@@ -33,87 +34,103 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const fetchReportsFromIndexedDB = useCallback(async () => {
     try {
-      const storedReports = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedReports) {
-        const parsedReports = JSON.parse(storedReports).map((r: any) => ({
-          ...r,
-          date: safeParseDate(r.date),
-          createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
-          updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
-          works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
-        }));
-        setReports(parsedReports);
-      }
+      const reportKeys = await keys();
+      const reportDataPromises = reportKeys
+        .filter(key => typeof key === 'string' && key.startsWith(REPORT_STORE_PREFIX))
+        .map(key => get(key as string));
+      
+      const storedReports = await Promise.all(reportDataPromises);
+      
+      const parsedReports = storedReports.map((r: any) => ({
+        ...r,
+        date: safeParseDate(r.date),
+        createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
+        updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
+        works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
+      }));
+
+      const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
+      setReports(sortedReports);
+
     } catch (error) {
-      console.error("Failed to load reports from localStorage", error);
-      toast({ title: "Error", description: "Could not load local data.", variant: "destructive" });
+      console.error("Failed to load reports from IndexedDB", error);
+      toast({ title: "Error", description: "Could not load local report data.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   }, [toast]);
-  
-  const persistReports = (updatedReports: Report[]) => {
-    const sortedReports = updatedReports.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
-    setReports(sortedReports);
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedReports));
-  };
+
+  useEffect(() => {
+    fetchReportsFromIndexedDB();
+  }, [fetchReportsFromIndexedDB]);
   
   const addReport = useCallback(async (reportData: ReportFormData) => {
+    const newReport: Report = {
+      id: uuidv4(),
+      ...reportData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
     try {
-      const newReport: Report = {
-        id: uuidv4(),
-        ...reportData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      const updatedReports = [...reports, newReport];
-      persistReports(updatedReports);
+      await set(`${REPORT_STORE_PREFIX}${newReport.id}`, newReport);
+      setReports(prevReports => 
+        [...prevReports, newReport].sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime())
+      );
     } catch (error) {
       console.error("Error adding report: ", error);
-      toast({ title: "Error", description: "Failed to save report.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to save report. Your browser storage might be full.", variant: "destructive" });
       throw error;
     }
-  }, [reports, toast]);
+  }, [toast]);
 
   const updateReport = useCallback(async (reportId: string, reportData: ReportFormData) => {
     try {
-      const updatedReports = reports.map(r => 
-        r.id === reportId 
-          ? { ...r, ...reportData, updatedAt: new Date() } 
-          : r
+      const existingReport = await get(`${REPORT_STORE_PREFIX}${reportId}`);
+      if (!existingReport) throw new Error("Report not found");
+
+      const updatedReport = { ...existingReport, ...reportData, updatedAt: new Date() };
+
+      await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+      
+      setReports(prevReports => 
+        prevReports.map(r => r.id === reportId ? updatedReport : r)
+                   .sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime())
       );
-      persistReports(updatedReports);
+
     } catch (error) {
       console.error("Error updating report: ", error);
       toast({ title: "Error", description: "Failed to update report.", variant: "destructive" });
       throw error;
     }
-  }, [reports, toast]);
+  }, [toast]);
   
   const deleteReport = useCallback(async (reportId: string) => {
     try {
-      const updatedReports = reports.filter(r => r.id !== reportId);
-      persistReports(updatedReports);
+      await del(`${REPORT_STORE_PREFIX}${reportId}`);
+      setReports(prevReports => prevReports.filter(r => r.id !== reportId));
     } catch (error) {
       console.error("Error deleting report: ", error);
       toast({ title: "Error", description: "Failed to delete report.", variant: "destructive" });
       throw error;
     }
-  }, [reports, toast]);
+  }, [toast]);
 
   const deleteReports = useCallback(async (reportsToDelete: Report[]) => {
     try {
-      const reportIdsToDelete = reportsToDelete.map(r => r.id);
-      const updatedReports = reports.filter(r => !reportIdsToDelete.includes(r.id));
-      persistReports(updatedReports);
+      const deletePromises = reportsToDelete.map(r => del(`${REPORT_STORE_PREFIX}${r.id}`));
+      await Promise.all(deletePromises);
+      
+      const reportIdsToDelete = new Set(reportsToDelete.map(r => r.id));
+      setReports(prevReports => prevReports.filter(r => !reportIdsToDelete.has(r.id)));
+
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
       throw error;
     }
-  }, [reports, toast]);
+  }, [toast]);
 
   return (
     <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports }}>
