@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -61,7 +61,7 @@ export default function ReportPreviewPage() {
     const images = Array.from(stagingAreaRef.current.getElementsByTagName('img'));
     const imageLoadPromises = images.map(img => {
       if (img.complete) return Promise.resolve();
-      return new Promise<void>((resolve, reject) => {
+      return new Promise<void>((resolve) => {
         img.onload = () => resolve();
         img.onerror = () => resolve(); // Resolve even on error to not block pagination
       });
@@ -215,7 +215,7 @@ export default function ReportPreviewPage() {
             </div>
         </div>
         {report.works?.map((work, index) => (
-            <>
+            <React.Fragment key={`work-entry-${index}`}>
                 <Separator key={`sep-${index}`} className="my-8" />
                 <div key={`work-header-${index}`} style={{pageBreakInside: "avoid"}}>
                     <div className="flex justify-between items-start pt-4">
@@ -298,7 +298,7 @@ export default function ReportPreviewPage() {
                     </div>
                   </>
                 )}
-            </>
+            </React.Fragment>
         ))}
         {report.signature && (
             <div style={{pageBreakInside: "avoid"}}>
