@@ -272,7 +272,6 @@ export default function ReportPreviewPage() {
                 break-inside: avoid;
             }
             .attachments-appendix {
-              /* Changed from break-before to break-inside to keep it with the work entry */
               break-inside: avoid; 
             }
             @page {
