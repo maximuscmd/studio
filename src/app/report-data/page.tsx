@@ -169,7 +169,7 @@ export default function ReportDataPage() {
                   onReportsDeleted={onActionComplete}
                 />
               )}
-               <Button variant="outline" asChild>
+               <Button asChild>
                   <Link href="/report-data/archive">
                       <Archive className="mr-2 h-4 w-4" />
                       Archive
