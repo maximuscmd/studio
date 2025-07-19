@@ -13,9 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Client, ContactPerson } from '@/lib/schema';
-import { Printer, Mail, Phone, Building, Share2, Loader2, Download } from 'lucide-react';
+import { Printer, Mail, Phone, Building, Share2, Loader2, Download, Image as ImageIcon } from 'lucide-react';
 import * as htmlToImage from 'html-to-image';
 import { useToast } from '@/hooks/use-toast';
+import VCard from 'vcf';
 
 interface ContactCardDialogProps {
   isOpen: boolean;
@@ -29,54 +30,56 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
   
-  const generateImage = useCallback(async () => {
-    if (!cardRef.current) return null;
-    setIsProcessing(true);
-    try {
-      // This font CSS is passed directly to the library to avoid cross-origin issues.
-      const fontEmbedCss = `
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
-      `;
-      const dataUrl = await htmlToImage.toPng(cardRef.current, { 
-        cacheBust: true, 
-        pixelRatio: 2,
-        fontEmbedCSS: fontEmbedCss,
-      });
-      return dataUrl;
-    } catch (err) {
-      console.error('oops, something went wrong!', err);
-      toast({
-        title: 'Error Generating Image',
-        description: 'Could not generate the contact card image. Please try again.',
-        variant: 'destructive'
-      });
-      return null;
-    } finally {
-      setIsProcessing(false);
-    }
-  }, [toast]);
-  
+  const generateVcf = useCallback(() => {
+    if (!contact) return null;
+
+    const vCard = new VCard();
+    vCard.set('fn', [contact.firstName, contact.lastName].filter(Boolean).join(' '));
+    vCard.set('n', [contact.lastName || '', contact.firstName || ''].filter(Boolean).join(';'));
+    if (contact.phone) vCard.set('tel', contact.phone, {type: 'work'});
+    if (contact.email) vCard.set('email', contact.email, {type: 'work'});
+    if (client?.name) vCard.set('org', client.name);
+    if (contact.occupation) vCard.set('title', contact.occupation);
+    if (contact.address) vCard.set('adr', contact.address, {type: 'work'});
+
+    const vcfString = vCard.toString();
+    const blob = new Blob([vcfString], { type: "text/vcard;charset=utf-8" });
+    const fileName = `contact-${[contact.firstName, contact.lastName].filter(Boolean).join('-')}.vcf`;
+    return new File([blob], fileName, { type: blob.type });
+
+  }, [client, contact]);
+
   const handleShare = async () => {
-    const dataUrl = await generateImage();
-    if (!dataUrl) return;
+    if (!contact) return;
+    setIsProcessing(true);
+    const vcfFile = generateVcf();
+    const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
 
     try {
-        const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], 'contact-card.png', { type: blob.type });
-
-        if (navigator.share && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: 'Contact Card',
-            text: `Here is the contact card for ${contact?.firstName}`,
-            files: [file],
-          });
+        if (vcfFile && navigator.canShare && navigator.canShare({ files: [vcfFile] })) {
+            await navigator.share({
+                files: [vcfFile],
+                title: `Contact: ${contactName}`,
+                text: `Contact card for ${contactName}`,
+            });
         } else {
-          // Fallback for browsers that don't support Web Share API or file sharing
-          toast({
-              title: "Sharing Not Supported",
-              description: "Your browser doesn't support sharing files directly. The image will be downloaded instead.",
-          })
-          handleDownload(dataUrl);
+            // Fallback to text sharing if VCF file sharing is not supported
+            let shareText = `${contactName}`;
+            if (contact.phone) shareText += `\nPhone: ${contact.phone}`;
+            if (contact.email) shareText += `\nEmail: ${contact.email}`;
+
+            if (navigator.share) {
+                await navigator.share({
+                    title: `Contact: ${contactName}`,
+                    text: shareText,
+                });
+            } else {
+                toast({
+                    title: "Sharing Not Supported",
+                    description: "Your browser doesn't support the Web Share API.",
+                    variant: 'destructive',
+                });
+            }
         }
     } catch (error: any) {
         if (error.name !== 'AbortError') {
@@ -87,39 +90,52 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
                 variant: 'destructive'
             });
         }
+    } finally {
+        setIsProcessing(false);
     }
   };
 
-  const handleDownload = async (dataUrl?: string) => {
-    const url = dataUrl || await generateImage();
-    if (!url) return;
-    
-    const link = document.createElement('a');
-    link.download = `contact-card-${contact?.firstName?.toLowerCase() || 'contact'}.png`;
-    link.href = url;
-    link.click();
+  const handleDownloadVcf = () => {
+    const vcfFile = generateVcf();
+    if (vcfFile) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(vcfFile);
+        link.download = vcfFile.name;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
   };
 
-  const handlePrint = () => {
-    const printContents = document.getElementById('print-card-content')?.innerHTML;
-    const printWindow = window.open('', '_blank');
-    
-    if (printWindow && printContents) {
-      printWindow.document.write(`
-        <html><head><title>Print Contact Card</title>
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
-          @page { size: 85.6mm 53.98mm; margin: 0; }
-          body { font-family: 'Inter', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .card-print-wrapper { width: 85.6mm; height: 53.98mm; padding: 5mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center;}
-        </style>
-        </head><body><div class="card-print-wrapper">${printContents}</div></body></html>`);
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
+  const handleShareImage = async () => {
+     if (!cardRef.current) return;
+    setIsProcessing(true);
+    try {
+      const fontEmbedCss = `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
+      `;
+      const dataUrl = await htmlToImage.toPng(cardRef.current, { 
+        cacheBust: true, 
+        pixelRatio: 2,
+        fontEmbedCSS: fontEmbedCss,
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], 'contact-card.png', { type: blob.type });
+
+      if (navigator.share && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        toast({ title: "Sharing Not Supported", description: "Your browser doesn't support sharing image files directly. Please download instead." });
+      }
+
+    } catch (err) {
+      console.error('oops, something went wrong!', err);
+      toast({
+        title: 'Error Generating Image',
+        description: 'Could not generate the contact card image.',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -149,33 +165,29 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Contact Card: {contactName}</DialogTitle>
-          <DialogDescription>Share, print, or download this contact card.</DialogDescription>
+          <DialogDescription>Share or download this contact information.</DialogDescription>
         </DialogHeader>
         <div className="py-4 flex items-center justify-center" id="card-preview-area">
-            {/* This is the element that will be converted to an image */}
             <div ref={cardRef}>{renderCardContent()}</div>
-            {/* This is a hidden version for printing with specific dimensions */}
-            <div id="print-card-content" className="hidden">{renderCardContent()}</div>
         </div>
-        <DialogFooter className="flex-col-reverse sm:flex-row gap-2 sm:gap-0">
-          <DialogClose asChild>
-            <Button type="button" variant="secondary" className="w-full sm:w-auto">
-              Close
-            </Button>
-          </DialogClose>
-          <div className="flex w-full sm:w-auto gap-2">
-            <Button onClick={handlePrint} className="flex-1 sm:flex-initial" disabled={isProcessing}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print
-            </Button>
-            <Button onClick={handleShare} className="flex-1 sm:flex-initial" disabled={isProcessing}>
-                {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}
-                Share
-            </Button>
-            <Button onClick={() => handleDownload()} variant="outline" className="flex-1 sm:flex-initial" disabled={isProcessing}>
-                <Download className="mr-2 h-4 w-4" />
-            </Button>
-          </div>
+        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+            <div className='flex gap-2 w-full sm:w-auto'>
+                 <Button onClick={handleShare} className="flex-1" disabled={isProcessing}>
+                    {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}
+                    Share
+                </Button>
+                <Button onClick={handleDownloadVcf} variant="outline" className="flex-1" disabled={isProcessing}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Save
+                </Button>
+            </div>
+            <div className='flex w-full sm:w-auto'>
+                <DialogClose asChild>
+                    <Button type="button" variant="secondary" className="w-full">
+                    Close
+                    </Button>
+                </DialogClose>
+            </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
