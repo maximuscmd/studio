@@ -65,10 +65,10 @@ export default function EditReportPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client', index?: number }>({ open: false, type: 'engineer' });
   
-  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; contact: boolean; engineer: { [key: number]: boolean } }>({
+  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean }, approval: { [key: number]: boolean } }>({
     client: false,
-    contact: false,
     engineer: {},
+    approval: {},
   });
   
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
@@ -82,7 +82,6 @@ export default function EditReportPage() {
       reportCode: '',
       date: new Date(),
       clientName: '',
-      contactPerson: null,
       works: [defaultWorkEntry],
       signature: '',
       approvals: [],
@@ -148,7 +147,6 @@ export default function EditReportPage() {
           reportCode: foundReport.reportCode || '',
           date: reportDate,
           clientName: foundReport.clientName || '',
-          contactPerson: foundReport.contactPerson || null,
           signature: foundReport.signature || '',
           approvals: (foundReport.approvals && foundReport.approvals.length > 0)
             ? foundReport.approvals.map(a => ({
@@ -821,17 +819,59 @@ export default function EditReportPage() {
                                     <span className="text-sm text-muted-foreground">No signature provided</span>
                                     )}
                                 </div>
-                                 <FormField
-                                  control={form.control}
-                                  name={`approvals.${index}.name`}
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Contact Person Name</FormLabel>
-                                      <FormControl>
-                                        <Input placeholder="Client's full name" {...field} />
-                                      </FormControl>
+                                 <Controller
+                                    control={control}
+                                    name={`approvals.${index}.name`}
+                                    render={({ field: { onChange, value } }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>Contact Person Name</FormLabel>
+                                        <Popover open={openPopovers.approval[index]} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, approval: {...prev.approval, [index]: isOpen}}))}>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                            <div className="relative">
+                                                <Input
+                                                placeholder="Type or select a contact"
+                                                value={value || ''}
+                                                onChange={(e) => onChange(e.target.value)}
+                                                className="pr-10"
+                                                />
+                                                <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                            </div>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <Command>
+                                            <CommandInput placeholder="Search contact..." />
+                                            <CommandList>
+                                                <CommandEmpty>No contact found for this client.</CommandEmpty>
+                                                <CommandGroup>
+                                                {(selectedClient?.contactPersons || []).map((contact, contactIndex) => (
+                                                    <CommandItem
+                                                    value={`${contact.firstName || ''} ${contact.lastName || ''}`}
+                                                    key={contactIndex}
+                                                    onSelect={() => {
+                                                        onChange(`${contact.firstName || ''} ${contact.lastName || ''}`.trim());
+                                                        setValue(`approvals.${index}.position`, contact.occupation || '');
+                                                        setOpenPopovers(prev => ({...prev, approval: {...prev.approval, [index]: false}}));
+                                                    }}
+                                                    >
+                                                    <Check
+                                                        className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        value === `${contact.firstName || ''} ${contact.lastName || ''}`.trim() ? "opacity-100" : "opacity-0"
+                                                        )}
+                                                    />
+                                                    {`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
+                                                    </CommandItem>
+                                                ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                        </Popover>
+                                        <FormMessage />
                                     </FormItem>
-                                  )}
+                                    )}
                                 />
                                 <FormField
                                   control={form.control}
@@ -874,3 +914,5 @@ export default function EditReportPage() {
     </>
   );
 }
+
+    
