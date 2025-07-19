@@ -68,6 +68,7 @@ const attachmentSchema = z.object({
   name: z.string(),
   type: z.string(),
   url: z.string(), // This will now store a Base64 Data URI
+  comment: z.string().optional(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 

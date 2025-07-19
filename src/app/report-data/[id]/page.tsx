@@ -233,7 +233,7 @@ export default function ReportPreviewPage() {
                   {allAttachments.map((att, attIndex) => {
                     const isImage = att.type.startsWith('image/');
                     return (
-                      <div key={attIndex} className="attachment-print-item">
+                      <div key={attIndex} className="attachment-print-item flex flex-col gap-2">
                         {isImage ? (
                           <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
                             <Image
@@ -249,7 +249,10 @@ export default function ReportPreviewPage() {
                             <FileIcon className="w-12 h-12 text-muted-foreground" />
                           </a>
                         )}
-                        <p className="text-center text-xs mt-1">{att.name}</p>
+                        <div className="text-xs text-center">
+                            <p className="font-medium truncate">{att.name}</p>
+                            {att.comment && <p className="text-muted-foreground whitespace-pre-wrap">{att.comment}</p>}
+                        </div>
                       </div>
                     )
                   })}

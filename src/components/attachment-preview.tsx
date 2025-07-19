@@ -6,16 +6,16 @@ import { Button } from './ui/button';
 import { Attachment } from '@/lib/schema';
 import { File as FileIcon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 
 interface AttachmentPreviewProps {
   attachment: Attachment;
   onRemove: () => void;
-  onNameChange: (newName: string) => void;
+  onCommentChange: (newComment: string) => void;
   className?: string;
 }
 
-export function AttachmentPreview({ attachment, onRemove, onNameChange, className }: AttachmentPreviewProps) {
+export function AttachmentPreview({ attachment, onRemove, onCommentChange, className }: AttachmentPreviewProps) {
   const isImage = attachment.type.startsWith('image/');
 
   return (
@@ -47,12 +47,14 @@ export function AttachmentPreview({ attachment, onRemove, onNameChange, classNam
           </div>
         )}
       </div>
-      <Input
-        type="text"
-        value={attachment.name}
-        onChange={(e) => onNameChange(e.target.value)}
-        className="text-xs h-8"
-        placeholder="Attachment name"
+      <p className="text-xs text-muted-foreground truncate" title={attachment.name}>
+        {attachment.name}
+      </p>
+      <Textarea
+        value={attachment.comment || ''}
+        onChange={(e) => onCommentChange(e.target.value)}
+        className="text-xs h-16 resize-none"
+        placeholder="Add a comment..."
       />
     </div>
   );

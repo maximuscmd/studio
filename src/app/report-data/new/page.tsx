@@ -128,6 +128,7 @@ export default function NewReportPage() {
           name: file.name,
           type: file.type,
           url: dataUrl,
+          comment: '',
         };
   
         updatedAttachments.push(newAttachment);
@@ -152,12 +153,16 @@ export default function NewReportPage() {
     updatedAttachments.splice(attachmentIndex, 1);
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
-
-  const handleAttachmentNameChange = (workIndex: number, attachmentIndex: number, newName: string) => {
+  
+  const handleAttachmentCommentChange = (workIndex: number, attachmentIndex: number, newComment: string) => {
     const currentWork = getValues(`works.${workIndex}`);
-    const updatedAttachments = [...(currentWork.attachments || [])];
-    updatedAttachments[attachmentIndex].name = newName;
-    update(workIndex, { ...currentWork, attachments: updatedAttachments });
+    if (!currentWork || !currentWork.attachments) return;
+
+    const updatedAttachments = [...currentWork.attachments];
+    if (updatedAttachments[attachmentIndex]) {
+      updatedAttachments[attachmentIndex].comment = newComment;
+      update(workIndex, { ...currentWork, attachments: updatedAttachments });
+    }
   };
   
   const handleGenerateContent = async (workIndex: number) => {
@@ -631,7 +636,7 @@ export default function NewReportPage() {
                                 key={attIndex} 
                                 attachment={att} 
                                 onRemove={() => removeAttachment(index, attIndex)}
-                                onNameChange={(newName) => handleAttachmentNameChange(index, attIndex, newName)}
+                                onCommentChange={(newComment) => handleAttachmentCommentChange(index, attIndex, newComment)}
                                />
                             ))}
                           </div>
