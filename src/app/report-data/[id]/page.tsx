@@ -265,14 +265,16 @@ export default function ReportPreviewPage() {
             main {
                 padding: 0 !important;
             }
-            .work-entry-print, .signature-print {
-                break-inside: avoid;
-            }
-            .attachment-print-item {
-                break-inside: avoid;
-            }
+            .signature-print,
+            .attachment-print-item,
             .attachments-appendix {
-              break-inside: avoid; 
+                break-inside: avoid;
+            }
+            .work-entry-print {
+                break-inside: auto; /* Allow work entries to break across pages */
+            }
+            h3, h4 {
+                break-after: avoid; /* Avoid breaking after a heading */
             }
             @page {
                 size: A4;
