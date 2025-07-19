@@ -305,7 +305,7 @@ export default function ReportPreviewPage() {
                 <div className="pt-8">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signatures</h3>
-                    <div className="grid grid-cols-2 gap-8 mt-4">
+                     <div className="grid grid-cols-3 gap-8 mt-4">
                         <div className="text-center">
                             <h4 className="text-sm font-semibold mb-2">Engineer</h4>
                             {report.signature ? (
@@ -326,30 +326,22 @@ export default function ReportPreviewPage() {
                                 </>
                             ) : (<div className="h-24" />)}
                         </div>
-                        <div className="text-center">
-                           <h4 className="text-sm font-semibold mb-2">Client Approval</h4>
-                            {(report.approvals && report.approvals.length > 0) ? (
-                                <div className='flex flex-wrap justify-center gap-8'>
-                                {report.approvals.map((approval, index) => (
-                                    <div key={index}>
-                                        {approval.signature ? (
-                                            <>
-                                                <div className="relative w-48 h-24 mx-auto">
-                                                <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
-                                                </div>
-                                                {(approval.name || approval.position) && (
-                                                <div className="pt-2 text-center border-t mt-2 inline-block">
-                                                    {approval.name && <p className="font-medium leading-none">{approval.name}</p>}
-                                                    {approval.position && <p className="text-xs text-muted-foreground">{approval.position}</p>}
-                                                </div>
-                                                )}
-                                            </>
-                                        ) : (<div className="h-24" />)}
+                       {(report.approvals || []).map((approval, index) => (
+                          <div key={index} className="text-center">
+                            <h4 className="text-sm font-semibold mb-2">{approval.position || 'Client Approval'}</h4>
+                            {approval.signature ? (
+                                <>
+                                    <div className="relative w-48 h-24 mx-auto">
+                                        <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
                                     </div>
-                                ))}
-                                </div>
-                            ) : (<div className="h-24" />)}
-                        </div>
+                                    <div className="pt-2 text-center border-t mt-2 inline-block">
+                                        {approval.name && <p className="font-medium leading-none">{approval.name}</p>}
+                                        <p className="text-xs text-muted-foreground">{approval.position || 'Client'}</p>
+                                    </div>
+                                </>
+                            ) : <div className="h-24" />}
+                          </div>
+                       ))}
                     </div>
                 </div>
             </div>
