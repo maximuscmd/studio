@@ -22,13 +22,13 @@ export default function ReportPreviewPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (reportId) {
+    if (!loading) {
       const foundReport = reports.find(r => r.id === reportId);
       if (foundReport) {
         setReport(foundReport);
       }
     }
-  }, [reportId, reports]);
+  }, [reportId, reports, loading]);
 
 
   const handlePrint = () => {
@@ -75,7 +75,7 @@ export default function ReportPreviewPage() {
   const safeDate = (d: any) => d instanceof Date ? d : new Date();
 
   return (
-    <main className="flex-1 p-6 md:p-8">
+    <main className="flex-1 p-6 md:p-8 print:p-0">
       <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" asChild>
@@ -100,28 +100,28 @@ export default function ReportPreviewPage() {
         </div>
       </div>
 
-      <Card id="print-area" className="print:shadow-none print:border-none">
-        <CardHeader className="flex-row items-start gap-4">
+      <Card id="print-area" className="print:shadow-none print:border-none print:p-4">
+        <CardHeader className="flex-row items-start gap-4 print:flex-col print:items-center print:text-center">
             <div className="bg-primary/10 p-3 rounded-md print:hidden">
                 <FileText className="w-6 h-6 text-primary" />
             </div>
             <div className="flex-1">
-                <CardTitle className="text-2xl">{report.title}</CardTitle>
-                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                <CardTitle className="text-2xl print:text-3xl">{report.title}</CardTitle>
+                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 print:flex-col print:gap-1">
                     {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
                     <span>Report generated on {format(safeDate(report.date), 'PPP')}</span>
                 </CardDescription>
             </div>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-6 print:space-y-8">
             <Separator />
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-2 gap-6 print:grid-cols-1">
                 <div className="space-y-4">
-                    <h3 className="font-semibold flex items-center gap-2"><Building className="w-4 h-4 text-muted-foreground"/> Client Information</h3>
-                    <div className="pl-6 text-sm">
-                        <p className="font-medium text-foreground">{report.clientName}</p>
+                    <h3 className="font-semibold flex items-center gap-2 print:text-xl"><Building className="w-4 h-4 text-muted-foreground print:w-5 print:h-5"/> Client Information</h3>
+                    <div className="pl-6 text-sm print:pl-0">
+                        <p className="font-medium text-foreground print:text-base">{report.clientName}</p>
                         {report.client && (
-                            <div className="text-muted-foreground">
+                            <div className="text-muted-foreground print:text-sm">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
                                 {report.client.email && <p>{report.client.email}</p>}
                                 {report.client.phone && <p>{report.client.phone}</p>}
@@ -131,27 +131,28 @@ export default function ReportPreviewPage() {
                     </div>
                 </div>
             </div>
-            <Separator />
+            
              {report.works && report.works.length > 0 && report.works.map((work, index) => (
-                <div key={index} className="space-y-4">
+                <div key={index} className="space-y-4 work-entry-print">
+                    <Separator />
                     <div className="flex justify-between items-start">
-                      <h3 className="font-semibold text-lg">Work Entry #{index + 1}</h3>
+                      <h3 className="font-semibold text-lg print:text-2xl">Work Entry #{index + 1}</h3>
                       {work.date && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground print:text-base">
                           <Calendar className="h-4 w-4" />
                           <span>{format(safeDate(work.date), 'PPP')}</span>
                         </div>
                       )}
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-6">
+                    <div className="grid md:grid-cols-2 gap-6 print:grid-cols-2">
                        <div className="space-y-2">
-                           <h4 className="font-semibold flex items-center gap-2"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
-                           <div className="pl-6 text-sm">
+                           <h4 className="font-semibold flex items-center gap-2 print:text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
+                           <div className="pl-6 text-sm print:pl-0">
                             {work.engineer?.firstName ? (
                                 <>
-                                    <p className="font-medium text-foreground">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && <p className="text-muted-foreground">{work.engineer.specialization}</p>}
+                                    <p className="font-medium text-foreground print:text-base">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                    {work.engineer.specialization && <p className="text-muted-foreground print:text-sm">{work.engineer.specialization}</p>}
                                 </>
                             ) : (
                                 <p className="text-muted-foreground">No engineer assigned.</p>
@@ -159,25 +160,25 @@ export default function ReportPreviewPage() {
                            </div>
                        </div>
                         <div className="space-y-2">
-                            <h4 className="font-semibold flex items-center gap-2"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
-                             <div className="pl-6 text-sm">
-                                <p className="font-medium text-foreground">{work.machineName || 'N/A'}</p>
+                            <h4 className="font-semibold flex items-center gap-2 print:text-lg"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
+                             <div className="pl-6 text-sm print:pl-0">
+                                <p className="font-medium text-foreground print:text-base">{work.machineName || 'N/A'}</p>
                             </div>
                         </div>
                          {(work.startTime || work.endTime || work.totalTime) && (
-                            <div className="space-y-2">
-                                <h4 className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
-                                <div className="pl-6 text-sm grid grid-cols-3 gap-2">
+                            <div className="space-y-2 col-span-full">
+                                <h4 className="font-semibold flex items-center gap-2 print:text-lg"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
+                                <div className="pl-6 text-sm grid grid-cols-3 gap-2 print:pl-0">
                                 <div>
-                                    <p className="font-medium text-foreground">Start</p>
+                                    <p className="font-medium text-foreground print:text-base">Start</p>
                                     <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
                                 </div>
                                 <div>
-                                    <p className="font-medium text-foreground">End</p>
+                                    <p className="font-medium text-foreground print:text-base">End</p>
                                     <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
                                 </div>
                                     <div>
-                                    <p className="font-medium text-foreground">Total</p>
+                                    <p className="font-medium text-foreground print:text-base">Total</p>
                                     <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
                                 </div>
                                 </div>
@@ -185,69 +186,59 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                     <div className="space-y-2">
-                        <h4 className="font-semibold">Activity/Work Description</h4>
-                        <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
+                        <h4 className="font-semibold print:text-lg">Activity/Work Description</h4>
+                        <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md print:bg-transparent print:p-0 print:prose-base">
                         <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                         </div>
                     </div>
                     {work.attachments && work.attachments.length > 0 && (
-                      <div className="space-y-2">
-                        <h4 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                      <div className="space-y-4">
+                        <h4 className="font-semibold flex items-center gap-2 print:text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-2 print:gap-6">
                           {work.attachments.map((att, attIndex) => {
                             const isImage = att.type.startsWith('image/');
                             return (
-                              <a 
-                                key={attIndex}
-                                href={att.url} 
-                                download={att.name}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group relative block w-full aspect-square border rounded-md overflow-hidden hover:shadow-md transition-shadow"
-                              >
+                              <div key={attIndex} className="attachment-print-item">
                                 {isImage ? (
-                                    <>
-                                        <Image
-                                            src={att.url}
-                                            alt={att.name}
-                                            fill
-                                            className="object-cover"
-                                        />
-                                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    </>
+                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
+                                    <Image
+                                        src={att.url}
+                                        alt={att.name}
+                                        width={300}
+                                        height={300}
+                                        className="object-cover w-full h-auto"
+                                    />
+                                  </a>
                                 ) : (
-                                    <div className="w-full h-full flex flex-col items-center justify-center bg-muted">
-                                        <FileIcon className="w-12 h-12 text-muted-foreground" />
-                                    </div>
+                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
+                                    <FileIcon className="w-12 h-12 text-muted-foreground" />
+                                  </a>
                                 )}
-                                 <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1.5 truncate">
-                                    {att.name}
-                                </div>
-                              </a>
+                                <p className="text-center text-xs mt-1">{att.name}</p>
+                              </div>
                             )
                           })}
                         </div>
                       </div>
                     )}
-                    {index < report.works.length - 1 && <Separator className="my-8" />}
                 </div>
              ))}
              {report.signature && (
                 <>
-                <Separator/>
-                <div className="space-y-4 pt-4 text-center">
-                    <h3 className="font-semibold text-left flex items-center gap-2">Signature</h3>
-                    <div className="inline-block">
+                <Separator className="signature-print"/>
+                <div className="pt-4 text-center signature-print">
+                    <h3 className="font-semibold text-left flex items-center gap-2 print:text-xl">Signature</h3>
+                    <div className="inline-block mt-4">
                         <div className="relative w-48 h-24">
                         <Image
                             src={report.signature}
                             alt="Signature"
-                            layout="fill"
+                            fill
                             objectFit="contain"
                         />
                         </div>
                         {firstEngineer?.firstName && (
-                        <div className="pt-2 text-center">
+                        <div className="pt-2 text-center border-t mt-2">
                             <p className="font-medium leading-none">
                                 {(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}
                             </p>
@@ -267,9 +258,24 @@ export default function ReportPreviewPage() {
         @media print {
             body {
                 background: white;
+                font-size: 12pt;
             }
             main {
                 padding: 0;
+            }
+            .work-entry-print {
+                page-break-before: always;
+            }
+            .attachment-print-item {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .signature-print {
+                page-break-before: always;
+            }
+            @page {
+                size: A4;
+                margin: 1.5cm;
             }
         }
       `}</style>
