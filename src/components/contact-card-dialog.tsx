@@ -13,8 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Client, ContactPerson } from '@/lib/schema';
-import { Printer, Mail, Phone, Building, Share2, Loader2, Download, Image as ImageIcon } from 'lucide-react';
-import * as htmlToImage from 'html-to-image';
+import { Mail, Phone, Building, Share2, Loader2, Download, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import VCard from 'vcf';
 
@@ -34,7 +33,9 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     if (!contact) return null;
 
     const vCard = new VCard();
-    vCard.set('fn', [contact.firstName, contact.lastName].filter(Boolean).join(' '));
+    const fullName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+    
+    vCard.set('fn', fullName);
     vCard.set('n', [contact.lastName || '', contact.firstName || ''].filter(Boolean).join(';'));
     if (contact.phone) vCard.set('tel', contact.phone, {type: 'work'});
     if (contact.email) vCard.set('email', contact.email, {type: 'work'});
@@ -44,49 +45,41 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
 
     const vcfString = vCard.toString();
     const blob = new Blob([vcfString], { type: "text/vcard;charset=utf-8" });
-    const fileName = `contact-${[contact.firstName, contact.lastName].filter(Boolean).join('-')}.vcf`;
-    return new File([blob], fileName, { type: blob.type });
+    const fileName = `contact-${fullName.replace(/\s/g, '-')}.vcf`;
+    
+    return { blob, fileName };
 
   }, [client, contact]);
 
   const handleShare = async () => {
     if (!contact) return;
     setIsProcessing(true);
-    const vcfFile = generateVcf();
     const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+    
+    let shareText = `${contactName}`;
+    if (client?.name) shareText += `\n${client.name}`;
+    if (contact.phone) shareText += `\nPhone: ${contact.phone}`;
+    if (contact.email) shareText += `\nEmail: ${contact.email}`;
 
     try {
-        if (vcfFile && navigator.canShare && navigator.canShare({ files: [vcfFile] })) {
+        if (navigator.share) {
             await navigator.share({
-                files: [vcfFile],
                 title: `Contact: ${contactName}`,
-                text: `Contact card for ${contactName}`,
+                text: shareText,
             });
         } else {
-            // Fallback to text sharing if VCF file sharing is not supported
-            let shareText = `${contactName}`;
-            if (contact.phone) shareText += `\nPhone: ${contact.phone}`;
-            if (contact.email) shareText += `\nEmail: ${contact.email}`;
-
-            if (navigator.share) {
-                await navigator.share({
-                    title: `Contact: ${contactName}`,
-                    text: shareText,
-                });
-            } else {
-                toast({
-                    title: "Sharing Not Supported",
-                    description: "Your browser doesn't support the Web Share API.",
-                    variant: 'destructive',
-                });
-            }
+             toast({
+                title: "Sharing Not Supported",
+                description: "Your browser doesn't support the Web Share API. Please use the download button instead.",
+                variant: 'destructive',
+            });
         }
     } catch (error: any) {
         if (error.name !== 'AbortError') {
             console.error('Share failed:', error);
             toast({
                 title: 'Share Failed',
-                description: 'Could not share the contact card. Please try downloading it.',
+                description: 'The share action was cancelled or failed.',
                 variant: 'destructive'
             });
         }
@@ -96,46 +89,18 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
   };
 
   const handleDownloadVcf = () => {
-    const vcfFile = generateVcf();
-    if (vcfFile) {
+    const vcfData = generateVcf();
+    if (vcfData) {
+        const { blob, fileName } = vcfData;
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(vcfFile);
-        link.download = vcfFile.name;
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
         URL.revokeObjectURL(link.href);
-    }
-  };
-
-  const handleShareImage = async () => {
-     if (!cardRef.current) return;
-    setIsProcessing(true);
-    try {
-      const fontEmbedCss = `
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
-      `;
-      const dataUrl = await htmlToImage.toPng(cardRef.current, { 
-        cacheBust: true, 
-        pixelRatio: 2,
-        fontEmbedCSS: fontEmbedCss,
-      });
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], 'contact-card.png', { type: blob.type });
-
-      if (navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file] });
-      } else {
-        toast({ title: "Sharing Not Supported", description: "Your browser doesn't support sharing image files directly. Please download instead." });
-      }
-
-    } catch (err) {
-      console.error('oops, something went wrong!', err);
-      toast({
-        title: 'Error Generating Image',
-        description: 'Could not generate the contact card image.',
-        variant: 'destructive'
-      });
-    } finally {
-      setIsProcessing(false);
+    } else {
+        toast({ title: 'Error', description: 'Could not generate VCF file.', variant: 'destructive' });
     }
   };
 
@@ -148,9 +113,9 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         <p className="text-xs text-muted-foreground">{client?.address}</p>
       </div>
       <div>
-        <h4 className="text-xl font-bold font-headline">{contactName}</h4>
-        {contact?.occupation && <p className="text-sm text-primary">{contact.occupation}</p>}
-        <div className="mt-2 text-xs space-y-1 text-muted-foreground">
+        <h4 className="text-xl font-bold font-headline flex items-center gap-2"><User className="w-5 h-5" />{contactName}</h4>
+        {contact?.occupation && <p className="text-sm text-primary ml-7">{contact.occupation}</p>}
+        <div className="mt-2 text-xs space-y-1 text-muted-foreground ml-7">
           {contact?.phone && <p className="flex items-center gap-2"><Phone className="w-3 h-3"/>{contact.phone}</p>}
           {contact?.email && <p className="flex items-center gap-2"><Mail className="w-3 h-3"/>{contact.email}</p>}
         </div>
@@ -178,7 +143,7 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
                 </Button>
                 <Button onClick={handleDownloadVcf} variant="outline" className="flex-1" disabled={isProcessing}>
                     <Download className="mr-2 h-4 w-4" />
-                    Save
+                    Save as Contact
                 </Button>
             </div>
             <div className='flex w-full sm:w-auto'>
