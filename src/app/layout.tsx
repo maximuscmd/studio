@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -25,8 +26,7 @@ export default function RootLayout({
         <SidebarProvider>
           <Sidebar>
             <SidebarHeader>
-              <div className="flex items-center justify-center gap-2 p-4 border-b border-sidebar-border">
-                <h1 className="text-xl font-semibold font-headline text-primary">SOLNA</h1>
+              <div className="flex items-center justify-center gap-2 p-4 border-b border-sidebar-border h-[65px]">
               </div>
             </SidebarHeader>
             <SidebarContent>
@@ -34,6 +34,9 @@ export default function RootLayout({
             </SidebarContent>
           </Sidebar>
           <SidebarInset>
+            <header className="flex items-center justify-end p-4 border-b h-[65px]">
+                <h1 className="text-xl font-semibold font-headline text-primary">SOLNA</h1>
+            </header>
             {children}
           </SidebarInset>
         </SidebarProvider>
