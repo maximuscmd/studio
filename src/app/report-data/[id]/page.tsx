@@ -181,16 +181,16 @@ export default function ReportPreviewPage() {
   const renderStagingContent = () => (
     <div ref={stagingAreaRef} className="absolute -left-[9999px] top-0 w-[210mm] p-10 box-border opacity-0 pointer-events-none">
         <div id="report-header-content">
-            <div className="flex flex-col items-center text-center space-y-4 pb-4">
+            <div className="flex flex-col items-start text-left space-y-4 pb-4">
                 <div className="flex items-center gap-3">
                     <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
                 </div>
                 <div className="w-full">
                     <h2 className="text-2xl font-bold">{report.title}</h2>
                     <p className="text-muted-foreground">
-                    {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                    {report.reportCode && <span className="mx-2">·</span>}
-                    <span>{format(safeDate(report.date), 'PPP')}</span>
+                        {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                        {report.reportCode && <span className="mx-2">·</span>}
+                        <span>{format(safeDate(report.date), 'PPP')}</span>
                     </p>
                 </div>
             </div>
@@ -308,7 +308,11 @@ export default function ReportPreviewPage() {
                             <div className="text-center">
                                 <h4 className="text-sm font-semibold mb-2">Engineer</h4>
                                 <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                                <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
+                                {report.signature ? (
+                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
+                                ) : (
+                                    null
+                                )}
                                 </div>
                                 {report.works?.[0]?.engineer && (
                                 <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
@@ -326,8 +330,10 @@ export default function ReportPreviewPage() {
                           <div key={index} className="text-center">
                             <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                                {approval.signature && (
+                                {approval.signature ? (
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
+                                ) : (
+                                    null
                                 )}
                             </div>
                             {(approval.name || approval.position) && (
