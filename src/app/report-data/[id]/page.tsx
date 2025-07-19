@@ -315,13 +315,7 @@ export default function ReportPreviewPage() {
             .print-only {
                 display: block !important;
             }
-            .work-entry-print {
-                break-inside: avoid;
-            }
-            .prose, .signature-print, .attachments-appendix {
-                break-inside: avoid;
-            }
-            .attachment-print-item {
+            .prose, .signature-print, .attachments-appendix, .attachment-print-item {
                 break-inside: avoid;
             }
             h3, h4 {
