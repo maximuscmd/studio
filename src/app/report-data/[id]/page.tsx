@@ -16,15 +16,18 @@ import Logo from '@/components/logo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-const A4_WIDTH_PX = 794; // 210mm at 96 DPI
-const A4_HEIGHT_PX = 1123; // 297mm at 96 DPI
-const PAGE_PADDING_PX = 40; // Corresponds to p-10
+const A4_WIDTH_PX = 794; 
+const A4_HEIGHT_PX = 1123;
+const PAGE_PADDING_PX = 40;
 const CONTENT_HEIGHT_PX = A4_HEIGHT_PX - (PAGE_PADDING_PX * 2);
 
-// Page component to render a single page of the report
-const ReportPage = ({ children, pageNumber, totalPages }: { children: React.ReactNode, pageNumber: number, totalPages: number }) => (
+const ReportPage = ({ children, pageNumber, totalPages }: { children: React.ReactNode[], pageNumber: number, totalPages: number }) => (
   <div className="w-[210mm] h-[297mm] mx-auto bg-white shadow-lg p-10 box-border flex flex-col mb-8 relative">
-    <div className="flex-grow">{children}</div>
+    <div className="flex-grow">
+      {children.map((child, index) => (
+        <div key={index} dangerouslySetInnerHTML={{ __html: (child as any).outerHTML }} />
+      ))}
+    </div>
     <div className="text-center text-xs text-muted-foreground pt-4">
       Page {pageNumber} of {totalPages}
     </div>
@@ -39,9 +42,7 @@ export default function ReportPreviewPage() {
   const [isPrinting, setIsPrinting] = useState(false);
   const [paginatedContent, setPaginatedContent] = useState<React.ReactNode[][]>([]);
 
-  // Ref for the staging area where content is measured
   const stagingAreaRef = useRef<HTMLDivElement>(null);
-  // Refs for each page to be rendered to PDF
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -53,75 +54,52 @@ export default function ReportPreviewPage() {
     }
   }, [reportId, reports]);
 
-  const paginateContent = useCallback(() => {
+  const paginateContent = useCallback(async () => {
     if (!stagingAreaRef.current) return;
 
-    const allPages: React.ReactNode[][] = [];
-    let currentPage: React.ReactNode[] = [];
+    // Wait for all images in the staging area to load
+    const images = Array.from(stagingAreaRef.current.getElementsByTagName('img'));
+    const imageLoadPromises = images.map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve(); // Resolve even on error to not block pagination
+      });
+    });
+    await Promise.all(imageLoadPromises);
+    
+    // Slight delay to ensure layout is final after images load
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+
+    const allPages: HTMLElement[][] = [];
+    let currentPage: HTMLElement[] = [];
     let currentHeight = 0;
     
-    // 1. Get header and measure it
-    const headerNode = stagingAreaRef.current.querySelector('#report-header-content');
-    if (headerNode) {
-      const headerHeight = (headerNode as HTMLElement).offsetHeight;
-      if (headerHeight > CONTENT_HEIGHT_PX) { // Extremely unlikely case
-          console.warn("Header is taller than a page.");
-      }
-      currentPage.push(headerNode.cloneNode(true));
-      currentHeight += headerHeight;
-    }
+    const allNodes = Array.from(stagingAreaRef.current.children) as HTMLElement[];
 
-    // 2. Iterate through work entries
-    const workNodes = stagingAreaRef.current.querySelectorAll('.work-entry-staging');
-    workNodes.forEach(workNode => {
-      const workElements = Array.from(workNode.children);
+    allNodes.forEach(node => {
+      const nodeHeight = node.offsetHeight + (parseInt(getComputedStyle(node).marginTop) || 0) + (parseInt(getComputedStyle(node).marginBottom) || 0);
       
-      for(const element of workElements) {
-          const elHeight = (element as HTMLElement).offsetHeight;
-          
-          if(currentHeight + elHeight > CONTENT_HEIGHT_PX && currentPage.length > 0) {
-              allPages.push(currentPage);
-              currentPage = [];
-              currentHeight = 0;
-          }
-
-          currentPage.push(element.cloneNode(true));
-          currentHeight += elHeight;
+      if (currentHeight + nodeHeight > CONTENT_HEIGHT_PX && currentPage.length > 0) {
+        allPages.push(currentPage);
+        currentPage = [];
+        currentHeight = 0;
       }
+      
+      currentPage.push(node);
+      currentHeight += nodeHeight;
     });
 
-    // 3. Handle signature
-    const signatureNode = stagingAreaRef.current.querySelector('.signature-staging');
-    if (signatureNode) {
-        const signatureHeight = (signatureNode as HTMLElement).offsetHeight;
-        if(currentHeight + signatureHeight > CONTENT_HEIGHT_PX && currentPage.length > 0) {
-            allPages.push(currentPage);
-            currentPage = [];
-            currentHeight = 0;
-        }
-        currentPage.push(signatureNode.cloneNode(true));
-    }
-
-
-    // Add the last page if it has content
     if (currentPage.length > 0) {
       allPages.push(currentPage);
     }
-    
-    // Convert cloned nodes to React elements
-    const reactPages = allPages.map(pageNodes =>
-        pageNodes.map((node, index) => (
-            <div key={index} dangerouslySetInnerHTML={{ __html: (node as HTMLElement).outerHTML }} />
-        ))
-    );
-    
-    setPaginatedContent(reactPages);
+
+    setPaginatedContent(allPages);
   }, []);
 
 
   useEffect(() => {
-    // We need to wait for the report data and then for the staging area to render.
-    // A small timeout gives the browser time to render the staging content for measurement.
     if (report && !loading) {
       const timer = setTimeout(paginateContent, 100);
       return () => clearTimeout(timer);
@@ -237,9 +215,9 @@ export default function ReportPreviewPage() {
             </div>
         </div>
         {report.works?.map((work, index) => (
-            <div key={index} className="work-entry-staging">
-                <div style={{pageBreakInside: "avoid"}}>
-                    <Separator className="my-8" />
+            <>
+                <Separator key={`sep-${index}`} className="my-8" />
+                <div key={`work-header-${index}`} style={{pageBreakInside: "avoid"}}>
                     <div className="flex justify-between items-start pt-4">
                         <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
                         {work.date && (
@@ -250,7 +228,7 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-                <div className="grid md:grid-cols-2 gap-6 mt-4" style={{pageBreakInside: "avoid"}}>
+                <div key={`work-details-${index}`} className="grid md:grid-cols-2 gap-6 mt-4" style={{pageBreakInside: "avoid"}}>
                     <div className="space-y-2">
                         <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
                         <div className="pl-6 text-sm">
@@ -290,41 +268,40 @@ export default function ReportPreviewPage() {
                         </div>
                     )}
                 </div>
-                <div className="space-y-2 mt-4 prose prose-sm dark:prose-invert max-w-none" style={{pageBreakInside: "avoid"}}>
+                <div key={`work-content-${index}`} className="space-y-2 mt-4 prose prose-sm dark:prose-invert max-w-none" style={{pageBreakInside: "avoid"}}>
                     <h4 className="font-semibold text-lg">Activity/Work Description</h4>
                     <div className="bg-muted/50 p-4 rounded-md">
                         <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                     </div>
                 </div>
                 {work.attachments && work.attachments.length > 0 && (
-                    <div className="space-y-2 pt-4 attachment-section-staging">
-                        <h4 className="font-semibold flex items-center gap-2 text-lg" style={{pageBreakAfter: "avoid"}}><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-                        {work.attachments.map((att, attIndex) => (
-                            <div key={attIndex} className="flex flex-col gap-2" style={{pageBreakInside: "avoid"}}>
-                                {att.type.startsWith('image/') ? (
-                                    <Image
-                                        src={att.url}
-                                        alt={att.comment || att.name}
-                                        width={200}
-                                        height={200}
-                                        className="object-cover w-full h-auto border rounded-md"
-                                    />
-                                ) : (
-                                <div className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
-                                    <FileIcon className="w-12 h-12 text-muted-foreground" />
-                                </div>
-                                )}
-                                {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
+                  <>
+                    <h4 key={`att-header-${index}`} className="font-semibold flex items-center gap-2 text-lg pt-4" style={{pageBreakAfter: "avoid"}}><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                    <div key={`att-grid-${index}`} className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+                    {work.attachments.map((att, attIndex) => (
+                        <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{pageBreakInside: "avoid"}}>
+                            {att.type.startsWith('image/') ? (
+                                <img
+                                    src={att.url}
+                                    alt={att.comment || att.name}
+                                    crossOrigin="anonymous"
+                                    className="object-cover w-full h-auto border rounded-md"
+                                />
+                            ) : (
+                            <div className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
+                                <FileIcon className="w-12 h-12 text-muted-foreground" />
                             </div>
-                        ))}
+                            )}
+                            {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
                         </div>
+                    ))}
                     </div>
+                  </>
                 )}
-            </div>
+            </>
         ))}
         {report.signature && (
-            <div className="signature-staging" style={{pageBreakInside: "avoid"}}>
+            <div style={{pageBreakInside: "avoid"}}>
                 <div className="pt-8">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signature</h3>
@@ -384,7 +361,7 @@ export default function ReportPreviewPage() {
           paginatedContent.map((page, index) => (
             <div key={index} ref={el => pageRefs.current[index] = el}>
                 <ReportPage pageNumber={index + 1} totalPages={paginatedContent.length}>
-                    {page}
+                    {page as React.ReactNode[]}
                 </ReportPage>
             </div>
           ))
