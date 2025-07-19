@@ -27,6 +27,12 @@ interface ContactCardDialogProps {
   contact: ContactPerson | null;
 }
 
+async function getFontCss() {
+    const response = await fetch('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
+    return response.text();
+}
+
+
 export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactCardDialogProps) {
   const { toast } = useToast();
   const cardPreviewRef = useRef<HTMLDivElement>(null);
@@ -45,15 +51,20 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     window.open(whatsappUrl, '_blank');
   };
 
-  const handleDownloadPdf = useCallback(() => {
+  const handleDownloadPdf = useCallback(async () => {
     if (!cardPreviewRef.current || !client || !contact) {
       toast({ title: 'Error', description: 'Could not generate PDF. Missing data.', variant: 'destructive' });
       return;
     }
 
-    toPng(cardPreviewRef.current, { cacheBust: true, pixelRatio: 3 })
-      .then((dataUrl) => {
-        // Business card standard size: 85mm x 55mm
+    try {
+        const fontCss = await getFontCss();
+        const dataUrl = await toPng(cardPreviewRef.current, { 
+            cacheBust: true, 
+            pixelRatio: 3,
+            fontEmbedCss: fontCss,
+        });
+        
         const pdf = new jsPDF({
             orientation: 'landscape',
             unit: 'mm',
@@ -65,11 +76,10 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').replace(/\s/g, '-');
         pdf.save(`kartu-nama-${contactName}.pdf`);
         toast({ title: 'Success', description: 'Business card PDF has been downloaded.' });
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error(err);
         toast({ title: 'Error', description: 'Failed to generate PDF.', variant: 'destructive' });
-      });
+      }
   }, [client, contact, toast]);
 
 
@@ -81,17 +91,19 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         printWindow.document.write('<style>body { margin: 0; } .card-container { display: inline-block; transform: scale(2.5); transform-origin: top left; } img { max-width: 100%; height: auto; }</style>');
         printWindow.document.write('</head><body><div class="card-container">');
         
-        toPng(cardPreviewRef.current, { cacheBust: true, pixelRatio: 3 })
-            .then(dataUrl => {
-                printWindow.document.write(`<img src="${dataUrl}" />`);
-                printWindow.document.write('</div></body></html>');
-                printWindow.document.close();
-                printWindow.focus();
-                setTimeout(() => {
-                    printWindow.print();
-                    printWindow.close();
-                }, 500);
-            });
+        getFontCss().then(fontCss => {
+            toPng(cardPreviewRef.current, { cacheBust: true, pixelRatio: 3, fontEmbedCss: fontCss })
+                .then(dataUrl => {
+                    printWindow.document.write(`<img src="${dataUrl}" />`);
+                    printWindow.document.write('</div></body></html>');
+                    printWindow.document.close();
+                    printWindow.focus();
+                    setTimeout(() => {
+                        printWindow.print();
+                        printWindow.close();
+                    }, 500);
+                });
+        });
     }
   };
   
