@@ -152,6 +152,13 @@ export default function NewReportPage() {
     updatedAttachments.splice(attachmentIndex, 1);
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
+
+  const handleAttachmentNameChange = (workIndex: number, attachmentIndex: number, newName: string) => {
+    const currentWork = getValues(`works.${workIndex}`);
+    const updatedAttachments = [...(currentWork.attachments || [])];
+    updatedAttachments[attachmentIndex].name = newName;
+    update(workIndex, { ...currentWork, attachments: updatedAttachments });
+  };
   
   const handleGenerateContent = async (workIndex: number) => {
     const keywords = getValues(`works.${workIndex}.content`);
@@ -624,6 +631,7 @@ export default function NewReportPage() {
                                 key={attIndex} 
                                 attachment={att} 
                                 onRemove={() => removeAttachment(index, attIndex)}
+                                onNameChange={(newName) => handleAttachmentNameChange(index, attIndex, newName)}
                                />
                             ))}
                           </div>
