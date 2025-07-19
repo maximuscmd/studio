@@ -121,23 +121,30 @@ export default function EditReportPage() {
       setReport(foundReport);
       const reportDate = foundReport.date instanceof Date ? foundReport.date : new Date(foundReport.date);
       const sanitizedReport = {
-          ...foundReport,
-          date: reportDate,
           title: foundReport.title || '',
           reportCode: foundReport.reportCode || '',
+          date: reportDate,
           clientName: foundReport.clientName || '',
           signature: foundReport.signature || '',
           works: (foundReport.works && foundReport.works.length > 0) 
           ? foundReport.works.map(w => ({
-              ...w,
               date: w.date instanceof Date ? w.date : new Date(w.date),
               machineName: w.machineName || '',
               content: w.content || '',
               startTime: w.startTime || '',
               endTime: w.endTime || '',
               totalTime: w.totalTime || '',
-              engineer: w.engineer || { firstName: '', lastName: '', specialization: '' },
-              attachments: w.attachments?.map(att => ({ ...att, comment: att.comment || '' })) || [],
+              engineer: {
+                firstName: w.engineer?.firstName || '',
+                lastName: w.engineer?.lastName || '',
+                specialization: w.engineer?.specialization || '',
+              },
+              attachments: w.attachments?.map(att => ({ 
+                name: att.name || '',
+                type: att.type || '',
+                url: att.url || '',
+                comment: att.comment || '' 
+              })) || [],
               }))
           : [{ ...defaultWorkEntry, date: reportDate }],
       };

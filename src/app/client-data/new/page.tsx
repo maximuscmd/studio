@@ -20,6 +20,8 @@ import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
+const defaultContactPerson = { firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
+
 export default function NewClientPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -34,7 +36,7 @@ export default function NewClientPage() {
       email: '',
       phone: '',
       address: '',
-      contactPersons: [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+      contactPersons: [defaultContactPerson],
     },
   });
 
@@ -187,7 +189,7 @@ export default function NewClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' })}
+                      onClick={() => append(defaultContactPerson)}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person

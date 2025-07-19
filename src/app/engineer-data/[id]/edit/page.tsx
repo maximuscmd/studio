@@ -50,7 +50,16 @@ export default function EditEngineerPage() {
     }
     const engineer = engineers.find(e => e.id === engineerId);
     if (engineer) {
-      form.reset(engineer);
+      form.reset({
+        firstName: engineer.firstName || '',
+        lastName: engineer.lastName || '',
+        companyName: engineer.companyName || '',
+        code: engineer.code || '',
+        email: engineer.email || '',
+        phone: engineer.phone || '',
+        address: engineer.address || '',
+        specialization: engineer.specialization || '',
+      });
       setLoading(false);
     }
   }, [engineerId, engineers, form, engineersLoading]);

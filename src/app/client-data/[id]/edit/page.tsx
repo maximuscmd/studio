@@ -22,6 +22,8 @@ import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
+const defaultContactPerson = { firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
+
 export default function EditClientPage() {
   const router = useRouter();
   const params = useParams();
@@ -57,8 +59,19 @@ export default function EditClientPage() {
     const client = clients.find(c => c.id === clientId);
     if (client) {
       form.reset({
-          ...client,
-          contactPersons: client.contactPersons?.length ? client.contactPersons : [{ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' }],
+          name: client.name || '',
+          code: client.code || '',
+          email: client.email || '',
+          phone: client.phone || '',
+          address: client.address || '',
+          contactPersons: client.contactPersons?.length ? client.contactPersons.map(cp => ({
+            firstName: cp.firstName || '',
+            lastName: cp.lastName || '',
+            email: cp.email || '',
+            phone: cp.phone || '',
+            address: cp.address || '',
+            occupation: cp.occupation || '',
+          })) : [defaultContactPerson],
       });
       setLoading(false);
     }
@@ -233,7 +246,7 @@ export default function EditClientPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' })}
+                      onClick={() => append(defaultContactPerson)}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Contact Person
