@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -16,12 +16,33 @@ import Logo from '@/components/logo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
+const A4_WIDTH_PX = 794; // 210mm at 96 DPI
+const A4_HEIGHT_PX = 1123; // 297mm at 96 DPI
+const PAGE_PADDING_PX = 40; // Corresponds to p-10
+const CONTENT_HEIGHT_PX = A4_HEIGHT_PX - (PAGE_PADDING_PX * 2);
+
+// Page component to render a single page of the report
+const ReportPage = ({ children, pageNumber, totalPages }: { children: React.ReactNode, pageNumber: number, totalPages: number }) => (
+  <div className="w-[210mm] h-[297mm] mx-auto bg-white shadow-lg p-10 box-border flex flex-col mb-8 relative">
+    <div className="flex-grow">{children}</div>
+    <div className="text-center text-xs text-muted-foreground pt-4">
+      Page {pageNumber} of {totalPages}
+    </div>
+  </div>
+);
+
+
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
-  const printAreaRef = useRef<HTMLDivElement>(null);
+  const [paginatedContent, setPaginatedContent] = useState<React.ReactNode[][]>([]);
+
+  // Ref for the staging area where content is measured
+  const stagingAreaRef = useRef<HTMLDivElement>(null);
+  // Refs for each page to be rendered to PDF
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -31,62 +52,128 @@ export default function ReportPreviewPage() {
       setReport(foundReport);
     }
   }, [reportId, reports]);
-  
-  const handlePrint = async () => {
-    if (!printAreaRef.current || !report) return;
-    setIsPrinting(true);
+
+  const paginateContent = useCallback(() => {
+    if (!stagingAreaRef.current) return;
+
+    const allPages: React.ReactNode[][] = [];
+    let currentPage: React.ReactNode[] = [];
+    let currentHeight = 0;
     
-    const originalTitle = document.title;
+    // 1. Get header and measure it
+    const headerNode = stagingAreaRef.current.querySelector('#report-header-content');
+    if (headerNode) {
+      const headerHeight = (headerNode as HTMLElement).offsetHeight;
+      if (headerHeight > CONTENT_HEIGHT_PX) { // Extremely unlikely case
+          console.warn("Header is taller than a page.");
+      }
+      currentPage.push(headerNode.cloneNode(true));
+      currentHeight += headerHeight;
+    }
+
+    // 2. Iterate through work entries
+    const workNodes = stagingAreaRef.current.querySelectorAll('.work-entry-staging');
+    workNodes.forEach(workNode => {
+      const workElements = Array.from(workNode.children);
+      
+      for(const element of workElements) {
+          const elHeight = (element as HTMLElement).offsetHeight;
+          
+          if(currentHeight + elHeight > CONTENT_HEIGHT_PX && currentPage.length > 0) {
+              allPages.push(currentPage);
+              currentPage = [];
+              currentHeight = 0;
+          }
+
+          currentPage.push(element.cloneNode(true));
+          currentHeight += elHeight;
+      }
+    });
+
+    // 3. Handle signature
+    const signatureNode = stagingAreaRef.current.querySelector('.signature-staging');
+    if (signatureNode) {
+        const signatureHeight = (signatureNode as HTMLElement).offsetHeight;
+        if(currentHeight + signatureHeight > CONTENT_HEIGHT_PX && currentPage.length > 0) {
+            allPages.push(currentPage);
+            currentPage = [];
+            currentHeight = 0;
+        }
+        currentPage.push(signatureNode.cloneNode(true));
+    }
+
+
+    // Add the last page if it has content
+    if (currentPage.length > 0) {
+      allPages.push(currentPage);
+    }
+    
+    // Convert cloned nodes to React elements
+    const reactPages = allPages.map(pageNodes =>
+        pageNodes.map((node, index) => (
+            <div key={index} dangerouslySetInnerHTML={{ __html: (node as HTMLElement).outerHTML }} />
+        ))
+    );
+    
+    setPaginatedContent(reactPages);
+  }, []);
+
+
+  useEffect(() => {
+    // We need to wait for the report data and then for the staging area to render.
+    // A small timeout gives the browser time to render the staging content for measurement.
+    if (report && !loading) {
+      const timer = setTimeout(paginateContent, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [report, loading, paginateContent]);
+
+  const handlePrint = async () => {
+    if (pageRefs.current.length === 0 || !report) return;
+    setIsPrinting(true);
+
     const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
     const fileName = `${reportCode || 'Service-Report'}.pdf`;
-    document.title = fileName;
-
+    
+    const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: 'a4',
+    });
+    
     try {
-        const canvas = await html2canvas(printAreaRef.current, {
-            scale: 2, // Higher resolution
-            useCORS: true,
-            logging: false,
-        });
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF({
-            orientation: 'p',
-            unit: 'mm',
-            format: 'a4',
-        });
-
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        const ratio = canvasWidth / pdfWidth;
-        const imgHeight = canvasHeight / ratio;
-
-        let heightLeft = imgHeight;
-        let position = 0;
-
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position = heightLeft - imgHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
+        for (let i = 0; i < pageRefs.current.length; i++) {
+            const pageElement = pageRefs.current[i];
+            if (pageElement) {
+                const canvas = await html2canvas(pageElement, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                
+                if (i > 0) {
+                    pdf.addPage();
+                }
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            }
         }
-
         pdf.save(fileName);
-    } catch (error) {
+    } catch(error) {
         console.error("Error generating PDF:", error);
     } finally {
         setIsPrinting(false);
-        document.title = originalTitle;
     }
-};
+  };
 
-  if (loading && !report) {
+  const safeDate = (d: any) => d instanceof Date ? d : new Date(d);
+
+  if (loading || !report) {
     return (
-      <main className="flex-1 p-6 md:p-8 bg-muted">
+      <main className="flex-1 p-6 md:p-8 bg-muted/50">
         <div className="flex items-center gap-4 mb-8">
            <Skeleton className="h-10 w-10 rounded-md" />
            <Skeleton className="h-8 w-48" />
@@ -114,179 +201,136 @@ export default function ReportPreviewPage() {
     );
   }
 
-  const safeDate = (d: any) => d instanceof Date ? d : new Date(d);
-
-  return (
-    <>
-    <main className="flex-1 p-6 md:p-8 bg-muted/50">
-      <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/report-data">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back to reports</span>
-            </Link>
-          </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
-        </div>
-        <div className="flex gap-2">
-           <Button variant="outline" onClick={handlePrint} disabled={isPrinting}>
-            {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
-            {isPrinting ? 'Generating PDF...' : 'Save as PDF'}
-          </Button>
-          <Button asChild>
-            <Link href={`/report-data/${report.id}/edit`}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit
-            </Link>
-          </Button>
-        </div>
-      </div>
-      
-       <div 
-        id="print-area" 
-        ref={printAreaRef}
-        className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg p-10 box-border"
-        >
-            <div id="report-header-content">
-                <div className="flex flex-col items-center text-center space-y-4 pb-4">
-                    <div className="flex items-center gap-3">
-                        <Logo />
-                        <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">CS Insight</h1>
-                    </div>
-                    <div className="w-full">
-                        <h2 className="text-2xl font-bold">{report.title}</h2>
-                        <p className="text-muted-foreground">
-                        {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                        {report.reportCode && <span className="mx-2">·</span>}
-                        <span>{format(safeDate(report.date), 'PPP')}</span>
-                        </p>
-                    </div>
+  const renderStagingContent = () => (
+    <div ref={stagingAreaRef} className="absolute -left-[9999px] top-0 w-[210mm] p-10 box-border opacity-0 pointer-events-none">
+        <div id="report-header-content">
+            <div className="flex flex-col items-center text-center space-y-4 pb-4">
+                <div className="flex items-center gap-3">
+                    <Logo />
+                    <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">CS Insight</h1>
                 </div>
-                <Separator />
-                <div className="grid md:grid-cols-2 gap-6 pt-8">
-                    <div className="space-y-4">
-                        <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
-                        <div className="pl-6 text-sm">
-                            <p className="font-medium text-foreground text-base">{report.clientName}</p>
-                            {report.client && (
-                                <div className="text-muted-foreground text-sm">
-                                    {report.client.code && <p>Code: {report.client.code}</p>}
-                                    {report.client.email && <p>{report.client.email}</p>}
-                                    {report.client.phone && <p>{report.client.phone}</p>}
-                                    {report.client.address && <p>{report.client.address}</p>}
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                <div className="w-full">
+                    <h2 className="text-2xl font-bold">{report.title}</h2>
+                    <p className="text-muted-foreground">
+                    {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                    {report.reportCode && <span className="mx-2">·</span>}
+                    <span>{format(safeDate(report.date), 'PPP')}</span>
+                    </p>
                 </div>
             </div>
-            
-            {report.works?.map((work, index) => (
-                <div key={index} className="work-entry-print space-y-4 pt-8">
-                    <Separator />
-                    <div className="flex justify-between items-start pt-4">
-                    <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
-                    {work.date && (
-                        <div className="flex items-center gap-2 text-base text-muted-foreground">
-                        <Calendar className="h-4 w-4" />
-                        <span>{format(safeDate(work.date), 'PPP')}</span>
-                        </div>
-                    )}
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
-                            <div className="pl-6 text-sm">
-                            {work.engineer?.firstName ? (
-                                <>
-                                    <p className="font-medium text-foreground text-base">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && <p className="text-muted-foreground text-sm">{work.engineer.specialization}</p>}
-                                </>
-                            ) : (
-                                <p className="text-muted-foreground">No engineer assigned.</p>
-                            )}
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <h4 className="font-semibold flex items-center gap-2 text-lg"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
-                                <div className="pl-6 text-sm">
-                                <p className="font-medium text-foreground text-base">{work.machineName || 'N/A'}</p>
-                            </div>
-                        </div>
-                        {(work.startTime || work.endTime || work.totalTime) && (
-                            <div className="space-y-2 col-span-full">
-                                <h4 className="font-semibold flex items-center gap-2 text-lg"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
-                                <div className="pl-6 text-sm grid grid-cols-3 gap-2">
-                                <div>
-                                    <p className="font-medium text-foreground text-base">Start</p>
-                                    <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
-                                </div>
-                                <div>
-                                    <p className="font-medium text-foreground text-base">End</p>
-                                    <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
-                                </div>
-                                    <div>
-                                    <p className="font-medium text-foreground text-base">Total</p>
-                                    <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
-                                </div>
-                                </div>
+            <Separator />
+            <div className="grid md:grid-cols-2 gap-6 pt-8">
+                <div className="space-y-4">
+                    <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
+                    <div className="pl-6 text-sm">
+                        <p className="font-medium text-foreground text-base">{report.clientName}</p>
+                        {report.client && (
+                            <div className="text-muted-foreground text-sm">
+                                {report.client.code && <p>Code: {report.client.code}</p>}
+                                {report.client.email && <p>{report.client.email}</p>}
+                                {report.client.phone && <p>{report.client.phone}</p>}
+                                {report.client.address && <p>{report.client.address}</p>}
                             </div>
                         )}
                     </div>
+                </div>
+            </div>
+        </div>
+        {report.works?.map((work, index) => (
+            <div key={index} className="work-entry-staging">
+                <div style={{pageBreakInside: "avoid"}}>
+                    <Separator className="my-8" />
+                    <div className="flex justify-between items-start pt-4">
+                        <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
+                        {work.date && (
+                            <div className="flex items-center gap-2 text-base text-muted-foreground">
+                            <Calendar className="h-4 w-4" />
+                            <span>{format(safeDate(work.date), 'PPP')}</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+                <div className="grid md:grid-cols-2 gap-6 mt-4" style={{pageBreakInside: "avoid"}}>
                     <div className="space-y-2">
-                        <h4 className="font-semibold text-lg">Activity/Work Description</h4>
-                        <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
-                        <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
+                        <div className="pl-6 text-sm">
+                        {work.engineer?.firstName ? (
+                            <>
+                                <p className="font-medium text-foreground text-base">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                {work.engineer.specialization && <p className="text-muted-foreground text-sm">{work.engineer.specialization}</p>}
+                            </>
+                        ) : (
+                            <p className="text-muted-foreground">No engineer assigned.</p>
+                        )}
                         </div>
                     </div>
-                    {work.attachments && work.attachments.length > 0 && (
-                        <div className="space-y-2 pt-2 attachments-appendix">
-                            <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-                            {work.attachments.map((att, attIndex) => {
-                                const isImage = att.type.startsWith('image/');
-                                return (
-                                <div key={attIndex} className="attachment-print-item flex flex-col gap-2">
-                                    {isImage ? (
-                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
-                                        <Image
-                                            src={att.url}
-                                            alt={att.comment || att.name}
-                                            width={200}
-                                            height={200}
-                                            className="object-cover w-full h-auto"
-                                        />
-                                    </a>
-                                    ) : (
-                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
-                                        <FileIcon className="w-12 h-12 text-muted-foreground" />
-                                    </a>
-                                    )}
-                                    <div className="text-xs text-center">
-                                        {att.comment && <p className="text-muted-foreground whitespace-pre-wrap">{att.comment}</p>}
-                                    </div>
-                                </div>
-                                )
-                            })}
+                    <div className="space-y-2">
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
+                            <div className="pl-6 text-sm">
+                            <p className="font-medium text-foreground text-base">{work.machineName || 'N/A'}</p>
+                        </div>
+                    </div>
+                    {(work.startTime || work.endTime || work.totalTime) && (
+                        <div className="space-y-2 col-span-full">
+                            <h4 className="font-semibold flex items-center gap-2 text-lg"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
+                            <div className="pl-6 text-sm grid grid-cols-3 gap-2">
+                            <div>
+                                <p className="font-medium text-foreground text-base">Start</p>
+                                <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p className="font-medium text-foreground text-base">End</p>
+                                <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
+                            </div>
+                                <div>
+                                <p className="font-medium text-foreground text-base">Total</p>
+                                <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
+                            </div>
                             </div>
                         </div>
                     )}
                 </div>
-            ))}
-            {report.signature && (
-                <div className="pt-8 signature-print">
+                <div className="space-y-2 mt-4 prose prose-sm dark:prose-invert max-w-none" style={{pageBreakInside: "avoid"}}>
+                    <h4 className="font-semibold text-lg">Activity/Work Description</h4>
+                    <div className="bg-muted/50 p-4 rounded-md">
+                        <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
+                    </div>
+                </div>
+                {work.attachments && work.attachments.length > 0 && (
+                    <div className="space-y-2 pt-4 attachment-section-staging">
+                        <h4 className="font-semibold flex items-center gap-2 text-lg" style={{pageBreakAfter: "avoid"}}><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+                        {work.attachments.map((att, attIndex) => (
+                            <div key={attIndex} className="flex flex-col gap-2" style={{pageBreakInside: "avoid"}}>
+                                {att.type.startsWith('image/') ? (
+                                    <Image
+                                        src={att.url}
+                                        alt={att.comment || att.name}
+                                        width={200}
+                                        height={200}
+                                        className="object-cover w-full h-auto border rounded-md"
+                                    />
+                                ) : (
+                                <div className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
+                                    <FileIcon className="w-12 h-12 text-muted-foreground" />
+                                </div>
+                                )}
+                                {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
+                            </div>
+                        ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        ))}
+        {report.signature && (
+            <div className="signature-staging" style={{pageBreakInside: "avoid"}}>
+                <div className="pt-8">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signature</h3>
                     <div className="inline-block mt-4 text-center w-full">
                         <div className="relative w-48 h-24 mx-auto">
-                        <Image
-                            src={report.signature}
-                            alt="Signature"
-                            fill
-                            style={{objectFit: "contain"}}
-                        />
+                        <Image src={report.signature} alt="Signature" fill style={{objectFit: "contain"}} />
                         </div>
                         {report.works?.[0]?.engineer && (
                         <div className="pt-2 text-center border-t mt-2 inline-block">
@@ -300,32 +344,57 @@ export default function ReportPreviewPage() {
                         )}
                     </div>
                 </div>
-            )}
-        </div>
-    </main>
+            </div>
+        )}
+    </div>
+  );
 
-    <style jsx global>{`
-        @media print {
-            body {
-                background-color: #fff;
-            }
-            main {
-                padding: 0;
-            }
-            .print-only {
-                display: block !important;
-            }
-            .prose, .signature-print, .attachments-appendix, .attachment-print-item {
-                break-inside: avoid;
-            }
-            h3, h4 {
-                page-break-after: avoid;
-            }
-        }
-        .prose p {
-            margin: 0;
-        }
-      `}</style>
+  return (
+    <>
+      <main className="flex-1 p-6 md:p-8 bg-muted/50">
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+              <Link href="/report-data">
+                <ArrowLeft className="h-4 w-4" />
+                <span className="sr-only">Back to reports</span>
+              </Link>
+            </Button>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handlePrint} disabled={isPrinting || paginatedContent.length === 0}>
+              {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+              {isPrinting ? 'Generating PDF...' : 'Save as PDF'}
+            </Button>
+            <Button asChild>
+              <Link href={`/report-data/${report.id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* This is hidden and used only for measuring content */}
+        {renderStagingContent()}
+
+        {/* This is the visible, paginated content */}
+        {paginatedContent.length > 0 ? (
+          paginatedContent.map((page, index) => (
+            <div key={index} ref={el => pageRefs.current[index] = el}>
+                <ReportPage pageNumber={index + 1} totalPages={paginatedContent.length}>
+                    {page}
+                </ReportPage>
+            </div>
+          ))
+        ) : (
+          // Show a skeleton while paginating
+          <div className="max-w-4xl mx-auto">
+            <Skeleton className="w-[210mm] h-[297mm]"/>
+          </div>
+        )}
+      </main>
     </>
   );
 }
