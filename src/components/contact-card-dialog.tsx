@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Client, ContactPerson } from '@/lib/schema';
-import { Mail, Phone, Building, Share2, Loader2, Download, User } from 'lucide-react';
+import { Mail, Phone, Building, Download, User, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import VCard from 'vcf';
 
@@ -26,7 +26,6 @@ interface ContactCardDialogProps {
 
 export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactCardDialogProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
   
   const generateVcf = useCallback(() => {
@@ -51,40 +50,29 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
 
   }, [client, contact]);
 
-  const handleShare = async () => {
+  const handleCopyToClipboard = async () => {
     if (!contact) return;
-    setIsProcessing(true);
     const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
     
-    let shareText = `${contactName}`;
-    if (client?.name) shareText += `\n${client.name}`;
-    if (contact.phone) shareText += `\nPhone: ${contact.phone}`;
-    if (contact.email) shareText += `\nEmail: ${contact.email}`;
+    let shareText = `*Info Kontak:*\n- Nama: ${contactName}`;
+    if (client?.name) shareText += `\n- Perusahaan: ${client.name}`;
+    if (contact.occupation) shareText += `\n- Posisi: ${contact.occupation}`;
+    if (contact.phone) shareText += `\n- Telepon: ${contact.phone}`;
+    if (contact.email) shareText += `\n- Email: ${contact.email}`;
 
     try {
-        if (navigator.share) {
-            await navigator.share({
-                title: `Contact: ${contactName}`,
-                text: shareText,
-            });
-        } else {
-             toast({
-                title: "Sharing Not Supported",
-                description: "Your browser doesn't support the Web Share API. Please use the download button instead.",
-                variant: 'destructive',
-            });
-        }
-    } catch (error: any) {
-        if (error.name !== 'AbortError') {
-            console.error('Share failed:', error);
-            toast({
-                title: 'Share Failed',
-                description: 'The share action was cancelled or failed.',
-                variant: 'destructive'
-            });
-        }
-    } finally {
-        setIsProcessing(false);
+        await navigator.clipboard.writeText(shareText);
+        toast({
+            title: "Tersalin!",
+            description: "Informasi kontak telah disalin ke clipboard.",
+        });
+    } catch (error) {
+        console.error('Failed to copy to clipboard:', error);
+        toast({
+            title: "Gagal Menyalin",
+            description: "Tidak dapat menyalin informasi. Silakan coba lagi.",
+            variant: 'destructive'
+        });
     }
   };
 
@@ -137,13 +125,13 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
             <div className='flex gap-2 w-full sm:w-auto'>
-                 <Button onClick={handleShare} className="flex-1" disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}
-                    Share
+                 <Button onClick={handleCopyToClipboard} className="flex-1">
+                    <Copy className="mr-2 h-4 w-4" />
+                    Salin Info
                 </Button>
-                <Button onClick={handleDownloadVcf} variant="outline" className="flex-1" disabled={isProcessing}>
+                <Button onClick={handleDownloadVcf} variant="outline" className="flex-1">
                     <Download className="mr-2 h-4 w-4" />
-                    Save as Contact
+                    Simpan Kontak
                 </Button>
             </div>
             <div className='flex w-full sm:w-auto'>
