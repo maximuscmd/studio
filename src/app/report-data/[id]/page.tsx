@@ -275,8 +275,8 @@ export default function ReportPreviewPage() {
                     </div>
                 </div>
                 {work.attachments && work.attachments.length > 0 && (
-                  <>
-                    <h4 key={`att-header-${index}`} className="font-semibold flex items-center gap-2 text-lg pt-4" style={{pageBreakAfter: "avoid"}}><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                  <div style={{pageBreakInside: "avoid"}}>
+                    <h4 key={`att-header-${index}`} className="font-semibold flex items-center gap-2 text-lg pt-4"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
                     <div key={`att-grid-${index}`} className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                     {work.attachments.map((att, attIndex) => (
                         <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{pageBreakInside: "avoid"}}>
@@ -296,7 +296,7 @@ export default function ReportPreviewPage() {
                         </div>
                     ))}
                     </div>
-                  </>
+                  </div>
                 )}
             </React.Fragment>
         ))}
@@ -306,26 +306,24 @@ export default function ReportPreviewPage() {
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signatures</h3>
                      <div className="grid grid-cols-3 gap-8 mt-4">
-                        <div className="text-center">
-                            <h4 className="text-sm font-semibold mb-2">Engineer</h4>
-                            {report.signature ? (
-                                <>
-                                    <div className="relative w-48 h-24 mx-auto">
-                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
-                                    </div>
-                                    {report.works?.[0]?.engineer && (
-                                    <div className="pt-2 text-center border-t mt-2 inline-block">
-                                        <p className="font-medium leading-none">
-                                            {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {(report.works[0].engineer.specialization || 'Engineer').trim()}
-                                        </p>
-                                    </div>
-                                    )}
-                                </>
-                            ) : (<div className="h-24" />)}
-                        </div>
+                        {report.signature && (
+                            <div className="text-center">
+                                <h4 className="text-sm font-semibold mb-2">Engineer</h4>
+                                <div className="relative w-48 h-24 mx-auto">
+                                <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
+                                </div>
+                                {report.works?.[0]?.engineer && (
+                                <div className="pt-2 text-center border-t mt-2 inline-block">
+                                    <p className="font-medium leading-none">
+                                        {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {(report.works[0].engineer.specialization || 'Engineer').trim()}
+                                    </p>
+                                </div>
+                                )}
+                            </div>
+                        )}
                        {(report.approvals || []).map((approval, index) => (
                           <div key={index} className="text-center">
                             <h4 className="text-sm font-semibold mb-2">{approval.position || 'Client Approval'}</h4>
