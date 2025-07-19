@@ -326,7 +326,7 @@ export default function ReportPreviewPage() {
                         )}
                        {(report.approvals || []).map((approval, index) => (
                           <div key={index} className="text-center">
-                            <h4 className="text-sm font-semibold mb-2">{approval.position || 'Client Approval'}</h4>
+                            <h4 className="text-sm font-semibold mb-2">{approval.position || `Approval #${index + 1}`}</h4>
                             {approval.signature ? (
                                 <>
                                     <div className="relative w-48 h-24 mx-auto">
@@ -337,7 +337,7 @@ export default function ReportPreviewPage() {
                                         {approval.position && <p className="text-xs text-muted-foreground">{approval.position}</p>}
                                     </div>
                                 </>
-                            ) : <div className="h-24" />}
+                            ) : <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">No Signature</div>}
                           </div>
                        ))}
                     </div>
@@ -396,5 +396,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-    
