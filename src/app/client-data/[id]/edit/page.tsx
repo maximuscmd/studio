@@ -73,8 +73,8 @@ export default function EditClientPage() {
             occupation: cp.occupation || '',
           })) : [defaultContactPerson],
       });
-      setLoading(false);
     }
+    setLoading(false);
   }, [clientId, clients, form, clientsLoading]);
 
   const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
@@ -101,6 +101,7 @@ export default function EditClientPage() {
            </Button>
         ),
       });
+      router.push('/client-data');
     } catch (error) {
       toast({
         title: 'Error',

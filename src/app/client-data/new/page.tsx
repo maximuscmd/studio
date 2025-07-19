@@ -70,6 +70,7 @@ export default function NewClientPage() {
         ),
       });
       form.reset();
+      router.push('/client-data');
     } catch (error) {
        toast({
         title: 'Error Adding Client',

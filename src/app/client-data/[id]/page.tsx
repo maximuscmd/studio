@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { type Client, type ContactPerson } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -17,19 +17,23 @@ import { useClients } from '@/contexts/client-context';
 export default function ClientPreviewPage() {
   const params = useParams();
   const { clients, loading } = useClients();
+  const router = useRouter();
   const [client, setClient] = useState<Client | null>(null);
   const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   useEffect(() => {
-    if (clientId) {
+    if (!loading) {
       const foundClient = clients.find(c => c.id === clientId);
       if (foundClient) {
         setClient(foundClient);
+      } else {
+        // If client not found after loading, maybe redirect or show a message.
+        // For now, it will fall through to the "Client Not Found" message.
       }
     }
-  }, [clientId, clients]);
+  }, [clientId, clients, loading]);
 
   const handlePrint = () => {
     const originalTitle = document.title;
