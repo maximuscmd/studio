@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,16 +18,16 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles, Eye } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles, Eye, Edit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
-import SignaturePad from '@/components/signature-pad';
 import { AttachmentPreview } from '@/components/attachment-preview';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
 import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
+import { SignatureDialog } from '@/components/signature-dialog';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -51,6 +52,7 @@ export default function NewReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachmentProcessing, setAttachmentProcessing] = useState<{ [key: number]: boolean }>({});
   const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
+  const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
@@ -78,6 +80,7 @@ export default function NewReportPage() {
 
   const { watch, setValue, getValues } = form;
   const firstEngineer = watch('works.0.engineer');
+  const signatureValue = watch('signature');
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -160,7 +163,7 @@ export default function NewReportPage() {
 
     const updatedAttachments = [...currentWork.attachments];
     if (updatedAttachments[attachmentIndex]) {
-      updatedAttachments[attachmentIndex].comment = newComment;
+      updatedAttachments[attachmentIndex] = { ...updatedAttachments[attachmentIndex], comment: newComment };
       update(workIndex, { ...currentWork, attachments: updatedAttachments });
     }
   };
@@ -222,6 +225,7 @@ export default function NewReportPage() {
            </Button>
         ),
       });
+      form.reset();
     } catch (error) {
        toast({
         title: 'Error Creating Report',
@@ -235,6 +239,7 @@ export default function NewReportPage() {
   };
 
   return (
+    <>
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
         <Link href="/" passHref>
@@ -658,19 +663,18 @@ export default function NewReportPage() {
                   ))}
                 </div>
                  <div className="space-y-2 rounded-md border p-4">
-                  <FormField
-                    control={form.control}
-                    name="signature"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Signature</FormLabel>
-                        <FormControl>
-                          <SignaturePad {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormLabel>Signature</FormLabel>
+                    <div className="relative w-full h-40 bg-muted rounded-md flex items-center justify-center">
+                        {signatureValue ? (
+                        <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} />
+                        ) : (
+                        <span className="text-sm text-muted-foreground">No signature provided</span>
+                        )}
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => setIsSignatureDialogOpen(true)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        {signatureValue ? 'Edit Signature' : 'Add Signature'}
+                    </Button>
                   {firstEngineer?.firstName && (
                     <div className="pt-2">
                         <p className="font-medium leading-none">
@@ -696,5 +700,15 @@ export default function NewReportPage() {
         </form>
       </Form>
     </main>
+    <SignatureDialog
+        isOpen={isSignatureDialogOpen}
+        onClose={() => setIsSignatureDialogOpen(false)}
+        value={signatureValue}
+        onSave={(newSignature) => {
+          setValue('signature', newSignature, { shouldValidate: true, shouldDirty: true });
+          setIsSignatureDialogOpen(false);
+        }}
+      />
+    </>
   );
 }
