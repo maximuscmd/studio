@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarInset } from '@/components/ui/sidebar';
-import Logo from '@/components/logo';
 import { SidebarNav } from '@/components/sidebar-nav';
 
 export const metadata: Metadata = {
@@ -26,8 +25,7 @@ export default function RootLayout({
         <SidebarProvider>
           <Sidebar>
             <SidebarHeader>
-              <div className="flex items-center gap-2 p-4 border-b border-sidebar-border">
-                <Logo />
+              <div className="flex items-center justify-center gap-2 p-4 border-b border-sidebar-border">
                 <h1 className="text-xl font-semibold font-headline text-primary">SOLNA</h1>
               </div>
             </SidebarHeader>

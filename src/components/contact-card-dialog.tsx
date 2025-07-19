@@ -17,7 +17,6 @@ import { Client, ContactPerson } from '@/lib/schema';
 import { Mail, Phone, Building, Download, User, Printer } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
-import Logo from './logo';
 
 interface ContactCardDialogProps {
   isOpen: boolean;
@@ -159,7 +158,9 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     <div ref={cardPreviewRef} className="w-[336px] h-[204px] bg-card text-card-foreground p-5 flex flex-col justify-between font-body" style={{ fontFamily: 'Inter, sans-serif' }}>
         {/* Header */}
         <div className="flex justify-between items-start">
-            <Logo />
+             <div className="border border-primary text-primary p-2 rounded-lg flex items-center justify-center w-auto h-12 px-4">
+               <span className="font-bold text-xl font-headline leading-tight">SOLNA</span>
+             </div>
             <div className="text-right">
                 <h3 className="text-lg font-bold font-headline" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{client?.name}</h3>
                 <p className="text-xs text-muted-foreground max-w-40 truncate">{client?.address}</p>

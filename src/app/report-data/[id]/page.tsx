@@ -12,7 +12,6 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useReports } from '@/contexts/report-context';
-import Logo from '@/components/logo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -184,7 +183,6 @@ export default function ReportPreviewPage() {
         <div id="report-header-content">
             <div className="flex flex-col items-center text-center space-y-4 pb-4">
                 <div className="flex items-center gap-3">
-                    <Logo />
                     <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
                 </div>
                 <div className="w-full">
@@ -326,7 +324,7 @@ export default function ReportPreviewPage() {
                         )}
                        {(report.approvals || []).map((approval, index) => (
                           <div key={index} className="text-center">
-                            <h4 className="text-sm font-semibold mb-2">{approval.position || `Approval #${index + 1}`}</h4>
+                            <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                 {approval.signature && (
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
