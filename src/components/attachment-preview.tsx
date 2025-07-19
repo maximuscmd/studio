@@ -47,9 +47,6 @@ export function AttachmentPreview({ attachment, onRemove, onCommentChange, class
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground truncate" title={attachment.name}>
-        {attachment.name}
-      </p>
       <Textarea
         value={attachment.comment || ''}
         onChange={(e) => onCommentChange(e.target.value)}
