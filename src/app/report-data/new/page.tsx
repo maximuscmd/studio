@@ -831,7 +831,7 @@ export default function NewReportPage() {
                                   name={`approvals.${index}.name`}
                                   render={({ field }) => (
                                     <FormItem>
-                                      <FormLabel>Client Name</FormLabel>
+                                      <FormLabel>Contact Person Name</FormLabel>
                                       <FormControl>
                                         <Input placeholder="Client's full name" {...field} />
                                       </FormControl>
