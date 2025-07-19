@@ -5,7 +5,7 @@ import { useReducer, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2 } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2, Archive } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -169,6 +169,12 @@ export default function ReportDataPage() {
                   onReportsDeleted={onActionComplete}
                 />
               )}
+               <Button variant="outline" asChild>
+                  <Link href="/report-data/archive">
+                      <Archive className="mr-2 h-4 w-4" />
+                      Archive
+                  </Link>
+              </Button>
               <Button asChild>
                   <Link href="/report-data/new">
                       <PlusCircle className="mr-2 h-4 w-4" />

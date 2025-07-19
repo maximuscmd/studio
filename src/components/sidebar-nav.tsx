@@ -17,13 +17,7 @@ export function SidebarNav() {
           href: "/report-data", 
           label: "Report Data", 
           icon: <FileText />, 
-          active: pathname.startsWith('/report-data') && !pathname.startsWith('/report-data/archive')
-        },
-        { 
-          href: "/report-data/archive", 
-          label: "Archive", 
-          icon: <Archive />, 
-          active: pathname.startsWith('/report-data/archive') 
+          active: pathname.startsWith('/report-data')
         },
     ]
 
