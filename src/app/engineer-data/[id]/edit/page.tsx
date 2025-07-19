@@ -132,6 +132,19 @@ export default function EditEngineerPage() {
             </CardHeader>
             <CardContent className="space-y-6">
                <div className="space-y-4 rounded-md border p-4">
+                 <FormField
+                  control={form.control}
+                  name="companyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. PT. Sentral Service" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="firstName"
@@ -153,19 +166,6 @@ export default function EditEngineerPage() {
                       <FormLabel>Last Name (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. Doe" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="companyName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company Name (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. PT. Sentral Service" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
