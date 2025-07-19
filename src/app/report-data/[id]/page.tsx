@@ -34,68 +34,69 @@ export default function ReportPreviewPage() {
 
   const handlePrint = async () => {
     if (!report) return;
-
+  
     const printArea = document.getElementById('print-area');
     if (!printArea) return;
-
+  
     setIsPrinting(true);
-
+  
     try {
-        const canvas = await html2canvas(printArea, {
-            scale: 2, // Higher scale for better quality
-            useCORS: true,
-            onclone: (document) => {
-                // This is a workaround to make sure styles are applied in html2canvas
-                const printStyleNode = document.createElement('style');
-                printStyleNode.innerHTML = `
-                  #print-area {
-                    background: white;
-                    color: black;
-                  }
-                  .print-header {
-                     display: flex !important;
-                  }
-                `;
-                document.head.appendChild(printStyleNode);
+      const canvas = await html2canvas(printArea, {
+        scale: 2, 
+        useCORS: true,
+        logging: false, 
+        onclone: (document) => {
+          const printStyleNode = document.createElement('style');
+          printStyleNode.innerHTML = `
+            #print-area {
+              display: block !important;
+              background: white;
+              color: black;
             }
-        });
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF({
-            orientation: 'p',
-            unit: 'mm',
-            format: 'a4',
-        });
-
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        const ratio = canvasWidth / canvasHeight;
-        const imgWidth = pdfWidth;
-        const imgHeight = imgWidth / ratio;
-        
-        let heightLeft = imgHeight;
-        let position = 0;
-
+            .print-header {
+               display: flex !important;
+            }
+          `;
+          document.head.appendChild(printStyleNode);
+        }
+      });
+  
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: 'a4',
+      });
+  
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+      const ratio = canvasWidth / canvasHeight;
+      const imgWidth = pdfWidth;
+      const imgHeight = imgWidth / ratio;
+      
+      let heightLeft = imgHeight;
+      let position = 0;
+  
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+  
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
         heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position = heightLeft - imgHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-            heightLeft -= pdfHeight;
-        }
-
-        const reportCode = report.client?.code ? `${report.client.code}_${report.reportCode}` : report.reportCode;
-        const fileName = `${reportCode || 'Service-Report'}.pdf`;
-
-        pdf.save(fileName);
+      }
+  
+      const reportCode = report.client?.code ? `${report.client.code}_${report.reportCode}` : report.reportCode;
+      const fileName = `${reportCode || 'Service-Report'}.pdf`;
+  
+      pdf.save(fileName);
     } catch (error) {
-        console.error("Error generating PDF:", error);
+      console.error("Error generating PDF:", error);
     } finally {
-        setIsPrinting(false);
+      setIsPrinting(false);
     }
   };
   
@@ -259,13 +260,13 @@ export default function ReportPreviewPage() {
                           </div>
                       </div>
                        {work.attachments && work.attachments.length > 0 && (
-                          <div className="space-y-2 pt-2 attachments-appendix break-inside-avoid">
+                          <div className="space-y-2 pt-2 attachments-appendix">
                               <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-2">
                               {work.attachments.map((att, attIndex) => {
                                   const isImage = att.type.startsWith('image/');
                                   return (
-                                  <div key={attIndex} className="attachment-print-item flex flex-col gap-2 break-inside-avoid">
+                                  <div key={attIndex} className="attachment-print-item flex flex-col gap-2">
                                       {isImage ? (
                                       <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
                                           <Image
@@ -294,7 +295,7 @@ export default function ReportPreviewPage() {
                ))}
 
                {report.signature && (
-                  <div className="pt-4 signature-print break-inside-avoid">
+                  <div className="pt-4 signature-print">
                       <Separator />
                       <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signature</h3>
                       <div className="inline-block mt-4 text-center w-full">
