@@ -309,11 +309,11 @@ export default function ReportPreviewPage() {
                         {report.signature && (
                             <div className="text-center">
                                 <h4 className="text-sm font-semibold mb-2">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                 <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
                                 </div>
                                 {report.works?.[0]?.engineer && (
-                                <div className="pt-2 text-center border-t mt-2 inline-block">
+                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
                                     <p className="font-medium leading-none">
                                         {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
                                     </p>
@@ -327,17 +327,19 @@ export default function ReportPreviewPage() {
                        {(report.approvals || []).map((approval, index) => (
                           <div key={index} className="text-center">
                             <h4 className="text-sm font-semibold mb-2">{approval.position || `Approval #${index + 1}`}</h4>
-                            {approval.signature ? (
-                                <>
-                                    <div className="relative w-48 h-24 mx-auto">
-                                        <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
-                                    </div>
-                                    <div className="pt-2 text-center border-t mt-2 inline-block">
-                                        <p className="font-medium leading-none">{approval.name || ' '}</p>
-                                        <p className="text-xs text-muted-foreground">{approval.position || ' '}</p>
-                                    </div>
-                                </>
-                            ) : <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">No Signature</div>}
+                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
+                                {approval.signature ? (
+                                    <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
+                                ) : (
+                                    <div className="text-muted-foreground text-sm">No Signature</div>
+                                )}
+                            </div>
+                            {(approval.name || approval.position) && (
+                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
+                                    <p className="font-medium leading-none">{approval.name || ' '}</p>
+                                    <p className="text-xs text-muted-foreground">{approval.position || ' '}</p>
+                                </div>
+                            )}
                           </div>
                        ))}
                     </div>
