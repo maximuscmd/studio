@@ -336,7 +336,7 @@ export default function ReportPreviewPage() {
                                     </div>
                                     <div className="pt-2 text-center border-t mt-2 inline-block">
                                         {approval.name && <p className="font-medium leading-none">{approval.name}</p>}
-                                        <p className="text-xs text-muted-foreground">{approval.position || 'Client'}</p>
+                                        {approval.position && <p className="text-xs text-muted-foreground">{approval.position}</p>}
                                     </div>
                                 </>
                             ) : <div className="h-24" />}
@@ -398,3 +398,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
