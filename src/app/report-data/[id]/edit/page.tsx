@@ -72,7 +72,6 @@ export default function EditReportPage() {
   });
   
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [selectedContact, setSelectedContact] = useState<ContactPerson | null>(null);
 
   const attachmentInputsRef = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
@@ -109,29 +108,7 @@ export default function EditReportPage() {
   useEffect(() => {
     const client = clients.find(c => c.name.toLowerCase() === (clientName || '').toLowerCase());
     setSelectedClient(client || null);
-    // Reset contact person when client changes
-    setValue('contactPerson', null);
-    setSelectedContact(null);
   }, [clientName, clients, setValue]);
-  
-  useEffect(() => {
-    if (selectedContact) {
-        if (approvalFields.length === 0) {
-            appendApproval({
-                signature: '',
-                name: `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim(),
-                position: selectedContact.occupation || '',
-            });
-        } else {
-             setValue(`approvals.0.name`, `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim());
-             setValue(`approvals.0.position`, selectedContact.occupation || '');
-        }
-    } else if (approvalFields.length > 0) {
-        // Optionally clear if no contact is selected
-        // setValue('approvals.0.name', '');
-        // setValue('approvals.0.position', '');
-    }
-  }, [selectedContact, setValue, appendApproval, approvalFields.length]);
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
@@ -203,9 +180,6 @@ export default function EditReportPage() {
           : [{ ...defaultWorkEntry, date: reportDate }],
       };
       form.reset(sanitizedReport);
-      if (sanitizedReport.contactPerson) {
-        setSelectedContact(sanitizedReport.contactPerson);
-      }
     }
     setLoading(false);
   }, [reportId, reports, form, reportsLoading]);
@@ -437,58 +411,6 @@ export default function EditReportPage() {
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="contactPerson"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                                <FormLabel>Contact Person</FormLabel>
-                                <Popover open={openPopovers.contact} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, contact: isOpen}))}>
-                                    <PopoverTrigger asChild>
-                                        <FormControl>
-                                             <Button
-                                                variant="outline"
-                                                role="combobox"
-                                                className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
-                                                disabled={!selectedClient || !selectedClient.contactPersons || selectedClient.contactPersons.length === 0}
-                                            >
-                                                {field.value ? `${field.value.firstName} ${field.value.lastName || ''}`.trim() : "Select a contact"}
-                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                            </Button>
-                                        </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                        <Command>
-                                            <CommandInput placeholder="Search contact..." />
-                                            <CommandList>
-                                                <CommandEmpty>No contact person found.</CommandEmpty>
-                                                <CommandGroup>
-                                                    {selectedClient?.contactPersons?.map((contact, index) => (
-                                                        <CommandItem
-                                                            value={`${contact.firstName} ${contact.lastName || ''}`}
-                                                            key={index}
-                                                            onSelect={() => {
-                                                                field.onChange(contact);
-                                                                setSelectedContact(contact);
-                                                                setOpenPopovers(prev => ({...prev, contact: false}));
-                                                            }}
-                                                        >
-                                                            <Check
-                                                                className={cn("mr-2 h-4 w-4", field.value?.firstName === contact.firstName && field.value?.lastName === contact.lastName ? "opacity-100" : "opacity-0")}
-                                                            />
-                                                            {`${contact.firstName} ${contact.lastName || ''}`.trim()}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                                <FormDescription>Select a contact to auto-fill approval details.</FormDescription>
-                                <FormMessage />
-                            </FormItem>
-                        )}
                     />
                      <FormField
                       control={form.control}
