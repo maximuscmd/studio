@@ -16,6 +16,7 @@ interface ReportContextType {
   updateReport: (reportId: string, updatedReport: ReportFormData) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   deleteReports: (reports: Report[]) => Promise<void>;
+  setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
 }
 
 const ReportContext = createContext<ReportContextType | undefined>(undefined);
@@ -45,6 +46,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       
       const parsedReports = storedReports.map((r: any) => ({
         ...r,
+        isArchived: r.isArchived || false, // Default isArchived to false
         date: safeParseDate(r.date),
         createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
         updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
@@ -70,6 +72,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     const newReport: Report = {
       id: uuidv4(),
       ...reportData,
+      isArchived: false,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -132,8 +135,27 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
+  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
+    try {
+        const existingReport: Report | undefined = await get(`${REPORT_STORE_PREFIX}${reportId}`);
+        if (!existingReport) throw new Error("Report not found");
+
+        const updatedReport: Report = { ...existingReport, isArchived, updatedAt: new Date() };
+
+        await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+        
+        setReports(prevReports => 
+            prevReports.map(r => r.id === reportId ? updatedReport : r)
+        );
+    } catch (error) {
+        console.error("Error updating archive status: ", error);
+        toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
+        throw error;
+    }
+  }, [toast]);
+
   return (
-    <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports }}>
+    <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
       {children}
     </ReportContext.Provider>
   );

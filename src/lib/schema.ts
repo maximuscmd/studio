@@ -114,6 +114,7 @@ export type Report = ReportFormData & {
   id: string,
   createdAt?: Date | any;
   updatedAt?: Date | any;
+  isArchived?: boolean;
 };
 
     

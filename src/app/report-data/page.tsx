@@ -5,7 +5,7 @@ import { useReducer, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2, Archive } from 'lucide-react';
+import { PlusCircle, Home, Trash2, Building, Calendar, Briefcase, Pencil, Eye, HardHat, Clock, Loader2, Archive, ArchiveRestore } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -19,12 +19,15 @@ const LOCAL_STORAGE_KEY = 'selectedReportIds';
 type State = {
   selectedReportIds: Set<string>;
   isDeletingId: string | null;
+  isArchivingId: string | null;
 };
 
 type Action =
   | { type: 'TOGGLE_REPORT'; reportId: string }
   | { type: 'START_DELETE'; reportId: string }
   | { type: 'FINISH_DELETE' }
+  | { type: 'START_ARCHIVE'; reportId: string }
+  | { type: 'FINISH_ARCHIVE' }
   | { type: 'SET_STATE'; state: Pick<State, 'selectedReportIds'> }
   | { type: 'RESET_SELECTION' };
 
@@ -43,6 +46,10 @@ function reportReducer(state: State, action: Action): State {
       return { ...state, isDeletingId: action.reportId };
     case 'FINISH_DELETE':
       return { ...state, isDeletingId: null };
+    case 'START_ARCHIVE':
+        return { ...state, isArchivingId: action.reportId };
+    case 'FINISH_ARCHIVE':
+        return { ...state, isArchivingId: null };
     case 'SET_STATE':
         return { ...state, selectedReportIds: action.state.selectedReportIds };
     case 'RESET_SELECTION':
@@ -63,10 +70,11 @@ const safeFormatDate = (date: any) => {
 }
 
 export default function ReportDataPage() {
-  const { reports, loading, deleteReport } = useReports();
+  const { reports, loading, deleteReport, setReportArchived } = useReports();
   const [state, dispatch] = useReducer(reportReducer, {
     selectedReportIds: new Set(),
     isDeletingId: null,
+    isArchivingId: null,
   });
   const { toast } = useToast();
   
@@ -94,7 +102,8 @@ export default function ReportDataPage() {
   };
   
   const getSelectedReportData = (): Report[] => {
-    return reports.filter(report => state.selectedReportIds.has(report.id));
+    const activeReports = reports.filter(r => !r.isArchived);
+    return activeReports.filter(report => state.selectedReportIds.has(report.id));
   };
   
   const onActionComplete = () => {
@@ -121,6 +130,24 @@ export default function ReportDataPage() {
     }
   }, [reports, deleteReport, toast]);
 
+  const handleToggleArchive = useCallback(async (reportId: string) => {
+    const reportToArchive = reports.find(r => r.id === reportId);
+    if (!reportToArchive) return;
+    
+    dispatch({ type: 'START_ARCHIVE', reportId });
+    try {
+        await setReportArchived(reportId, !reportToArchive.isArchived);
+        toast({
+            title: `Report ${reportToArchive.isArchived ? 'Restored' : 'Archived'}`,
+            description: `The report for "${reportToArchive.clientName}" has been ${reportToArchive.isArchived ? 'restored' : 'archived'}.`
+        });
+    } catch (error) {
+        console.error("Error archiving report: ", error);
+    } finally {
+        dispatch({ type: 'FINISH_ARCHIVE' });
+    }
+  }, [reports, setReportArchived, toast]);
+
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {[...Array(6)].map((_, i) => (
@@ -140,6 +167,8 @@ export default function ReportDataPage() {
       ))}
     </div>
   );
+  
+  const activeReports = reports.filter(r => !r.isArchived);
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -169,7 +198,7 @@ export default function ReportDataPage() {
                   onReportsDeleted={onActionComplete}
                 />
               )}
-               <Button asChild>
+               <Button asChild variant="default">
                   <Link href="/report-data/archive">
                       <Archive className="mr-2 h-4 w-4" />
                       Archive
@@ -187,14 +216,15 @@ export default function ReportDataPage() {
         <CardContent>
           {loading && reports.length === 0 ? (
              renderLoadingSkeleton()
-          ) : reports.length === 0 ? (
+          ) : activeReports.length === 0 ? (
             <div className="text-center py-12">
-                <p className="text-muted-foreground">No reports created yet.</p>
+                <p className="text-muted-foreground">No active reports. Check the archive or create a new one.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {reports.map((report) => {
+              {activeReports.map((report) => {
                 const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
+                const isProcessing = state.isDeletingId === report.id || state.isArchivingId === report.id;
                 return (
                   <Card key={report.id} className="flex flex-col relative">
                     <div className="absolute top-4 left-4 z-10">
@@ -265,10 +295,19 @@ export default function ReportDataPage() {
                          </Link>
                       </Button>
                       <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleToggleArchive(report.id)}
+                        disabled={isProcessing}
+                      >
+                        {state.isArchivingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+                        Archive
+                      </Button>
+                      <Button 
                         variant="destructive" 
                         size="sm" 
                         onClick={() => handleDelete(report.id)}
-                        disabled={state.isDeletingId === report.id}
+                        disabled={isProcessing}
                       >
                         {state.isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                         Delete
