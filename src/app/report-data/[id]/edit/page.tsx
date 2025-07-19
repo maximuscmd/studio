@@ -806,10 +806,10 @@ export default function EditReportPage() {
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                                 <div className="flex justify-between items-center">
-                                    <FormLabel>Signature</FormLabel>
+                                    <FormLabel>Approval #{index + 1}</FormLabel>
                                     <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client', index})}>
                                         <Edit className="mr-2 h-4 w-4" />
-                                        {approvalsValue?.[index]?.signature ? 'Edit' : 'Add'}
+                                        {approvalsValue?.[index]?.signature ? 'Edit' : 'Add'} Signature
                                     </Button>
                                 </div>
                                 <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
