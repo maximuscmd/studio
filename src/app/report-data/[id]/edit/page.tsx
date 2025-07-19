@@ -29,7 +29,6 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
 import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 import { SignatureDialog } from '@/components/signature-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -60,8 +59,9 @@ export default function EditReportPage() {
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client' }>({ open: false, type: 'engineer' });
   
-  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean } }>({
+  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; contact: boolean; engineer: { [key: number]: boolean } }>({
     client: false,
+    contact: false,
     engineer: {},
   });
   
@@ -77,6 +77,7 @@ export default function EditReportPage() {
       reportCode: '',
       date: new Date(),
       clientName: '',
+      contactPerson: null,
       works: [defaultWorkEntry],
       signature: '',
       clientSignature: '',
@@ -99,13 +100,19 @@ export default function EditReportPage() {
   useEffect(() => {
     const client = clients.find(c => c.name.toLowerCase() === (clientName || '').toLowerCase());
     setSelectedClient(client || null);
-    setSelectedContact(null); // Reset contact person when client changes
-  }, [clientName, clients]);
+    // Reset contact person when client changes
+    setValue('contactPerson', null);
+    setSelectedContact(null);
+  }, [clientName, clients, setValue]);
   
   useEffect(() => {
     if (selectedContact) {
       setValue('clientSignatureName', `${selectedContact.firstName || ''} ${selectedContact.lastName || ''}`.trim());
       setValue('clientSignaturePosition', selectedContact.occupation || '');
+    } else {
+      // Clear if no contact is selected
+      setValue('clientSignatureName', '');
+      setValue('clientSignaturePosition', '');
     }
   }, [selectedContact, setValue]);
 
@@ -147,6 +154,7 @@ export default function EditReportPage() {
           reportCode: foundReport.reportCode || '',
           date: reportDate,
           clientName: foundReport.clientName || '',
+          contactPerson: foundReport.contactPerson || null,
           signature: foundReport.signature || '',
           clientSignature: foundReport.clientSignature || '',
           clientSignatureName: foundReport.clientSignatureName || '',
@@ -174,6 +182,9 @@ export default function EditReportPage() {
           : [{ ...defaultWorkEntry, date: reportDate }],
       };
       form.reset(sanitizedReport);
+      if (sanitizedReport.contactPerson) {
+        setSelectedContact(sanitizedReport.contactPerson);
+      }
     }
     setLoading(false);
   }, [reportId, reports, form, reportsLoading]);
@@ -299,15 +310,6 @@ export default function EditReportPage() {
     }
     setSignatureDialog({ open: false, type: 'engineer' });
   };
-  
-  const handleContactPersonSelect = (contactJson: string) => {
-    if (!contactJson) {
-      setSelectedContact(null);
-      return;
-    }
-    const contact = JSON.parse(contactJson) as ContactPerson;
-    setSelectedContact(contact);
-  };
 
   if (loading || !report) {
     return (
@@ -415,27 +417,58 @@ export default function EditReportPage() {
                         </FormItem>
                       )}
                     />
-                    <FormItem>
-                      <FormLabel>Contact Person</FormLabel>
-                        <Select
-                            onValueChange={handleContactPersonSelect}
-                            disabled={!selectedClient || !selectedClient.contactPersons || selectedClient.contactPersons.length === 0}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a contact" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {selectedClient?.contactPersons?.map((contact, index) => (
-                                    <SelectItem key={index} value={JSON.stringify(contact)}>
-                                        {`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                      <FormDescription>
-                          Select a contact to auto-fill approval details.
-                      </FormDescription>
-                    </FormItem>
+                    <FormField
+                        control={form.control}
+                        name="contactPerson"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                                <FormLabel>Contact Person</FormLabel>
+                                <Popover open={openPopovers.contact} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, contact: isOpen}))}>
+                                    <PopoverTrigger asChild>
+                                        <FormControl>
+                                             <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                                disabled={!selectedClient || !selectedClient.contactPersons || selectedClient.contactPersons.length === 0}
+                                            >
+                                                {field.value ? `${field.value.firstName} ${field.value.lastName || ''}`.trim() : "Select a contact"}
+                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                        <Command>
+                                            <CommandInput placeholder="Search contact..." />
+                                            <CommandList>
+                                                <CommandEmpty>No contact person found.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {selectedClient?.contactPersons?.map((contact, index) => (
+                                                        <CommandItem
+                                                            value={`${contact.firstName} ${contact.lastName || ''}`}
+                                                            key={index}
+                                                            onSelect={() => {
+                                                                field.onChange(contact);
+                                                                setSelectedContact(contact);
+                                                                setOpenPopovers(prev => ({...prev, contact: false}));
+                                                            }}
+                                                        >
+                                                            <Check
+                                                                className={cn("mr-2 h-4 w-4", field.value?.firstName === contact.firstName && field.value?.lastName === contact.lastName ? "opacity-100" : "opacity-0")}
+                                                            />
+                                                            {`${contact.firstName} ${contact.lastName || ''}`.trim()}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                <FormDescription>Select a contact to auto-fill approval details.</FormDescription>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                      <FormField
                       control={form.control}
                       name="reportCode"
@@ -871,5 +904,3 @@ export default function EditReportPage() {
     </>
   );
 }
-
-    

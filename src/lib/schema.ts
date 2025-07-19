@@ -91,6 +91,7 @@ export const reportFormSchema = z.object({
   reportCode: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
+  contactPerson: contactPersonSchema.nullable().optional(),
   works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
   signature: z.string().optional(),
   clientSignature: z.string().optional(),
