@@ -333,8 +333,8 @@ export default function ReportPreviewPage() {
                                         <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
                                     </div>
                                     <div className="pt-2 text-center border-t mt-2 inline-block">
-                                        {approval.name && <p className="font-medium leading-none">{approval.name}</p>}
-                                        {approval.position && <p className="text-xs text-muted-foreground">{approval.position}</p>}
+                                        <p className="font-medium leading-none">{approval.name || ' '}</p>
+                                        <p className="text-xs text-muted-foreground">{approval.position || ' '}</p>
                                     </div>
                                 </>
                             ) : <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">No Signature</div>}
