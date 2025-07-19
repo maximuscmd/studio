@@ -190,8 +190,10 @@ export default function EditReportPage() {
   const handleAttachmentNameChange = (workIndex: number, attachmentIndex: number, newName: string) => {
     const currentWork = getValues(`works.${workIndex}`);
     const updatedAttachments = [...(currentWork.attachments || [])];
-    updatedAttachments[attachmentIndex].name = newName;
-    update(workIndex, { ...currentWork, attachments: updatedAttachments });
+    if (updatedAttachments[attachmentIndex]) {
+        updatedAttachments[attachmentIndex].name = newName;
+        update(workIndex, { ...currentWork, attachments: updatedAttachments });
+    }
   };
   
   const handleGenerateContent = async (workIndex: number) => {
