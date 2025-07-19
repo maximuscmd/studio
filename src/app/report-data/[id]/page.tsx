@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report, type Work } from '@/lib/schema';
+import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer, Pencil, Building, Calendar, Briefcase, FileText, HardHat, Clock, Paperclip, File as FileIcon, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
@@ -16,31 +16,12 @@ import Logo from '@/components/logo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-const A4_RATIO = 1.414;
-const A4_WIDTH_PX = 794; // A4 width at 96 DPI
-
-// Helper component for a single page
-const ReportPage = ({ children, isLastPage }: { children: React.ReactNode, isLastPage?: boolean }) => (
-  <div 
-    className="bg-white shadow-lg mb-8 mx-auto page-container"
-    style={{ 
-      width: `${A4_WIDTH_PX}px`, 
-      minHeight: `${A4_WIDTH_PX * A4_RATIO}px`,
-      padding: '2.5rem',
-      boxSizing: 'border-box'
-    }}
-  >
-    {children}
-  </div>
-);
-
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
-  const [paginatedContent, setPaginatedContent] = useState<React.ReactNode[]>([]);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const printAreaRef = useRef<HTMLDivElement>(null);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -50,112 +31,59 @@ export default function ReportPreviewPage() {
       setReport(foundReport);
     }
   }, [reportId, reports]);
-
-  const paginateContent = useCallback(() => {
-    if (!contentRef.current || !report) return;
-
-    const pageHeight = A4_WIDTH_PX * A4_RATIO - (80); // A4 height minus padding
-    const source = contentRef.current;
-    const children = Array.from(source.children);
-
-    const pages: HTMLElement[][] = [];
-    let currentPage: HTMLElement[] = [];
-    let currentPageHeight = 0;
-    
-    const headerElement = children.find(el => el.id === 'report-header-content');
-    if(!headerElement) return;
-
-    const headerHeight = headerElement.offsetHeight;
-
-    children.forEach(el => {
-        if(el.id === 'report-header-content') return; // Skip header, we add it to each page
-
-        const elementHeight = el.offsetHeight + 16; // Include margin/gap approximation
-        
-        if (currentPageHeight + elementHeight > pageHeight && currentPage.length > 0) {
-            pages.push(currentPage);
-            currentPage = [];
-            currentPageHeight = 0;
-        }
-
-        currentPage.push(el as HTMLElement);
-        currentPageHeight += elementHeight;
-    });
-
-    if (currentPage.length > 0) {
-        pages.push(currentPage);
-    }
-
-    const reactPages = pages.map((pageElements, pageIndex) => (
-      <ReportPage key={pageIndex}>
-        {headerElement.cloneNode(true)}
-        {pageElements.map((el, i) => (
-          <div key={i} dangerouslySetInnerHTML={{ __html: el.outerHTML }} />
-        ))}
-        <div className="text-center text-sm text-muted-foreground pt-8">
-            Page {pageIndex + 1} of {pages.length}
-        </div>
-      </ReportPage>
-    ));
-
-    setPaginatedContent(reactPages);
-  }, [report]);
-
-  useEffect(() => {
-    // We need to wait for images and fonts to load before paginating
-    if(report) {
-        const timeout = setTimeout(paginateContent, 500);
-        window.addEventListener('resize', paginateContent);
-        
-        return () => {
-            clearTimeout(timeout);
-            window.removeEventListener('resize', paginateContent);
-        };
-    }
-  }, [report, paginateContent]);
-
-
+  
   const handlePrint = async () => {
-    if (!report) return;
-    
-    const printContainer = document.getElementById('print-area-paginated');
-    if (!printContainer) return;
-
+    if (!printAreaRef.current || !report) return;
     setIsPrinting(true);
+    
+    const originalTitle = document.title;
+    const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
+    const fileName = `${reportCode || 'Service-Report'}.pdf`;
+    document.title = fileName;
 
     try {
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pageElements = printContainer.getElementsByClassName('page-container');
-        
-        for (let i = 0; i < pageElements.length; i++) {
-            const page = pageElements[i] as HTMLElement;
-            const canvas = await html2canvas(page, {
-                scale: 2,
-                useCORS: true,
-                logging: false,
-            });
-            const imgData = canvas.toDataURL('image/png');
-            
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = pdf.internal.pageSize.getHeight();
-            
-            if (i > 0) {
-                pdf.addPage();
-            }
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        const canvas = await html2canvas(printAreaRef.current, {
+            scale: 2, // Higher resolution
+            useCORS: true,
+            logging: false,
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'mm',
+            format: 'a4',
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / pdfWidth;
+        const imgHeight = canvasHeight / ratio;
+
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+            heightLeft -= pdfHeight;
         }
 
-        const reportCode = report.client?.code ? `${report.client.code}_${report.reportCode}` : report.reportCode;
-        const fileName = `${reportCode || 'Service-Report'}.pdf`;
         pdf.save(fileName);
-
     } catch (error) {
         console.error("Error generating PDF:", error);
     } finally {
         setIsPrinting(false);
+        document.title = originalTitle;
     }
-  };
-  
+};
+
   if (loading && !report) {
     return (
       <main className="flex-1 p-6 md:p-8 bg-muted">
@@ -191,7 +119,7 @@ export default function ReportPreviewPage() {
   return (
     <>
     <main className="flex-1 p-6 md:p-8 bg-muted/50">
-      <div className="flex items-center justify-between gap-4 mb-8">
+      <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" asChild>
             <Link href="/report-data">
@@ -214,16 +142,12 @@ export default function ReportPreviewPage() {
           </Button>
         </div>
       </div>
-
-       {/* Visible Paginated View */}
-        <div id="print-area-paginated">
-            {paginatedContent.length > 0 ? paginatedContent : <Skeleton className="w-[794px] h-[1122px] mx-auto"/>}
-        </div>
-    </main>
-    
-    {/* Hidden Full Content for Pagination Calculation */}
-    <div className="absolute -left-[9999px] top-0 opacity-0" style={{ width: `${A4_WIDTH_PX}px` }}>
-        <div ref={contentRef}>
+      
+       <div 
+        id="print-area" 
+        ref={printAreaRef}
+        className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg p-10 box-border"
+        >
             <div id="report-header-content">
                 <div className="flex flex-col items-center text-center space-y-4 pb-4">
                     <div className="flex items-center gap-3">
@@ -259,7 +183,7 @@ export default function ReportPreviewPage() {
             </div>
             
             {report.works?.map((work, index) => (
-                <div key={index} className="work-entry-print space-y-4">
+                <div key={index} className="work-entry-print space-y-4 pt-8">
                     <Separator />
                     <div className="flex justify-between items-start pt-4">
                     <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
@@ -313,14 +237,14 @@ export default function ReportPreviewPage() {
                     </div>
                     <div className="space-y-2">
                         <h4 className="font-semibold text-lg">Activity/Work Description</h4>
-                        <div className="prose prose-base dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
+                        <div className="prose prose-sm dark:prose-invert max-w-none bg-muted/50 p-4 rounded-md">
                         <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                         </div>
                     </div>
                     {work.attachments && work.attachments.length > 0 && (
                         <div className="space-y-2 pt-2 attachments-appendix">
                             <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-2">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                             {work.attachments.map((att, attIndex) => {
                                 const isImage = att.type.startsWith('image/');
                                 return (
@@ -330,13 +254,13 @@ export default function ReportPreviewPage() {
                                         <Image
                                             src={att.url}
                                             alt={att.comment || att.name}
-                                            width={300}
-                                            height={300}
+                                            width={200}
+                                            height={200}
                                             className="object-cover w-full h-auto"
                                         />
                                     </a>
                                     ) : (
-                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
+                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
                                         <FileIcon className="w-12 h-12 text-muted-foreground" />
                                     </a>
                                     )}
@@ -352,7 +276,7 @@ export default function ReportPreviewPage() {
                 </div>
             ))}
             {report.signature && (
-                <div className="pt-4 signature-print">
+                <div className="pt-8 signature-print">
                     <Separator />
                     <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signature</h3>
                     <div className="inline-block mt-4 text-center w-full">
@@ -378,29 +302,36 @@ export default function ReportPreviewPage() {
                 </div>
             )}
         </div>
-    </div>
+    </main>
 
     <style jsx global>{`
-        .work-entry-print {
-            page-break-inside: avoid;
+        @media print {
+            body {
+                background-color: #fff;
+            }
+            main {
+                padding: 0;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .work-entry-print {
+                break-inside: avoid;
+            }
+            .prose, .signature-print, .attachments-appendix {
+                break-inside: avoid;
+            }
+            .attachment-print-item {
+                break-inside: avoid;
+            }
+            h3, h4 {
+                page-break-after: avoid;
+            }
         }
-        .prose, .signature-print {
-            break-inside: avoid;
-        }
-        .attachment-print-item {
-            break-inside: avoid;
-        }
-        h3, h4 {
-            page-break-after: avoid;
-        }
-        #print-area-paginated {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        .prose p {
+            margin: 0;
         }
       `}</style>
     </>
   );
 }
-
-    
