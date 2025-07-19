@@ -27,9 +27,47 @@ interface ContactCardDialogProps {
   contact: ContactPerson | null;
 }
 
+// Fetches the font CSS, finds the font URLs, fetches the font files,
+// converts them to base64, and embeds them back into the CSS.
 async function getFontCss() {
-    const response = await fetch('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap');
-    return response.text();
+  const cssUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap';
+  const response = await fetch(cssUrl);
+  let cssText = await response.text();
+
+  const fontUrls = cssText.match(/url\((https?:\/\/[^)]+)\)/g);
+  if (!fontUrls) return cssText;
+
+  const fontPromises = fontUrls.map(async (urlMatch) => {
+    const fontUrl = urlMatch.substring(4, urlMatch.length - 1);
+    try {
+      const fontResponse = await fetch(fontUrl);
+      const fontBlob = await fontResponse.blob();
+      return new Promise<[string, string]>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            resolve([fontUrl, reader.result]);
+          } else {
+            reject(new Error('Failed to read font as a data URL.'));
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(fontBlob);
+      });
+    } catch (error) {
+      console.error(`Failed to fetch/process font: ${fontUrl}`, error);
+      return [fontUrl, fontUrl]; // Fallback to original URL on error
+    }
+  });
+
+  const fontDataPairs = await Promise.all(fontPromises);
+  const dataUrlMap = new Map(fontDataPairs);
+
+  dataUrlMap.forEach((dataUrl, originalUrl) => {
+    cssText = cssText.replace(originalUrl, dataUrl);
+  });
+
+  return cssText;
 }
 
 
