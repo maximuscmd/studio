@@ -72,8 +72,6 @@ export default function ReportPreviewPage() {
 
   const firstEngineer = report.works && report.works.length > 0 ? report.works[0].engineer : null;
   const safeDate = (d: any) => d instanceof Date ? d : new Date(d);
-  const allAttachments = report.works?.flatMap(work => work.attachments || []) || [];
-
 
   return (
     <main className="flex-1 p-6 md:p-8 print:p-0">
@@ -194,7 +192,38 @@ export default function ReportPreviewPage() {
                           <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
                         </div>
                     </div>
-                    {/* Attachments are rendered at the end */}
+                     {work.attachments && work.attachments.length > 0 && (
+                        <div className="space-y-2 pt-2 attachments-appendix">
+                            <h4 className="font-semibold flex items-center gap-2 print:text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-2 print:gap-6 pt-2">
+                            {work.attachments.map((att, attIndex) => {
+                                const isImage = att.type.startsWith('image/');
+                                return (
+                                <div key={attIndex} className="attachment-print-item flex flex-col gap-2">
+                                    {isImage ? (
+                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
+                                        <Image
+                                            src={att.url}
+                                            alt={att.comment || att.name}
+                                            width={300}
+                                            height={300}
+                                            className="object-cover w-full h-auto"
+                                        />
+                                    </a>
+                                    ) : (
+                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
+                                        <FileIcon className="w-12 h-12 text-muted-foreground" />
+                                    </a>
+                                    )}
+                                    <div className="text-xs text-center">
+                                        {att.comment && <p className="text-muted-foreground whitespace-pre-wrap">{att.comment}</p>}
+                                    </div>
+                                </div>
+                                )
+                            })}
+                            </div>
+                        </div>
+                    )}
                 </div>
              ))}
 
@@ -224,40 +253,6 @@ export default function ReportPreviewPage() {
                     </div>
                 </div>
             )}
-
-            {allAttachments.length > 0 && (
-              <div className="attachments-appendix">
-                <Separator />
-                <h3 className="font-semibold flex items-center gap-2 print:text-2xl pt-4"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-2 print:gap-6 pt-4">
-                  {allAttachments.map((att, attIndex) => {
-                    const isImage = att.type.startsWith('image/');
-                    return (
-                      <div key={attIndex} className="attachment-print-item flex flex-col gap-2">
-                        {isImage ? (
-                          <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
-                            <Image
-                                src={att.url}
-                                alt={att.comment || att.name}
-                                width={300}
-                                height={300}
-                                className="object-cover w-full h-auto"
-                            />
-                          </a>
-                        ) : (
-                          <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full">
-                            <FileIcon className="w-12 h-12 text-muted-foreground" />
-                          </a>
-                        )}
-                        <div className="text-xs text-center">
-                            {att.comment && <p className="text-muted-foreground whitespace-pre-wrap">{att.comment}</p>}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
         </CardContent>
       </Card>
 
@@ -277,7 +272,8 @@ export default function ReportPreviewPage() {
                 break-inside: avoid;
             }
             .attachments-appendix {
-              break-before: page;
+              /* Changed from break-before to break-inside to keep it with the work entry */
+              break-inside: avoid; 
             }
             @page {
                 size: A4;
