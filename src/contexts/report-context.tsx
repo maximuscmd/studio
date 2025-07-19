@@ -36,6 +36,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   const fetchReportsFromIndexedDB = useCallback(async () => {
+    setLoading(true);
     try {
       const reportKeys = await keys();
       const reportDataPromises = reportKeys
@@ -46,10 +47,10 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       
       const parsedReports = storedReports.map((r: any) => ({
         ...r,
-        isArchived: r.isArchived || false, // Default isArchived to false
+        isArchived: r.isArchived || false,
         date: safeParseDate(r.date),
-        createdAt: r.createdAt ? safeParseDate(r.createdAt) : undefined,
-        updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : undefined,
+        createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
+        updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
         works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
       }));
 
@@ -78,15 +79,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${REPORT_STORE_PREFIX}${newReport.id}`, newReport);
-      setReports(prevReports => 
-        [...prevReports, newReport].sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime())
-      );
+      await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error adding report: ", error);
       toast({ title: "Error", description: "Failed to save report. Your browser storage might be full.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   const updateReport = useCallback(async (reportId: string, reportData: ReportFormData) => {
     try {
@@ -97,43 +96,37 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
       await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
       
-      setReports(prevReports => 
-        prevReports.map(r => r.id === reportId ? updatedReport : r)
-                   .sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime())
-      );
+      await fetchReportsFromIndexedDB();
 
     } catch (error) {
       console.error("Error updating report: ", error);
       toast({ title: "Error", description: "Failed to update report.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
   
   const deleteReport = useCallback(async (reportId: string) => {
     try {
       await del(`${REPORT_STORE_PREFIX}${reportId}`);
-      setReports(prevReports => prevReports.filter(r => r.id !== reportId));
+      await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error deleting report: ", error);
       toast({ title: "Error", description: "Failed to delete report.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   const deleteReports = useCallback(async (reportsToDelete: Report[]) => {
     try {
       const deletePromises = reportsToDelete.map(r => del(`${REPORT_STORE_PREFIX}${r.id}`));
       await Promise.all(deletePromises);
-      
-      const reportIdsToDelete = new Set(reportsToDelete.map(r => r.id));
-      setReports(prevReports => prevReports.filter(r => !reportIdsToDelete.has(r.id)));
-
+      await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
     try {
@@ -143,16 +136,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         const updatedReport: Report = { ...existingReport, isArchived, updatedAt: new Date() };
 
         await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
-        
-        setReports(prevReports => 
-            prevReports.map(r => r.id === reportId ? updatedReport : r)
-        );
+        await fetchReportsFromIndexedDB();
     } catch (error) {
         console.error("Error updating archive status: ", error);
         toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
         throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   return (
     <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
