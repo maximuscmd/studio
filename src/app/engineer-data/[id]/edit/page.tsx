@@ -137,7 +137,7 @@ export default function EditEngineerPage() {
                   name="companyName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Company Name (Optional)</FormLabel>
+                      <FormLabel>Company (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. PT. Sentral Service" {...field} />
                       </FormControl>
