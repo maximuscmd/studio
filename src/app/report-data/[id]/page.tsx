@@ -238,7 +238,7 @@ export default function ReportPreviewPage() {
                           <a href={att.url} target="_blank" rel="noopener noreferrer" className="block border rounded-md overflow-hidden">
                             <Image
                                 src={att.url}
-                                alt={att.name}
+                                alt={att.comment || att.name}
                                 width={300}
                                 height={300}
                                 className="object-cover w-full h-auto"
@@ -250,7 +250,6 @@ export default function ReportPreviewPage() {
                           </a>
                         )}
                         <div className="text-xs text-center">
-                            <p className="font-medium truncate">{att.name}</p>
                             {att.comment && <p className="text-muted-foreground whitespace-pre-wrap">{att.comment}</p>}
                         </div>
                       </div>
