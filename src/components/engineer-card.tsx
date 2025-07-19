@@ -5,7 +5,7 @@ import type { Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye, Loader2, Building } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatWhatsAppLink } from '@/lib/utils';
@@ -57,9 +57,15 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
            {engineer.code && <p className="text-sm text-muted-foreground ml-8 -mt-1">{engineer.code}</p>}
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2 flex-grow">
-           {engineer.specialization && (
+           {engineer.companyName && (
              <p className="flex items-center gap-2 font-semibold text-foreground">
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
+                <Building className="h-4 w-4 text-muted-foreground" />
+                {engineer.companyName}
+            </p>
+            )}
+           {engineer.specialization && (
+             <p className="flex items-center gap-2">
+                <Briefcase className="h-4 w-4" />
                 {engineer.specialization}
             </p>
             )}

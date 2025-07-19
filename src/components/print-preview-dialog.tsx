@@ -152,13 +152,17 @@ export function PrintPreviewDialog({ isOpen, onClose, clients, isEngineerPrint =
           if (hasContactDetails) {
             content += '<hr />';
             const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
-            if (contactName) {
-              const contactIcon = isEngineerPrint ? getBriefcaseIcon() : getUserIcon();
-              content += `<p class="contact-person">${contactIcon}${contactName}</p>`;
+            
+            if (isEngineerPrint) {
+                // For engineer, contact.firstName is Company, contact.occupation is Specialization
+                if (contact.firstName) content += `<p class="contact-person">${getBuildingIcon()}${contact.firstName}</p>`;
+                if (contact.occupation) content += `<p class="occupation" style="margin-left: 32px; margin-top: -2px;">${getBriefcaseIcon()}${contact.occupation}</p>`;
+            } else {
+                // For client
+                if (contactName) content += `<p class="contact-person">${getUserIcon()}${contactName}</p>`;
+                if (contact.occupation) content += `<p class="occupation" style="margin-left: 32px; margin-top: -2px;">${getBriefcaseIcon()}${contact.occupation}</p>`;
             }
-            if (contact.occupation && !isEngineerPrint) {
-              content += `<p class="occupation" style="margin-left: 32px; margin-top: -2px;">${getBriefcaseIcon()}${contact.occupation}</p>`;
-            }
+            
              if (contact.email) content += `<p style="margin-left: 32px;">${getMailIcon()}${contact.email}</p>`;
              if (contact.phone) content += `<p style="margin-left: 32px;"><a href="${formatWhatsAppLink(contact.phone)}" target="_blank">${getPhoneIcon()}${contact.phone}</a></p>`;
              if (contact.address) content += `<p style="margin-left: 32px;">${getMapPinIcon()}${contact.address}</p>`;

@@ -42,6 +42,7 @@ export type Client = z.infer<typeof clientFormSchema> & {
 export const engineerFormSchema = z.object({
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
   lastName: z.string().optional(),
+  companyName: z.string().optional(),
   code: z.string().optional(),
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),

@@ -34,6 +34,7 @@ export default function EditEngineerPage() {
     defaultValues: {
       firstName: '',
       lastName: '',
+      companyName: '',
       code: '',
       email: '',
       phone: '',
@@ -152,6 +153,19 @@ export default function EditEngineerPage() {
                       <FormLabel>Last Name (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. Doe" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="companyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. PT. Sentral Service" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

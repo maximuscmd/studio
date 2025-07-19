@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Send } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Send, Building } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { useEngineers } from '@/contexts/engineer-context';
@@ -40,10 +40,13 @@ export default function EngineerPreviewPage() {
   const handleShare = () => {
     if (!engineer) return;
 
+    // Use the engineer's company if available, otherwise fallback.
+    const companyName = engineer.companyName || 'CS Insight';
+    
     const dummyClient: Client = {
       id: 'cs-insight-company',
-      name: 'CS Insight',
-      address: 'Your Company Address',
+      name: companyName,
+      address: ' ', // Keep it clean
     };
 
     const contactPerson: ContactPerson = {
@@ -141,7 +144,8 @@ export default function EngineerPreviewPage() {
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="text-sm text-muted-foreground space-y-1">
-                {engineer.specialization && <p className="flex items-center gap-2 text-base text-foreground"><Briefcase className="h-4 w-4 text-muted-foreground" /> {engineer.specialization}</p>}
+                {engineer.companyName && <p className="flex items-center gap-2 text-base text-foreground"><Building className="h-4 w-4 text-muted-foreground" /> {engineer.companyName}</p>}
+                {engineer.specialization && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4" /> {engineer.specialization}</p>}
                 {engineer.email && <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {engineer.email}</p>}
                 {engineer.phone && 
                     <a href={formatWhatsAppLink(engineer.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">

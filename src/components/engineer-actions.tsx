@@ -49,13 +49,14 @@ export function EngineerActions({ selectedEngineers, onEngineersDeleted }: Engin
       email: e.email,
       phone: e.phone,
       address: e.address,
-      contactPersons: e.specialization ? [{
-          firstName: e.specialization,
+      // Add company name as the main contact person name for display logic
+      contactPersons: e.companyName ? [{
+          firstName: e.companyName,
           lastName: '',
           email: '',
           phone: '',
           address: '',
-          occupation: 'Specialization'
+          occupation: e.specialization // Use occupation for specialization
       }] : [],
   }));
 
