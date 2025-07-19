@@ -697,28 +697,29 @@ export default function EditReportPage() {
                             name={`works.${index}.content`}
                             render={({ field }) => (
                                 <FormItem>
-                                  <div className="flex justify-between items-center">
-                                    <FormLabel>Activity/Work Description</FormLabel>
-                                     <Button
+                                  <FormLabel>Activity/Work Description</FormLabel>
+                                  <div className="relative">
+                                    <FormControl>
+                                      <Textarea
+                                        placeholder="Describe the activities, progress, and any issues... or add keywords and use AI."
+                                        className="resize-y min-h-[150px] pr-28"
+                                        {...field}
+                                        value={field.value || ''}
+                                      />
+                                    </FormControl>
+                                    <Button
                                       type="button"
                                       variant="outline"
                                       size="sm"
                                       onClick={() => handleGenerateContent(index)}
                                       disabled={generatingContent[index]}
+                                      className="absolute top-2 right-2"
                                     >
                                       {generatingContent[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                                       {generatingContent[index] ? 'Generating...' : 'Generate with AI'}
                                     </Button>
                                   </div>
-                                <FormControl>
-                                    <Textarea
-                                    placeholder="Describe the activities, progress, and any issues... or add keywords and use AI."
-                                    className="resize-y min-h-[150px]"
-                                    {...field}
-                                    value={field.value || ''}
-                                    />
-                                </FormControl>
-                                <FormMessage />
+                                  <FormMessage />
                                 </FormItem>
                             )}
                         />
@@ -914,5 +915,7 @@ export default function EditReportPage() {
     </>
   );
 }
+
+    
 
     
