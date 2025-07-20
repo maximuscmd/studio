@@ -254,36 +254,34 @@ export default function ReportPreviewPage() {
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
-                        {report.signature && (
                             <div className="flex flex-col items-center text-center text-xs">
-                            <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
-                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
-                                <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                            </div>
-                            {report.works?.[0]?.engineer && (
-                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
-                                <p className="font-medium leading-none dark:text-gray-200">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                <p className="text-gray-500 dark:text-gray-400">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
+                                <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                                    {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                                 </div>
-                            )}
-                            </div>
-                        )}
-                        {(report.approvals || []).map((approval, index) => (
-                            <div key={index} className="flex flex-col items-center text-center text-xs">
-                            <h4 className="font-semibold mb-2 dark:text-gray-200">Approval #{index + 1}</h4>
-                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
-                                {approval.signature && (
-                                <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                {report.works?.[0]?.engineer && (
+                                    <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
+                                    <p className="font-medium leading-none dark:text-gray-200">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                    <p className="text-gray-500 dark:text-gray-400">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                    </div>
                                 )}
                             </div>
-                            {(approval.name || approval.position) && (
-                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
-                                <p className="font-medium leading-none dark:text-gray-200">{approval.name || ' '}</p>
-                                <p className="text-gray-500 dark:text-gray-400">{approval.position || ' '}</p>
+                            {(report.approvals || []).map((approval, index) => (
+                                <div key={index} className="flex flex-col items-center text-center text-xs">
+                                <h4 className="font-semibold mb-2 dark:text-gray-200">Approval #{index + 1}</h4>
+                                <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                                    {approval.signature && (
+                                    <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                    )}
                                 </div>
-                            )}
-                            </div>
-                        ))}
+                                {(approval.name || approval.position) && (
+                                    <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
+                                    <p className="font-medium leading-none dark:text-gray-200">{approval.name || ' '}</p>
+                                    <p className="text-gray-500 dark:text-gray-400">{approval.position || ' '}</p>
+                                    </div>
+                                )}
+                                </div>
+                            ))}
                         </div>
                     </section>
                 )}
@@ -293,7 +291,7 @@ export default function ReportPreviewPage() {
                     <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700" />
                         <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
+                        <div className="grid grid-cols-3 gap-4 pt-4">
                             {allAttachments.map((att, attIndex) => (
                                 <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
                                     <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
@@ -387,36 +385,34 @@ export default function ReportPreviewPage() {
                 <hr className="my-6 border-gray-200"/>
                 <h3 className="font-semibold text-lg">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8 mt-4">
-                  {report.signature && (
                     <div className="flex flex-col items-center text-center text-xs">
-                      <h4 className="font-semibold mb-2">Engineer</h4>
-                      <div className="relative w-full h-20 mx-auto flex items-center justify-center">
-                        <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                      </div>
-                      {report.works?.[0]?.engineer && (
-                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
-                          <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                          <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                        <h4 className="font-semibold mb-2">Engineer</h4>
+                        <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                            {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                         </div>
-                      )}
-                    </div>
-                  )}
-                  {(report.approvals || []).map((approval, index) => (
-                    <div key={index} className="flex flex-col items-center text-center text-xs">
-                      <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
-                      <div className="relative w-full h-20 mx-auto flex items-center justify-center">
-                        {approval.signature && (
-                          <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                        {report.works?.[0]?.engineer && (
+                            <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
+                                <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                            </div>
                         )}
-                      </div>
-                      {(approval.name || approval.position) && (
-                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
-                          <p className="font-medium leading-none">{approval.name || ' '}</p>
-                          <p className="text-gray-500">{approval.position || ' '}</p>
-                        </div>
-                      )}
                     </div>
-                  ))}
+                    {(report.approvals || []).map((approval, index) => (
+                        <div key={index} className="flex flex-col items-center text-center text-xs">
+                            <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
+                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                                {approval.signature && (
+                                    <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                )}
+                            </div>
+                            {(approval.name || approval.position) && (
+                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
+                                    <p className="font-medium leading-none">{approval.name || ' '}</p>
+                                    <p className="text-gray-500">{approval.position || ' '}</p>
+                                </div>
+                            )}
+                        </div>
+                    ))}
                 </div>
               </section>
             )}
@@ -425,7 +421,7 @@ export default function ReportPreviewPage() {
                 <section className="pt-8" style={{ breakInside: 'avoid-page' }}>
                     <hr className="my-6 border-gray-200" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
-                    <div className="grid grid-cols-2 gap-4 pt-4">
+                    <div className="grid grid-cols-3 gap-4 pt-4">
                     {allAttachments.map((att, attIndex) => (
                         <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid'}}>
                              <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
