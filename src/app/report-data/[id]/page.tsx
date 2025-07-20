@@ -40,7 +40,7 @@ export default function ReportPreviewPage() {
   
   const handleSaveAsPdf = async () => {
     const reportContent = document.getElementById('report-content');
-    if (!reportContent) return;
+    if (!reportContent || !report) return;
 
     setIsGeneratingPdf(true);
 
@@ -77,21 +77,28 @@ export default function ReportPreviewPage() {
       const imgWidth = pdfWidth;
       const imgHeight = imgWidth / ratio;
       
+      const totalPages = Math.ceil(imgHeight / pdfHeight);
       let heightLeft = imgHeight;
       let position = 0;
       
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
+      const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
       
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
+      for (let i = 1; i <= totalPages; i++) {
+        position = (i - 1) * -pdfHeight;
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
+
+        // Add footer with page number
+        pdf.setFontSize(8);
+        const footerText = `${reportCodeString} | Halaman ${i} dari ${totalPages}`;
+        const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(footerText, (pdfWidth - textWidth) / 2, pdfHeight - 7);
+
+        if (i < totalPages) {
+            pdf.addPage();
+        }
       }
       
-      const reportCode = report?.reportCode ? `${report.client?.code ? `${report.client.code}-` : ''}${report.reportCode}` : `report-${report?.id.substring(0, 8)}`;
-      pdf.save(`${reportCode}.pdf`);
+      pdf.save(`${reportCodeString}.pdf`);
 
     } catch (error) {
       console.error("Error generating PDF: ", error);
@@ -305,7 +312,8 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation */}
       <div className="absolute -left-[9999px] top-auto w-[210mm]">
-          <div id="report-content" className="p-[20mm] text-black bg-white" style={{ minHeight: '297mm' }}>
+          <div id="report-content" className="p-[20mm] text-black bg-white">
+              {/* Header */}
               <div style={{ breakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
@@ -318,7 +326,10 @@ export default function ReportPreviewPage() {
                     </p>
                   </div>
                 </header>
+              </div>
 
+              {/* Client Info */}
+              <div style={{ breakInside: 'avoid' }}>
                 <section className="mb-8">
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
                   <div className="text-sm">
@@ -335,6 +346,7 @@ export default function ReportPreviewPage() {
                 </section>
               </div>
 
+            {/* Work Entries */}
             {report.works?.map((work, workIndex) => (
               <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
@@ -389,6 +401,7 @@ export default function ReportPreviewPage() {
               </div>
             ))}
             
+            {/* Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
               <div style={{breakInside: 'avoid'}}>
                 <hr className="my-6 border-gray-300"/>
