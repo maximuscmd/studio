@@ -795,7 +795,7 @@ export default function NewReportPage() {
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                                 <div className="flex justify-between items-center">
-                                    <FormLabel>Approval #{index + 1}</FormLabel>
+                                    <FormLabel>Client</FormLabel>
                                     <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client', index})}>
                                         <Edit className="mr-2 h-4 w-4" />
                                         {approvalsValue?.[index]?.signature ? 'Edit' : 'Add'} Signature
@@ -903,5 +903,3 @@ export default function NewReportPage() {
     </>
   );
 }
-
-    

@@ -100,7 +100,7 @@ const ArchivedReportCard = ({ report }: { report: Report }) => {
               </Button>
               <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
                 {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 md:mr-2" />}
-                <span className="hidden md:inline">Permanently Delete</span>
+                <span className="hidden md:inline">Delete</span>
               </Button>
            </CardFooter>
         </Card>
