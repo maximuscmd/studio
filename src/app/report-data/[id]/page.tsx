@@ -39,47 +39,65 @@ export default function ReportPreviewPage() {
   };
   
 const handleSaveAsPdf = async () => {
-    const contentToPrint = document.getElementById('report-content');
-    if (!contentToPrint || !report) return;
+    const mainContentToPrint = document.getElementById('report-main-content');
+    const signatureContentToPrint = document.getElementById('report-signature-content');
+
+    if (!mainContentToPrint || !report) return;
 
     setIsGeneratingPdf(true);
 
     try {
-        const canvas = await html2canvas(contentToPrint, {
-            scale: 2,
-            useCORS: true,
-            logging: false,
-            windowWidth: contentToPrint.scrollWidth,
-            windowHeight: contentToPrint.scrollHeight,
-        });
-
-        const imgData = canvas.toDataURL('image/png');
         const pdf = new jsPDF({
             orientation: 'portrait',
             unit: 'mm',
             format: 'a4',
         });
-
-        const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
-        const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 20;
+        const contentWidth = pdfWidth - (margin * 2);
         
-        const imgWidth = pdfWidth;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        let heightLeft = imgHeight;
+        // 1. Render Main Content
+        const mainCanvas = await html2canvas(mainContentToPrint, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+        });
+
+        const mainImgData = mainCanvas.toDataURL('image/png');
+        const mainImgHeight = (mainCanvas.height * contentWidth) / mainCanvas.width;
+        let mainHeightLeft = mainImgHeight;
         let position = 0;
 
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
+        pdf.addImage(mainImgData, 'PNG', margin, position, contentWidth, mainImgHeight);
+        mainHeightLeft -= (pdfHeight - (margin * 2));
 
-        while (heightLeft > 0) {
-            position = heightLeft - imgHeight;
+        while (mainHeightLeft > 0) {
+            position -= (pdfHeight - margin);
             pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-            heightLeft -= pdfHeight;
+            pdf.addImage(mainImgData, 'PNG', margin, position, contentWidth, mainImgHeight);
+            mainHeightLeft -= (pdfHeight - (margin * 2));
         }
-        
-        const pageCount = pdf.getNumberOfPages();
 
+        let pageCount = pdf.getNumberOfPages();
+
+        // 2. Render and Add Signature Content on a new page if it exists
+        if (signatureContentToPrint) {
+             pdf.addPage();
+             pageCount++;
+
+            const signatureCanvas = await html2canvas(signatureContentToPrint, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+            });
+            const signatureImgData = signatureCanvas.toDataURL('image/png');
+            const signatureImgHeight = (signatureCanvas.height * contentWidth) / signatureCanvas.width;
+            
+            pdf.addImage(signatureImgData, 'PNG', margin, margin, contentWidth, signatureImgHeight);
+        }
+
+        // 3. Add Footers to all pages
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
             const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
@@ -310,134 +328,136 @@ const handleSaveAsPdf = async () => {
       </main>
 
       {/* Hidden content for PDF generation */}
-      <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-hidden">
-          <div id="report-content" className="bg-white p-[20mm] pb-[50mm] font-sans">
-              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                <header className="mb-8">
-                  <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
-                  <div className="w-full mt-4">
-                    <h2 className="text-2xl font-bold">{report.title}</h2>
-                    <p className="text-gray-500 text-sm">
-                      {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                      {report.reportCode && report.date && <span className="mx-2">·</span>}
-                      {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
-                    </p>
-                  </div>
-                </header>
-              </div>
-
-              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                <section>
-                  <h3 className="font-semibold text-lg mb-2">Client</h3>
-                  <div className="text-sm">
-                    <p className="font-medium">{report.clientName}</p>
-                    {report.client && (
-                      <div className="text-gray-600 text-xs space-y-1 mt-1">
-                        {report.client.code && <p>Code: {report.client.code}</p>}
-                        {report.client.email && <p>{report.client.email}</p>}
-                        {report.client.phone && <p>{report.client.phone}</p>}
-                        {report.client.address && <p>{report.client.address}</p>}
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
-
-            {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                <hr className="my-6 border-gray-300" />
-                <div className="flex justify-between items-start mb-4">
-                  <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
-                  {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
+      <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-hidden font-sans">
+          <div id="report-main-content">
+              <div className="p-[20mm] pb-[50mm]">
+                <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <header className="mb-8">
+                    <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
+                    <div className="w-full mt-4">
+                      <h2 className="text-2xl font-bold">{report.title}</h2>
+                      <p className="text-gray-500 text-sm">
+                        {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                        {report.reportCode && report.date && <span className="mx-2">·</span>}
+                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                      </p>
+                    </div>
+                  </header>
                 </div>
-                <div className="grid grid-cols-2 gap-6 text-sm mb-4">
-                  <div className="space-y-1">
-                    <h4 className="font-semibold">Engineer</h4>
-                    <p className="font-medium">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                    {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="font-semibold">Machine Details</h4>
-                    <p className="font-medium">{work.machineName || 'N/A'}</p>
-                  </div>
-                </div>
-                {work.activities?.map((activity, activityIndex) => (
-                  <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <div className="flex justify-between items-center py-2 border-b">
-                        <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
-                        <div className="grid grid-cols-3 gap-2 text-sm text-right">
-                            <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
-                            <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
-                            <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
-                        </div>
-                      </div>
-                      <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
-                      {activity.attachments && activity.attachments.length > 0 && (
-                        <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                          <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
-                          <div className="grid grid-cols-3 gap-4">
-                            {activity.attachments.map((att, attIndex) => (
-                              <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                                <div className="relative w-full aspect-square border rounded-md">
-                                  {att.type.startsWith('image/') ? (
-                                      <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
-                                  ) : (
-                                      <div className="flex flex-col items-center justify-center h-full p-2">
-                                        <FileText className="w-12 h-12 text-gray-500" />
-                                        <p className="text-xs text-center mt-2 break-all">{att.name}</p>
-                                      </div>
-                                  )}
-                                </div>
-                                {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                              </div>
-                            ))}
-                          </div>
+
+                <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <section>
+                    <h3 className="font-semibold text-lg mb-2">Client</h3>
+                    <div className="text-sm">
+                      <p className="font-medium">{report.clientName}</p>
+                      {report.client && (
+                        <div className="text-gray-600 text-xs space-y-1 mt-1">
+                          {report.client.code && <p>Code: {report.client.code}</p>}
+                          {report.client.email && <p>{report.client.email}</p>}
+                          {report.client.phone && <p>{report.client.phone}</p>}
+                          {report.client.address && <p>{report.client.address}</p>}
                         </div>
                       )}
+                    </div>
+                  </section>
+                </div>
+
+              {report.works?.map((work, workIndex) => (
+                <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <hr className="my-6 border-gray-300" />
+                  <div className="flex justify-between items-start mb-4">
+                    <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
+                    {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
                   </div>
-                ))}
-              </div>
-            ))}
-            
-            {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid', pageBreakBefore: 'always' }}>
-                <hr className="my-6 border-gray-300"/>
-                <h3 className="font-semibold text-lg mb-4">Signatures</h3>
-                <div className="grid grid-cols-3 gap-8">
-                    <div className="flex flex-col items-center text-center text-xs">
-                        <h4 className="font-semibold mb-2">Engineer</h4>
-                        <div className="relative w-full h-24 mx-auto flex items-center justify-center">
-                            {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
+                  <div className="grid grid-cols-2 gap-6 text-sm mb-4">
+                    <div className="space-y-1">
+                      <h4 className="font-semibold">Engineer</h4>
+                      <p className="font-medium">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                      {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="font-semibold">Machine Details</h4>
+                      <p className="font-medium">{work.machineName || 'N/A'}</p>
+                    </div>
+                  </div>
+                  {work.activities?.map((activity, activityIndex) => (
+                    <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                        <div className="flex justify-between items-center py-2 border-b">
+                          <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
+                          <div className="grid grid-cols-3 gap-2 text-sm text-right">
+                              <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
+                              <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
+                              <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
+                          </div>
                         </div>
-                        {report.works?.[0]?.engineer && (
-                            <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
-                                <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                        <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                        {activity.attachments && activity.attachments.length > 0 && (
+                          <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                            <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
+                            <div className="grid grid-cols-3 gap-4">
+                              {activity.attachments.map((att, attIndex) => (
+                                <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                                  <div className="relative w-full aspect-square border rounded-md">
+                                    {att.type.startsWith('image/') ? (
+                                        <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
+                                    ) : (
+                                        <div className="flex flex-col items-center justify-center h-full p-2">
+                                          <FileText className="w-12 h-12 text-gray-500" />
+                                          <p className="text-xs text-center mt-2 break-all">{att.name}</p>
+                                        </div>
+                                    )}
+                                  </div>
+                                  {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                </div>
+                              ))}
                             </div>
+                          </div>
                         )}
                     </div>
-                    {(report.approvals || []).map((approval, index) => (
-                        <div key={index} className="flex flex-col items-center text-center text-xs">
-                            <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
+                  ))}
+                </div>
+              ))}
+              </div>
+          </div>
+          {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+            <div id="report-signature-content">
+                <div className="p-[20mm] pt-0">
+                    <hr className="my-6 border-gray-300"/>
+                    <h3 className="font-semibold text-lg mb-4">Signatures</h3>
+                    <div className="grid grid-cols-3 gap-8">
+                        <div className="flex flex-col items-center text-center text-xs">
+                            <h4 className="font-semibold mb-2">Engineer</h4>
                             <div className="relative w-full h-24 mx-auto flex items-center justify-center">
-                                {approval.signature && (
-                                    <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
-                                )}
+                                {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                             </div>
-                            {(approval.name || approval.position) && (
+                            {report.works?.[0]?.engineer && (
                                 <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
-                                    <p className="font-medium leading-none">{approval.name || ' '}</p>
-                                    <p className="text-gray-500">{approval.position || ' '}</p>
+                                    <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                    <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                 </div>
                             )}
                         </div>
-                    ))}
+                        {(report.approvals || []).map((approval, index) => (
+                            <div key={index} className="flex flex-col items-center text-center text-xs">
+                                <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
+                                <div className="relative w-full h-24 mx-auto flex items-center justify-center">
+                                    {approval.signature && (
+                                        <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                    )}
+                                </div>
+                                {(approval.name || approval.position) && (
+                                    <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
+                                        <p className="font-medium leading-none">{approval.name || ' '}</p>
+                                        <p className="text-gray-500">{approval.position || ' '}</p>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
       </div>
     </>
   );
 }
-
