@@ -7,12 +7,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Loader2, Camera } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Loader2, Camera, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ReportPreviewPage() {
   const params = useParams();
@@ -20,11 +21,7 @@ export default function ReportPreviewPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const canvasPreviewRef = useRef<HTMLDivElement>(null);
-
-  // Refs for each content group
-  const projectContainerRef = useRef<HTMLDivElement>(null);
-  const workEntriesContainerRef = useRef<HTMLDivElement>(null);
-  const authorizationContainerRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -43,53 +40,126 @@ export default function ReportPreviewPage() {
       return new Date();
     }
   };
+
+  const generatePdfFromCanvases = async () => {
+      if (!canvasPreviewRef.current || !report) return;
+
+      const canvases = Array.from(canvasPreviewRef.current.querySelectorAll('canvas'));
+      if (canvases.length === 0) {
+          toast({
+              title: "No Preview Found",
+              description: "Please generate a preview before saving.",
+              variant: "destructive"
+          });
+          return;
+      }
+      
+      setIsGenerating(true);
+      try {
+          const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'a4' });
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+
+          canvases.forEach((canvas, index) => {
+              if (index > 0) {
+                  pdf.addPage();
+              }
+              const imgData = canvas.toDataURL('image/png');
+              pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+          });
+          
+          const reportCodeText = report?.client?.code ? `${report.client.code}-${report.reportCode}` : report?.reportCode || 'report';
+          pdf.save(`${reportCodeText}.pdf`);
+
+      } catch (error) {
+          console.error("Error generating PDF:", error);
+          toast({
+              title: "PDF Generation Error",
+              description: "An unexpected error occurred while creating the PDF.",
+              variant: "destructive"
+          });
+      } finally {
+          setIsGenerating(false);
+      }
+  };
   
   const generatePreview = async () => {
-    if (!projectContainerRef.current || !workEntriesContainerRef.current || !authorizationContainerRef.current || !canvasPreviewRef.current) return;
+    const container = document.getElementById('pdf-container');
+    if (!container || !canvasPreviewRef.current || !report) return;
     
     setIsGenerating(true);
     canvasPreviewRef.current.innerHTML = ''; // Clear previous preview
     
-    const allCanvases: HTMLCanvasElement[] = [];
-
     try {
         const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'a4' });
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
 
-        const renderGroupToCanvases = async (element: HTMLElement) => {
-            const groupCanvas = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true, logging: false });
-            const imgData = groupCanvas.toDataURL('image/png');
-            const imgWidth = groupCanvas.width;
-            const imgHeight = groupCanvas.height;
-            const ratio = imgWidth / pdfWidth;
-            const groupHeightOnPdf = imgHeight / ratio;
-            
-            let heightLeft = groupHeightOnPdf;
-            let position = 0;
+        const allCanvases: HTMLCanvasElement[] = [];
+        let yPos = 0;
 
-            while (heightLeft > 0) {
+        const addContentToPage = async (element: HTMLElement) => {
+            const canvas = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true, logging: false });
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const ratio = imgWidth / pdfWidth;
+            const contentHeight = imgHeight / ratio;
+
+            if (yPos > 0 && yPos + contentHeight > pdfHeight) {
                 const pageCanvas = document.createElement('canvas');
                 pageCanvas.width = pdfWidth;
                 pageCanvas.height = pdfHeight;
-                const pageCtx = pageCanvas.getContext('2d');
-                if (pageCtx) {
-                    pageCtx.fillStyle = 'white';
-                    pageCtx.fillRect(0, 0, pdfWidth, pdfHeight);
-                    pageCtx.drawImage(groupCanvas, 0, position, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
-                    allCanvases.push(pageCanvas);
-                }
-                
-                heightLeft -= pdfHeight;
-                position += pdfHeight * ratio;
+                allCanvases.push(pageCanvas);
+                yPos = 0;
             }
+            
+            let currentPageCanvas = allCanvases[allCanvases.length - 1];
+            if (!currentPageCanvas) {
+                 currentPageCanvas = document.createElement('canvas');
+                 currentPageCanvas.width = pdfWidth;
+                 currentPageCanvas.height = pdfHeight;
+                 allCanvases.push(currentPageCanvas);
+            }
+            
+            const ctx = currentPageCanvas.getContext('2d');
+            if(ctx) {
+                ctx.fillStyle = 'white'; // Set background
+                if (yPos === 0) ctx.fillRect(0, 0, pdfWidth, pdfHeight);
+                ctx.drawImage(canvas, 0, yPos, pdfWidth, contentHeight);
+            }
+            yPos += contentHeight;
         };
 
-        // Render each group
-        await renderGroupToCanvases(projectContainerRef.current);
-        await renderGroupToCanvases(workEntriesContainerRef.current);
-        if (report?.signature || (report?.approvals && report.approvals.length > 0)) {
-            await renderGroupToCanvases(authorizationContainerRef.current);
+        const sections = Array.from(container.querySelectorAll('.pdf-section')) as HTMLElement[];
+
+        for (const section of sections) {
+             const canvas = await html2canvas(section, { scale: 2, useCORS: true, allowTaint: true, logging: false });
+             const imgWidth = canvas.width;
+             const imgHeight = canvas.height;
+             const ratio = imgWidth / pdfWidth;
+             const contentHeight = imgHeight / ratio;
+
+             let currentPageCanvas = allCanvases.length > 0 ? allCanvases[allCanvases.length - 1] : null;
+
+             if (!currentPageCanvas || (yPos + contentHeight > pdfHeight && yPos > 0)) {
+                 currentPageCanvas = document.createElement('canvas');
+                 currentPageCanvas.width = pdfWidth;
+                 currentPageCanvas.height = pdfHeight;
+                 const ctx = currentPageCanvas.getContext('2d');
+                 if(ctx) {
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, pdfWidth, pdfHeight);
+                 }
+                 allCanvases.push(currentPageCanvas);
+                 yPos = 0;
+             }
+
+             const ctx = currentPageCanvas.getContext('2d');
+             if(ctx) {
+                ctx.drawImage(canvas, 0, yPos, pdfWidth, contentHeight);
+             }
+             yPos += contentHeight;
         }
 
         // Add footers and append to preview area
@@ -103,7 +173,7 @@ export default function ReportPreviewPage() {
                 ctx.font = '10px Arial';
                 ctx.fillStyle = '#666';
                 ctx.textAlign = 'center';
-                const footerText = `${reportCodeText} | Page ${index + 1} of ${totalPages}`;
+                const footerText = `${reportCodeText} | Halaman ${index + 1} dari ${totalPages}`;
                 ctx.fillText(footerText, pdfWidth / 2, pdfHeight - 15);
                 ctx.restore();
             }
@@ -184,6 +254,10 @@ export default function ReportPreviewPage() {
               {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
               {isGenerating ? 'Generating...' : 'Generate Preview'}
             </Button>
+            <Button onClick={generatePdfFromCanvases} disabled={isGenerating}>
+                <Download className="mr-2 h-4 w-4" />
+                Save as PDF
+            </Button>
             <Button asChild>
               <Link href={`/report-data/${report.id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" />
@@ -207,8 +281,8 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden container for html2canvas to render */}
-      <div style={{ position: 'fixed', left: '-9999px', top: '0', zIndex: -1, opacity: 0, width: '210mm' }}>
-            <div ref={projectContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
+      <div id="pdf-container" style={{ position: 'absolute', left: '-9999px', top: '0', zIndex: -1, width: '210mm', backgroundColor: 'white' }}>
+            <div className="pdf-section bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-gray-800 dark:text-gray-100 font-headline">SOLNA</h1>
                     <div className="w-full">
@@ -239,9 +313,9 @@ export default function ReportPreviewPage() {
                 </section>
             </div>
             
-            <div ref={workEntriesContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
-                {report.works?.map((work, workIndex) => (
-                    <section key={`work-entry-${workIndex}`} className="pt-8" style={{ pageBreakInside: 'avoid' }}>
+            {report.works?.map((work, workIndex) => (
+                <div key={`work-entry-${workIndex}`} className="pdf-section bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
+                    <section className="pt-8" style={{ pageBreakInside: 'avoid' }}>
                         {workIndex > 0 && <hr className="my-6" />}
                         <div>
                         <div className="flex justify-between items-start">
@@ -296,11 +370,11 @@ export default function ReportPreviewPage() {
                         ))}
                         </div>
                     </section>
-                ))}
-            </div>
+                </div>
+            ))}
 
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div ref={authorizationContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
+                <div className="pdf-section bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
                     <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
                         <div className="flex flex-col items-center text-center space-y-2 mb-8">
                             <h2 className="text-xl font-bold">Signature Authorization Page</h2>
@@ -349,3 +423,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
