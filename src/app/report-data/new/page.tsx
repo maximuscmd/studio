@@ -18,7 +18,7 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Sparkles, Eye, Edit } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Eye, Edit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
@@ -26,7 +26,6 @@ import { AttachmentPreview } from '@/components/attachment-preview';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useReports } from '@/contexts/report-context';
-import { generateReportContent } from '@/ai/flows/generate-report-content-flow';
 import { SignatureDialog } from '@/components/signature-dialog';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
@@ -56,7 +55,6 @@ export default function NewReportPage() {
   const { addReport } = useReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachmentProcessing, setAttachmentProcessing] = useState<{ [key: number]: boolean }>({});
-  const [generatingContent, setGeneratingContent] = useState<{ [key: number]: boolean }>({});
   const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client', index?: number }>({ open: false, type: 'engineer' });
   
   const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean }, approval: { [key: number]: boolean } }>({
@@ -222,34 +220,6 @@ export default function NewReportPage() {
     updatedAttachments.splice(attachmentIndex, 1);
     update(workIndex, { ...currentWork, attachments: updatedAttachments });
   };
-  
-  const handleGenerateContent = async (workIndex: number) => {
-    const keywords = getValues(`works.${workIndex}.content`);
-    if (!keywords || keywords.trim().length < 5) {
-      toast({
-        title: 'Input Required',
-        description: 'Please provide a few keywords or a short description first.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setGeneratingContent(prev => ({ ...prev, [workIndex]: true }));
-    try {
-      const result = await generateReportContent({ keywords });
-      setValue(`works.${workIndex}.content`, result.content, { shouldValidate: true });
-    } catch (error) {
-      console.error('AI content generation failed:', error);
-      toast({
-        title: 'AI Generation Failed',
-        description: 'Could not generate the report content. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setGeneratingContent(prev => ({ ...prev, [workIndex]: false }));
-    }
-  };
-
 
   const onSubmit = async (data: ReportFormValues) => {
     setIsSubmitting(true);
@@ -669,50 +639,49 @@ export default function NewReportPage() {
                             />
                         </div>
                         <FormField
-                            control={form.control}
-                            name={`works.${index}.content`}
-                            render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Activity/Work Description</FormLabel>
-                                  <div className="relative">
-                                    <FormControl>
-                                      <Textarea
-                                        placeholder="Describe the activities, progress, and any issues..."
-                                        className="resize-y min-h-[150px]"
-                                        {...field}
+                          control={form.control}
+                          name={`works.${index}.content`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Activity/Work Description & Attachments</FormLabel>
+                              <div className="space-y-4">
+                                <FormControl>
+                                  <Textarea
+                                    placeholder="Describe the activities, progress, and any issues..."
+                                    className="resize-y min-h-[150px]"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                                    {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
+                                      <AttachmentPreview
+                                        key={`${field.id}-${attIndex}`}
+                                        attachment={att}
+                                        onRemove={() => removeAttachment(index, attIndex)}
+                                        control={control}
+                                        fieldName={`works.${index}.attachments.${attIndex}.comment`}
                                       />
-                                    </FormControl>
+                                    ))}
                                   </div>
-                                  <FormMessage />
-                                </FormItem>
-                            )}
+                                  <Input
+                                    ref={(el) => (attachmentInputsRef.current[index] = el)}
+                                    type="file"
+                                    className="hidden"
+                                    multiple
+                                    accept="image/*,application/pdf"
+                                    onChange={(e) => handleFileChange(e, index)}
+                                  />
+                                  <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()} disabled={attachmentProcessing[index]}>
+                                    {attachmentProcessing[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Paperclip className="mr-2 h-4 w-4" />}
+                                    {attachmentProcessing[index] ? 'Processing...' : 'Add Attachment'}
+                                  </Button>
+                                </div>
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
-                         <div className="space-y-2">
-                          <FormLabel>Attachments</FormLabel>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                           {watch(`works.${index}.attachments`)?.map((att, attIndex) => (
-                               <AttachmentPreview
-                                key={`${field.id}-${attIndex}`}
-                                attachment={att}
-                                onRemove={() => removeAttachment(index, attIndex)}
-                                control={control}
-                                fieldName={`works.${index}.attachments.${attIndex}.comment`}
-                               />
-                            ))}
-                          </div>
-                          <Input 
-                            ref={(el) => (attachmentInputsRef.current[index] = el)}
-                            type="file" 
-                            className="hidden" 
-                            multiple
-                            accept="image/*,application/pdf"
-                            onChange={(e) => handleFileChange(e, index)}
-                          />
-                           <Button type="button" variant="outline" size="sm" onClick={() => attachmentInputsRef.current[index]?.click()} disabled={attachmentProcessing[index]}>
-                             {attachmentProcessing[index] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Paperclip className="mr-2 h-4 w-4" />}
-                             {attachmentProcessing[index] ? 'Processing...' : 'Add Attachment'}
-                          </Button>
-                        </div>
                         {index < fields.length - 1 && <Separator className="my-6"/>}
                     </div>
                   ))}
