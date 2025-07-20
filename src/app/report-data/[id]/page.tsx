@@ -42,12 +42,12 @@ export default function ReportPreviewPage() {
   if (loading || !report) {
     return (
       <main className="flex-1 p-6 md:p-8 bg-muted/50">
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-4 mb-8 print:hidden">
            <Skeleton className="h-10 w-10 rounded-md" />
            <Skeleton className="h-8 w-48" />
         </div>
         <div className="max-w-4xl mx-auto">
-          <Skeleton className="w-full h-[1122px]"/>
+          <Skeleton className="w-full aspect-[1/1.414]"/>
         </div>
       </main>
     );
@@ -70,8 +70,10 @@ export default function ReportPreviewPage() {
   }
 
   const renderContent = () => (
-    <div className="bg-white shadow-lg p-10 box-border flex flex-col print:shadow-none print:border-none print:p-0">
-        <div id="report-header-content" className="break-after-page">
+    <div className="bg-white shadow-lg p-12 box-border print:shadow-none print:p-0 print:border-none">
+      <div id="report-content" className="flex flex-col gap-8">
+        {/* Header Section */}
+        <div className="break-after-page">
             <div className="flex flex-col items-start text-left space-y-4 pb-4">
                 <div className="flex items-center gap-3">
                     <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
@@ -86,8 +88,8 @@ export default function ReportPreviewPage() {
                 </div>
             </div>
             <Separator />
-            <div className="grid md:grid-cols-2 gap-6 pt-8 print:grid-cols-2">
-                <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-8 pt-8 print:grid-cols-2">
+                <div className="space-y-4 break-inside-avoid">
                     <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
                     <div className="pl-6 text-sm">
                         <p className="font-medium text-foreground text-base">{report.clientName}</p>
@@ -103,11 +105,13 @@ export default function ReportPreviewPage() {
                 </div>
             </div>
         </div>
+
+        {/* Work Entries Section */}
         {report.works?.map((work, index) => (
             <React.Fragment key={`work-entry-${index}`}>
-                <Separator className="my-8 print:my-4" />
-                <div className="break-inside-avoid">
-                    <div className="flex justify-between items-start pt-4 print:pt-2">
+                <Separator className="my-2 print:my-4" />
+                <div className="break-inside-avoid pt-4 print:pt-2">
+                    <div className="flex justify-between items-start">
                         <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
                         {work.date && (
                             <div className="flex items-center gap-2 text-base text-muted-foreground">
@@ -116,7 +120,7 @@ export default function ReportPreviewPage() {
                             </div>
                         )}
                     </div>
-                    <div className="grid md:grid-cols-2 gap-6 mt-4 print:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-6 mt-4 print:grid-cols-2">
                         <div className="space-y-2">
                             <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
                             <div className="pl-6 text-sm">
@@ -163,8 +167,8 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                     {work.attachments && work.attachments.length > 0 && (
-                      <div className="break-inside-avoid">
-                        <h4 className="font-semibold flex items-center gap-2 text-lg pt-4"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                      <div className="break-inside-avoid mt-4">
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 print:grid-cols-3">
                         {work.attachments.map((att, attIndex) => (
                             <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2 break-inside-avoid">
@@ -190,20 +194,18 @@ export default function ReportPreviewPage() {
                 </div>
             </React.Fragment>
         ))}
+
+        {/* Signatures Section */}
         {(report.signature || (report.approvals && report.approvals.length > 0)) && (
             <div className="break-before-page pt-8 print:pt-4">
                 <Separator />
                 <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-4">Signatures</h3>
                  <div className="grid grid-cols-3 gap-8 mt-4 print:grid-cols-3">
                     {report.signature && (
-                        <div className="text-center">
+                        <div className="text-center break-inside-avoid">
                             <h4 className="text-sm font-semibold mb-2">Engineer</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                            {report.signature ? (
                                 <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
-                            ) : (
-                                null
-                            )}
                             </div>
                             {report.works?.[0]?.engineer && (
                             <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
@@ -218,13 +220,11 @@ export default function ReportPreviewPage() {
                         </div>
                     )}
                    {(report.approvals || []).map((approval, index) => (
-                      <div key={index} className="text-center">
+                      <div key={index} className="text-center break-inside-avoid">
                         <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                            {approval.signature ? (
+                            {approval.signature && (
                                 <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
-                            ) : (
-                                null
                             )}
                         </div>
                         {(approval.name || approval.position) && (
@@ -238,12 +238,13 @@ export default function ReportPreviewPage() {
                 </div>
             </div>
         )}
+        </div>
     </div>
   );
 
   return (
     <>
-      <main className="flex-1 p-6 md:p-8 bg-muted/50">
+      <main className="flex-1 p-6 md:p-8 bg-muted/50 print:bg-white print:p-0">
         <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
@@ -257,7 +258,7 @@ export default function ReportPreviewPage() {
           <div className="flex gap-2">
             <Button variant="outline" onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" />
-              Print / Save as PDF
+              Save as PDF
             </Button>
             <Button asChild>
               <Link href={`/report-data/${report.id}/edit`}>
@@ -274,6 +275,15 @@ export default function ReportPreviewPage() {
       </main>
 
       <style jsx global>{`
+        @media screen {
+            .max-w-4xl {
+                // A4 aspect ratio
+                width: 210mm;
+                min-height: 297mm;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
         @media print {
             body {
                 background: white;
@@ -289,6 +299,10 @@ export default function ReportPreviewPage() {
             }
             .break-inside-avoid {
                 page-break-inside: avoid;
+            }
+            @page {
+              size: A4;
+              margin: 1cm;
             }
         }
       `}</style>
