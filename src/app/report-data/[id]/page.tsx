@@ -38,7 +38,7 @@ export default function ReportPreviewPage() {
     }
   };
   
-  const handleSaveAsPdf = async () => {
+const handleSaveAsPdf = async () => {
     if (!report) return;
     setIsGeneratingPdf(true);
 
@@ -55,26 +55,29 @@ export default function ReportPreviewPage() {
         const pdf = new jsPDF('p', 'mm', 'a4');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
+        const a4Ratio = pdfHeight / pdfWidth;
 
         // --- STAGE 1: Render Main Content ---
         const mainCanvas = await html2canvas(mainContentElement, { scale: 2, useCORS: true });
         const mainImgData = mainCanvas.toDataURL('image/png');
-        const mainImgWidth = pdfWidth;
-        const mainImgHeight = (mainCanvas.height * mainImgWidth) / mainCanvas.width;
         
-        let heightLeft = mainImgHeight;
+        const mainImgHeight = mainCanvas.height;
+        const mainImgWidth = mainCanvas.width;
+        
         let position = 0;
-
-        pdf.addImage(mainImgData, 'PNG', 0, position, mainImgWidth, mainImgHeight);
-        heightLeft -= pdfHeight;
+        let heightLeft = mainImgHeight;
+        
+        const pageHeightInPixels = mainImgWidth * a4Ratio;
 
         while (heightLeft > 0) {
-            position = heightLeft - mainImgHeight;
-            pdf.addPage();
-            pdf.addImage(mainImgData, 'PNG', 0, position, mainImgWidth, mainImgHeight);
-            heightLeft -= pdfHeight;
+            pdf.addImage(mainImgData, 'PNG', 0, -position, mainImgWidth / (pdfWidth / 25.4), mainImgHeight / (pdfWidth / 25.4), undefined, 'FAST');
+            heightLeft -= pageHeightInPixels;
+            position += pageHeightInPixels;
+            if (heightLeft > 0) {
+                pdf.addPage();
+            }
         }
-
+       
         // --- STAGE 2: Render Signature Page ---
         const hasSignatureContent = report.signature || (report.approvals && report.approvals.length > 0);
         if (hasSignatureContent) {
@@ -83,7 +86,23 @@ export default function ReportPreviewPage() {
             const signatureImgData = signatureCanvas.toDataURL('image/png');
             const signatureImgWidth = pdfWidth;
             const signatureImgHeight = (signatureCanvas.height * signatureImgWidth) / signatureCanvas.width;
-            pdf.addImage(signatureImgData, 'PNG', 0, 0, signatureImgWidth, signatureImgHeight);
+            
+            // Check if signature content exceeds page height
+            if (signatureImgHeight > pdfHeight) {
+                // This case is unlikely for signature page, but handle it just in case
+                let sigPosition = 0;
+                let sigHeightLeft = signatureImgHeight;
+                 while (sigHeightLeft > 0) {
+                    pdf.addImage(signatureImgData, 'PNG', 0, sigPosition, signatureImgWidth, signatureImgHeight);
+                    sigHeightLeft -= pdfHeight;
+                    sigPosition -= pdfHeight;
+                    if (sigHeightLeft > 0) {
+                        pdf.addPage();
+                    }
+                }
+            } else {
+                 pdf.addImage(signatureImgData, 'PNG', 0, 0, signatureImgWidth, signatureImgHeight);
+            }
         }
 
         // --- STAGE 3: Add Footers ---
@@ -375,14 +394,14 @@ export default function ReportPreviewPage() {
                               <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                           </div>
                         </div>
-                        <div className="border p-4 rounded-md text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                        <div className="p-4 rounded-md text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                         {activity.attachments && activity.attachments.length > 0 && (
                         <div className="pt-4" style={{ pageBreakInside: 'avoid' }}>
                             <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                             <div className="grid grid-cols-3 gap-4">
                             {activity.attachments.map((att, attIndex) => (
                                 <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2">
-                                <div className="relative w-full aspect-square border rounded-md">
+                                <div className="relative w-full aspect-square rounded-md">
                                     {att.type.startsWith('image/') ? (
                                         <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
                                     ) : (
@@ -424,7 +443,7 @@ export default function ReportPreviewPage() {
                                 {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                             </div>
                             {report.works?.[0]?.engineer && (
-                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
+                                <div className="pt-2 text-center mt-2 inline-block min-w-40">
                                     <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
                                     <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                 </div>
@@ -439,7 +458,7 @@ export default function ReportPreviewPage() {
                                     )}
                                 </div>
                                 {(approval.name || approval.position) && (
-                                    <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
+                                    <div className="pt-2 text-center mt-2 inline-block min-w-40">
                                         <p className="font-medium leading-none">{approval.name || ' '}</p>
                                         <p className="text-gray-500">{approval.position || ' '}</p>
                                     </div>
