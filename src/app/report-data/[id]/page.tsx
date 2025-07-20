@@ -148,6 +148,12 @@ export default function ReportPreviewPage() {
     work.attachments?.map(att => ({ ...att, workIndex: workIndex + 1 })) || []
   ) || [];
 
+  const attachmentPages = [];
+  const attachmentsPerPage = 6;
+  for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
+    attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
+  }
+
   return (
     <>
       <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-gray-100 dark:bg-gray-900">
@@ -417,27 +423,31 @@ export default function ReportPreviewPage() {
               </section>
             )}
 
-            {allAttachments.length > 0 && (
-                <section className="pt-8" style={{ breakInside: 'avoid-page' }}>
-                    <hr className="my-6 border-gray-200" />
-                    <h3 className="font-semibold text-xl">Attachments</h3>
+            {attachmentPages.length > 0 && (
+              <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
+                <h3 className="font-semibold text-xl">Attachments</h3>
+                {attachmentPages.map((page, pageIndex) => (
+                  <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakAfter: pageIndex < attachmentPages.length - 1 ? 'always' : 'auto' }}>
+                    {pageIndex > 0 && <h3 className="font-semibold text-xl" style={{ pageBreakBefore: 'always' }}>Attachments (Continued)</h3>}
                     <div className="grid grid-cols-3 gap-4 pt-4">
-                    {allAttachments.map((att, attIndex) => (
-                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid'}}>
-                             <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
-                             {att.type.startsWith('image/') ? (
-                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
-                            ) : (
-                                <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                                    <FileText className="w-12 h-12 text-gray-500" />
-                                    <p className="text-xs text-center mt-2">{att.name}</p>
-                                </div>
-                            )}
-                            {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                      {page.map((att, attIndex) => (
+                        <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                          <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
+                          {att.type.startsWith('image/') ? (
+                            <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                              <FileText className="w-12 h-12 text-gray-500" />
+                              <p className="text-xs text-center mt-2">{att.name}</p>
+                            </div>
+                          )}
+                          {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
                         </div>
-                    ))}
+                      ))}
                     </div>
-                </section>
+                  </div>
+                ))}
+              </section>
             )}
           </div>
       </div>
