@@ -1,23 +1,29 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, File as FileIcon, Printer, Building, User, Mail, Phone, MapPin, Briefcase, Code } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Download, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const { toast } = useToast();
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const printAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const foundReport = reports.find(r => r.id === reportId);
@@ -38,21 +44,65 @@ export default function ReportPreviewPage() {
       }
   };
   
-  const handlePrint = () => {
-    if (!report) return;
+  const handleSaveAsPdf = async () => {
+    if (!printAreaRef.current || !report) return;
 
-    const originalTitle = document.title;
-    const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
-    document.title = `Report Code - ${reportCode || report.title}`;
-    window.print();
-    document.title = originalTitle;
+    setIsGeneratingPdf(true);
+    toast({ title: 'Generating PDF...', description: 'Please wait while the report is being prepared.' });
+    
+    try {
+        const canvas = await html2canvas(printAreaRef.current, {
+            scale: 2,
+            useCORS: true, 
+            logging: false,
+            onclone: (document) => {
+               // This is a good place to modify the cloned document before rendering if needed
+            }
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / canvasHeight;
+        
+        const imgWidth = pdfWidth;
+        const imgHeight = imgWidth / ratio;
+
+        let heightLeft = imgHeight;
+        let position = 0;
+        
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pdfHeight;
+        }
+
+        const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
+        const filename = `Report - ${reportCode || report.title}.pdf`;
+        pdf.save(filename);
+
+        toast({ title: 'PDF Generated!', description: `Successfully saved as ${filename}` });
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: 'PDF Generation Failed', description: 'An unexpected error occurred.', variant: 'destructive' });
+    } finally {
+        setIsGeneratingPdf(false);
+    }
   };
+
 
   const renderReportContent = () => (
     report && (
-      <div id="print-area" className="bg-white text-black font-sans print:shadow-none print:p-0">
-        {/* Report Header */}
-        <div className="p-8 sm:p-12 print:p-0">
+      <div id="print-area-content" className="bg-white text-black font-sans">
+        <div className="p-8 sm:p-12">
             <header className="flex flex-col items-start text-left space-y-4 pb-4">
             <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
             <div className="w-full">
@@ -65,7 +115,6 @@ export default function ReportPreviewPage() {
             </div>
             </header>
 
-            {/* Client Info */}
             <section className="grid grid-cols-2 gap-8 pt-8">
             <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Client Information</h3>
@@ -84,10 +133,9 @@ export default function ReportPreviewPage() {
             </section>
         </div>
 
-        {/* Work Entries */}
         {report.works?.map((work, index) => (
-          <section key={`work-entry-${index}`} className="break-before-page p-8 sm:p-12 print:p-0 print:pt-8">
-            <hr className="my-6 print:my-8" />
+          <section key={`work-entry-${index}`} className="p-8 sm:p-12 pt-0">
+            <hr className="my-6" />
             <div>
               <div className="flex justify-between items-start">
                 <h3 className="font-semibold text-xl">Work Entry #{index + 1}</h3>
@@ -121,12 +169,12 @@ export default function ReportPreviewPage() {
                   <h4 className="font-semibold text-sm">Attachments</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                     {work.attachments.map((att, attIndex) => (
-                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2 break-inside-avoid">
+                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2">
                         {att.type.startsWith('image/') ? (
-                          <Image src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
+                           <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                         ) : (
                           <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                            <FileIcon className="w-12 h-12 text-gray-500" />
+                            <FileText className="w-12 h-12 text-gray-500" />
                           </div>
                         )}
                         {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
@@ -139,17 +187,16 @@ export default function ReportPreviewPage() {
           </section>
         ))}
         
-        {/* Signatures */}
         {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-          <section className="break-before-page p-8 sm:p-12 print:p-0 print:pt-8">
-            <hr className="my-6 print:my-8"/>
+          <section className="p-8 sm:p-12 pt-0">
+            <hr className="my-6"/>
             <h3 className="font-semibold text-lg">Signatures</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
               {report.signature && (
                 <div className="text-center text-xs">
                   <h4 className="font-semibold mb-2">Engineer</h4>
                   <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
-                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                    <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                   </div>
                   {report.works?.[0]?.engineer && (
                     <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
@@ -164,7 +211,7 @@ export default function ReportPreviewPage() {
                   <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
                   <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
                     {approval.signature && (
-                      <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                      <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
                     )}
                   </div>
                   {(approval.name || approval.position) && (
@@ -220,72 +267,36 @@ export default function ReportPreviewPage() {
   }
 
   return (
-    <>
-      <style jsx global>{`
-        @media print {
-          body {
-            background-color: #fff !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          .print-container {
-             padding: 0;
-             margin: 0;
-          }
-          #print-area {
-            box-shadow: none !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-            font-size: 10pt;
-          }
-          @page {
-            size: A4;
-            margin: 20mm;
-          }
-          .break-before-page {
-              page-break-before: always;
-          }
-          h1,h2,h3,h4,h5,h6 {
-             break-after: avoid;
-          }
-          p, div {
-             orphans: 3;
-             widows: 3;
-          }
-        }
-      `}</style>
-      <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-muted/40">
-        <div className="no-print flex items-center justify-between gap-4 mb-4 sticky top-0 bg-muted/40 py-2 z-10">
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/report-data">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back to reports</span>
-              </Link>
-            </Button>
-            <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save as PDF
-            </Button>
-            <Button asChild>
-              <Link href={`/report-data/${report?.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
-              </Link>
-            </Button>
-          </div>
+    <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-muted/40">
+      <div className="flex items-center justify-between gap-4 mb-4 sticky top-0 bg-muted/40 py-2 z-10">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/report-data">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back to reports</span>
+            </Link>
+          </Button>
+          <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
         </div>
-        
-        <div className="py-8 overflow-y-auto print-container">
-           <div className="mx-auto max-w-[21cm] shadow-2xl rounded-sm">
-              {renderReportContent()}
-           </div>
+        <div className="flex gap-2">
+          <Button onClick={handleSaveAsPdf} disabled={isGeneratingPdf}>
+            {isGeneratingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+            {isGeneratingPdf ? 'Generating...' : 'Save as PDF'}
+          </Button>
+          <Button asChild>
+            <Link href={`/report-data/${report?.id}/edit`}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit
+            </Link>
+          </Button>
         </div>
-      </main>
-    </>
+      </div>
+      
+      <div className="py-8 overflow-y-auto">
+         <div ref={printAreaRef} className="mx-auto max-w-[21cm] shadow-2xl rounded-sm">
+            {renderReportContent()}
+         </div>
+      </div>
+    </main>
   );
 }
