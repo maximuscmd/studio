@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
+import { get, set, del, keys, delMany } from 'idb-keyval';
 
 const REPORT_STORE_PREFIX = 'report-';
 
@@ -15,7 +15,7 @@ interface ReportContextType {
   addReport: (newReport: ReportFormData) => Promise<void>;
   updateReport: (reportId: string, updatedReport: ReportFormData) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
-  deleteReports: (reports: Report[]) => Promise<void>;
+  deleteReports: (reportIds: string[]) => Promise<void>;
   setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
 }
 
@@ -116,10 +116,10 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast, fetchReportsFromIndexedDB]);
 
-  const deleteReports = useCallback(async (reportsToDelete: Report[]) => {
+  const deleteReports = useCallback(async (reportIds: string[]) => {
     try {
-      const deletePromises = reportsToDelete.map(r => del(`${REPORT_STORE_PREFIX}${r.id}`));
-      await Promise.all(deletePromises);
+      const keysToDelete = reportIds.map(id => `${REPORT_STORE_PREFIX}${id}`);
+      await delMany(keysToDelete);
       await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error deleting reports: ", error);

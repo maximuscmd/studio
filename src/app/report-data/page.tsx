@@ -98,11 +98,11 @@ export default function ReportDataPage() {
         console.error("Failed to save selected reports to localStorage", error);
     }
   }, [state.selectedReportIds]);
-
+  
   const handleSelectReport = (reportId: string) => {
     dispatch({ type: 'TOGGLE_REPORT', reportId });
   };
-  
+
   const getSelectedReportData = (): Report[] => {
     return reports.filter(report => state.selectedReportIds.has(report.id));
   };
@@ -110,6 +110,52 @@ export default function ReportDataPage() {
   const onActionComplete = () => {
     dispatch({ type: 'RESET_SELECTION' });
   };
+
+  const handleDelete = useCallback(async (reportId: string) => {
+    dispatch({ type: 'START_DELETE', reportId });
+    try {
+      await deleteReport(reportId);
+      toast({
+        title: 'Report Deleted',
+        description: 'The report has been successfully deleted.',
+      });
+    } catch (error) {
+      console.error('Failed to delete report', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete report.',
+        variant: 'destructive',
+      });
+    } finally {
+      dispatch({ type: 'FINISH_DELETE' });
+    }
+  }, [deleteReport, toast]);
+
+  const handleArchive = useCallback(async (reportId: string) => {
+    dispatch({ type: 'START_ARCHIVE', reportId });
+    try {
+      await setReportArchived(reportId, true);
+      toast({
+        title: 'Report Archived',
+        description: 'The report has been moved to the archive.',
+        action: (
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/report-data/archive">View Archive</Link>
+          </Button>
+        )
+      });
+    } catch (error) {
+      console.error('Failed to archive report', error);
+       toast({
+        title: 'Error',
+        description: 'Failed to archive report.',
+        variant: 'destructive',
+      });
+    } finally {
+      dispatch({ type: 'FINISH_ARCHIVE' });
+    }
+  }, [setReportArchived, toast]);
+
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -156,6 +202,13 @@ export default function ReportDataPage() {
               <CardDescription>Manage your reports here. Create, view, edit, or delete reports.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
+                {state.selectedReportIds.size > 0 && (
+                  <ReportActions 
+                    selectedReports={selectedReportsData}
+                    onReportsDeleted={onActionComplete}
+                    onReportsArchived={onActionComplete}
+                  />
+                )}
                <Button asChild variant="outline">
                   <Link href="/report-data/archive">
                       <Archive className="mr-2 h-4 w-4" />
@@ -239,6 +292,22 @@ export default function ReportDataPage() {
                           </div>
                       )}
                     </CardContent>
+                     <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/report-data/${report.id}`}><Eye className="mr-2 h-4 w-4" />Preview</Link>
+                        </Button>
+                        <Button variant="secondary" size="sm" asChild>
+                          <Link href={`/report-data/${report.id}/edit`}><Pencil className="mr-2 h-4 w-4" />Edit</Link>
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => handleArchive(report.id)} disabled={isProcessing}>
+                          {state.isArchivingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+                          Archive
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={() => handleDelete(report.id)} disabled={isProcessing}>
+                           {state.isDeletingId === report.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                           Delete
+                        </Button>
+                    </CardFooter>
                   </Card>
                 );
               })}
