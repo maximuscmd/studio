@@ -28,11 +28,10 @@ export default function ReportPreviewPage() {
   }, [reportId, reports]);
 
   const handlePrint = () => {
+    if (!report) return;
     const originalTitle = document.title;
-    if (report) {
-      const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
-      document.title = `Report Code: ${reportCode || 'Service Report'}`;
-    }
+    const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
+    document.title = `Report Code: ${reportCode || 'Service Report'}`;
     window.print();
     document.title = originalTitle;
   };
@@ -68,6 +67,177 @@ export default function ReportPreviewPage() {
       </main>
     );
   }
+
+  // A function to render the content for both screen and print
+  const renderScreenContent = () => (
+    <div id="print-content-wrapper">
+      {/* Header */}
+      <div className="print-section flex flex-col items-start text-left space-y-4 pb-4">
+          <div className="flex items-center gap-3">
+              <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
+          </div>
+          <div className="w-full">
+              <h2 className="text-2xl font-bold">{report.title}</h2>
+              <p className="text-muted-foreground">
+                  {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                  {report.reportCode && report.date && <span className="mx-2">·</span>}
+                  {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+              </p>
+          </div>
+      </div>
+      
+      {/* Client Info */}
+      <div className="print-section grid grid-cols-2 gap-8 pt-8 print:grid-cols-2">
+          <div className="space-y-4">
+              <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
+              <div className="pl-6 text-sm">
+                  <p className="font-medium text-foreground text-base">{report.clientName}</p>
+                  {report.client && (
+                      <div className="text-muted-foreground text-sm">
+                          {report.client.code && <p>Code: {report.client.code}</p>}
+                          {report.client.email && <p>{report.client.email}</p>}
+                          {report.client.phone && <p>{report.client.phone}</p>}
+                          {report.client.address && <p>{report.client.address}</p>}
+                      </div>
+                  )}
+              </div>
+          </div>
+      </div>
+      
+      {/* All Work Entries */}
+      {report.works?.map((work, index) => (
+         <div key={`work-entry-${index}`} className="print-section">
+            <Separator className="my-8 print:my-4" />
+            <div>
+                <div className="flex justify-between items-start">
+                    <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
+                    {work.date && (
+                        <div className="flex items-center gap-2 text-base text-muted-foreground">
+                        <Calendar className="h-4 w-4" />
+                        <span>{format(safeDate(work.date), 'PPP')}</span>
+                        </div>
+                    )}
+                </div>
+                <div className="grid grid-cols-2 gap-6 mt-4 print:grid-cols-2">
+                    <div className="space-y-2">
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
+                        <div className="pl-6 text-sm">
+                        {work.engineer?.firstName ? (
+                            <>
+                                <p className="font-medium text-foreground text-base">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                {work.engineer.specialization && <p className="text-muted-foreground text-sm">{work.engineer.specialization}</p>}
+                            </>
+                        ) : (
+                            <p className="text-muted-foreground">No engineer assigned.</p>
+                        )}
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
+                            <div className="pl-6 text-sm">
+                            <p className="font-medium text-foreground text-base">{work.machineName || 'N/A'}</p>
+                        </div>
+                    </div>
+                    {(work.startTime || work.endTime || work.totalTime) && (
+                        <div className="space-y-2 col-span-full">
+                            <h4 className="font-semibold flex items-center gap-2 text-lg"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
+                            <div className="pl-6 text-sm grid grid-cols-3 gap-2">
+                            <div>
+                                <p className="font-medium text-foreground text-base">Start</p>
+                                <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p className="font-medium text-foreground text-base">End</p>
+                                <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
+                            </div>
+                                <div>
+                                <p className="font-medium text-foreground text-base">Total</p>
+                                <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
+                            </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+                <div className="space-y-2 mt-4 prose prose-sm dark:prose-invert max-w-none">
+                    <h4 className="font-semibold text-lg">Activity/Work Description</h4>
+                    <div className="bg-muted/50 p-4 rounded-md print:bg-white print:p-0">
+                        <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
+                    </div>
+                </div>
+                {work.attachments && work.attachments.length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 print:grid-cols-3">
+                    {work.attachments.map((att, attIndex) => (
+                        <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2">
+                            {att.type.startsWith('image/') ? (
+                                <Image
+                                    src={att.url}
+                                    alt={att.comment || att.name}
+                                    width={200}
+                                    height={200}
+                                    className="object-cover w-full h-auto border rounded-md"
+                                />
+                            ) : (
+                            <div className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
+                                <FileIcon className="w-12 h-12 text-muted-foreground" />
+                            </div>
+                            )}
+                            {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
+                        </div>
+                    ))}
+                    </div>
+                  </div>
+                )}
+            </div>
+         </div>
+      ))}
+
+      {/* Signatures Section */}
+      {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+          <div className="print-section pt-8 print:pt-4">
+              <Separator />
+              <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-8 print:mt-4">Signatures</h3>
+              <div className="grid grid-cols-3 gap-8 mt-4 print:grid-cols-3">
+                  {report.signature && (
+                      <div className="text-center">
+                          <h4 className="text-sm font-semibold mb-2">Engineer</h4>
+                          <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
+                              <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
+                          </div>
+                          {report.works?.[0]?.engineer && (
+                          <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
+                              <p className="font-medium leading-none">
+                                  {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                  {(report.works[0].engineer.specialization || 'Engineer').trim()}
+                              </p>
+                          </div>
+                          )}
+                      </div>
+                  )}
+                 {(report.approvals || []).map((approval, index) => (
+                    <div key={index} className="text-center">
+                      <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
+                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
+                          {approval.signature && (
+                              <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
+                          )}
+                      </div>
+                      {(approval.name || approval.position) && (
+                          <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
+                              <p className="font-medium leading-none">{approval.name || ' '}</p>
+                              <p className="text-xs text-muted-foreground">{approval.position || ' '}</p>
+                          </div>
+                      )}
+                    </div>
+                 ))}
+              </div>
+          </div>
+      )}
+    </div>
+  );
   
   return (
     <main className="flex-1 p-6 md:p-8 bg-muted/50 print:bg-white print:p-0">
@@ -95,174 +265,29 @@ export default function ReportPreviewPage() {
         </div>
       </div>
       
-      <div id="print-area" className="max-w-4xl mx-auto bg-white shadow-lg print:shadow-none p-12 print:p-0 box-border">
-          {/* Header */}
-          <div className="print-section flex flex-col items-start text-left space-y-4 pb-4">
-              <div className="flex items-center gap-3">
-                  <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
-              </div>
-              <div className="w-full">
-                  <h2 className="text-2xl font-bold">{report.title}</h2>
-                  <p className="text-muted-foreground">
-                      {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                      {report.reportCode && report.date && <span className="mx-2">·</span>}
-                      {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
-                  </p>
-              </div>
-          </div>
-          
-          {/* Client Info */}
-          <div className="print-section grid grid-cols-2 gap-8 pt-8 print:grid-cols-2">
-              <div className="space-y-4">
-                  <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
-                  <div className="pl-6 text-sm">
-                      <p className="font-medium text-foreground text-base">{report.clientName}</p>
-                      {report.client && (
-                          <div className="text-muted-foreground text-sm">
-                              {report.client.code && <p>Code: {report.client.code}</p>}
-                              {report.client.email && <p>{report.client.email}</p>}
-                              {report.client.phone && <p>{report.client.phone}</p>}
-                              {report.client.address && <p>{report.client.address}</p>}
-                          </div>
-                      )}
-                  </div>
-              </div>
-          </div>
-          
-          {/* All Work Entries */}
-          {report.works?.map((work, index) => (
-             <div key={`work-entry-${index}`} className="print-section">
-                <Separator className="my-8 print:my-4" />
-                <div>
-                    <div className="flex justify-between items-start">
-                        <h3 className="font-semibold text-2xl">Work Entry #{index + 1}</h3>
-                        {work.date && (
-                            <div className="flex items-center gap-2 text-base text-muted-foreground">
-                            <Calendar className="h-4 w-4" />
-                            <span>{format(safeDate(work.date), 'PPP')}</span>
-                            </div>
-                        )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-6 mt-4 print:grid-cols-2">
-                        <div className="space-y-2">
-                            <h4 className="font-semibold flex items-center gap-2 text-lg"><Briefcase className="w-4 h-4 text-muted-foreground"/> Engineer</h4>
-                            <div className="pl-6 text-sm">
-                            {work.engineer?.firstName ? (
-                                <>
-                                    <p className="font-medium text-foreground text-base">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && <p className="text-muted-foreground text-sm">{work.engineer.specialization}</p>}
-                                </>
-                            ) : (
-                                <p className="text-muted-foreground">No engineer assigned.</p>
-                            )}
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <h4 className="font-semibold flex items-center gap-2 text-lg"><HardHat className="w-4 h-4 text-muted-foreground"/> Machine Details</h4>
-                                <div className="pl-6 text-sm">
-                                <p className="font-medium text-foreground text-base">{work.machineName || 'N/A'}</p>
-                            </div>
-                        </div>
-                        {(work.startTime || work.endTime || work.totalTime) && (
-                            <div className="space-y-2 col-span-full">
-                                <h4 className="font-semibold flex items-center gap-2 text-lg"><Clock className="w-4 h-4 text-muted-foreground"/> Work Time</h4>
-                                <div className="pl-6 text-sm grid grid-cols-3 gap-2">
-                                <div>
-                                    <p className="font-medium text-foreground text-base">Start</p>
-                                    <p className="text-muted-foreground">{work.startTime || 'N/A'}</p>
-                                </div>
-                                <div>
-                                    <p className="font-medium text-foreground text-base">End</p>
-                                    <p className="text-muted-foreground">{work.endTime || 'N/A'}</p>
-                                </div>
-                                    <div>
-                                    <p className="font-medium text-foreground text-base">Total</p>
-                                    <p className="text-muted-foreground">{work.totalTime || 'N/A'}</p>
-                                </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                    <div className="space-y-2 mt-4 prose prose-sm dark:prose-invert max-w-none">
-                        <h4 className="font-semibold text-lg">Activity/Work Description</h4>
-                        <div className="bg-muted/50 p-4 rounded-md print:bg-white print:p-0">
-                            <p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p>
-                        </div>
-                    </div>
-                    {work.attachments && work.attachments.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 print:grid-cols-3">
-                        {work.attachments.map((att, attIndex) => (
-                            <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2">
-                                {att.type.startsWith('image/') ? (
-                                    <Image
-                                        src={att.url}
-                                        alt={att.comment || att.name}
-                                        width={200}
-                                        height={200}
-                                        className="object-cover w-full h-auto border rounded-md"
-                                    />
-                                ) : (
-                                <div className="flex flex-col items-center justify-center bg-muted border rounded-md p-4 h-full aspect-square">
-                                    <FileIcon className="w-12 h-12 text-muted-foreground" />
-                                </div>
-                                )}
-                                {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
-                            </div>
-                        ))}
-                        </div>
-                      </div>
-                    )}
-                </div>
-             </div>
-          ))}
-
-          {/* Signatures Section */}
-          {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="print-section pt-8 print:pt-4">
-                  <Separator />
-                  <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-8 print:mt-4">Signatures</h3>
-                  <div className="grid grid-cols-3 gap-8 mt-4 print:grid-cols-3">
-                      {report.signature && (
-                          <div className="text-center">
-                              <h4 className="text-sm font-semibold mb-2">Engineer</h4>
-                              <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                                  <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
-                              </div>
-                              {report.works?.[0]?.engineer && (
-                              <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
-                                  <p className="font-medium leading-none">
-                                      {(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                      {(report.works[0].engineer.specialization || 'Engineer').trim()}
-                                  </p>
-                              </div>
-                              )}
-                          </div>
-                      )}
-                     {(report.approvals || []).map((approval, index) => (
-                        <div key={index} className="text-center">
-                          <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
-                          <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
-                              {approval.signature && (
-                                  <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: "contain"}} />
-                              )}
-                          </div>
-                          {(approval.name || approval.position) && (
-                              <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
-                                  <p className="font-medium leading-none">{approval.name || ' '}</p>
-                                  <p className="text-xs text-muted-foreground">{approval.position || ' '}</p>
-                              </div>
-                          )}
-                        </div>
-                     ))}
-                  </div>
-              </div>
-          )}
+      <div id="print-area" className="paginated-preview-container">
+        <div className="page-wrapper shadow-lg">
+          {renderScreenContent()}
+        </div>
       </div>
+
       <style jsx global>{`
+        .paginated-preview-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem; /* Space between pages */
+            padding-bottom: 1.5rem;
+        }
+
+        .page-wrapper {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 1.5cm;
+            box-sizing: border-box;
+        }
+
         @media print {
             body {
                 background: white;
@@ -270,9 +295,21 @@ export default function ReportPreviewPage() {
             main {
                 padding: 0;
             }
-            .prose p {
-                orphans: 3;
-                widows: 3;
+            .paginated-preview-container {
+                padding: 0;
+                margin: 0;
+                gap: 0;
+            }
+            .page-wrapper {
+                width: 100%;
+                min-height: 0;
+                padding: 0;
+                margin: 0;
+                box-shadow: none;
+                page-break-after: always;
+            }
+            #print-content-wrapper {
+              padding: 0;
             }
             .print-section {
                 page-break-inside: avoid;
