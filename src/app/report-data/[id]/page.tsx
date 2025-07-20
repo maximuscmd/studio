@@ -149,7 +149,7 @@ export default function ReportPreviewPage() {
   ) || [];
 
   const attachmentPages = [];
-  const attachmentsPerPage = 6; // 3 columns x 2 rows
+  const attachmentsPerPage = 6;
   for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
     attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
   }
@@ -422,9 +422,15 @@ export default function ReportPreviewPage() {
                 </div>
               </section>
             )}
-
-            {attachmentPages.map((page, pageIndex) => (
-              <div key={`pdf-att-page-${pageIndex}`} style={pageIndex > 0 ? { pageBreakBefore: 'always' } : {}}>
+            
+            <style jsx global>{`
+              .pdf-page-break {
+                page-break-before: always;
+              }
+            `}</style>
+            
+            {allAttachments.length > 0 && attachmentPages.map((page, pageIndex) => (
+              <div key={`pdf-att-page-${pageIndex}`} className={pageIndex > 0 ? "pdf-page-break mt-4" : "mt-4"}>
                   <h3 className="font-semibold text-xl mb-4" style={{breakAfter: 'avoid'}}>
                     {pageIndex === 0 ? 'Attachments' : 'Attachments (Continued)'}
                   </h3>
@@ -434,7 +440,7 @@ export default function ReportPreviewPage() {
                         <p className="text-xs text-gray-500">Work Entry #{att.workIndex}</p>
                         <div className="relative w-full aspect-square border rounded-md">
                           {att.type.startsWith('image/') ? (
-                              <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain" />
+                              <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
                           ) : (
                               <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
                                 <FileText className="w-12 h-12 text-gray-500" />
