@@ -423,37 +423,33 @@ export default function ReportPreviewPage() {
               </section>
             )}
 
-            {attachmentPages.length > 0 && (
-              <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
-                <h3 className="font-semibold text-xl">Attachments</h3>
-                {attachmentPages.map((page, pageIndex) => (
-                  <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakAfter: pageIndex < attachmentPages.length - 1 ? 'always' : 'auto', pageBreakInside: 'avoid' }}>
-                    {pageIndex > 0 && <h3 className="font-semibold text-xl" style={{ pageBreakBefore: 'always' }}>Attachments (Continued)</h3>}
-                    <div className="grid grid-cols-3 gap-4 pt-4">
-                      {page.map((att, attIndex) => (
-                        <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
-                          <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
-                          <div className="relative w-full aspect-square">
-                            {att.type.startsWith('image/') ? (
-                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain w-full h-full border rounded-md" />
-                            ) : (
-                                <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full">
+            {attachmentPages.map((page, pageIndex) => (
+              <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakBefore: 'always' }}>
+                  <h3 className="font-semibold text-xl mb-4">
+                    {pageIndex === 0 ? 'Attachments' : 'Attachments (Continued)'}
+                  </h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    {page.map((att, attIndex) => (
+                      <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                        <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
+                        <div className="relative w-full aspect-square border rounded-md">
+                          {att.type.startsWith('image/') ? (
+                              <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain" />
+                          ) : (
+                              <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
                                 <FileText className="w-12 h-12 text-gray-500" />
-                                <p className="text-xs text-center mt-2">{att.name}</p>
-                                </div>
-                            )}
-                          </div>
-                          {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                <p className="text-xs text-center mt-2 break-all">{att.name}</p>
+                              </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                        {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </section>
-            )}
+              </div>
+            ))}
           </div>
       </div>
     </>
   );
-
-    
+}
