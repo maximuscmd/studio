@@ -427,10 +427,10 @@ export default function ReportPreviewPage() {
                     <h3 className="font-semibold text-xl">Attachments</h3>
                     <div className="flex flex-wrap gap-4 pt-4">
                     {allAttachments.map((att, attIndex) => (
-                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', width: 'calc(50% - 0.5rem)'}}>
+                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', width: 'calc(33.333% - 1rem)'}}>
                              <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
                              {att.type.startsWith('image/') ? (
-                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={300} height={300} className="object-cover w-full h-auto border rounded-md" />
+                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                             ) : (
                                 <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
                                     <FileText className="w-12 h-12 text-gray-500" />
