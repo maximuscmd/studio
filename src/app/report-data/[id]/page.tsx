@@ -275,7 +275,7 @@ export default function ReportPreviewPage() {
                     <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mt-4">
+                        <div className="grid grid-cols-3 gap-8 mt-4">
                         {report.signature && (
                             <div className="text-center text-xs">
                             <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
@@ -316,7 +316,7 @@ export default function ReportPreviewPage() {
       {/* Hidden content for PDF generation with reordered layout */}
       <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content">
           <div className="p-12">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
+            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -328,7 +328,7 @@ export default function ReportPreviewPage() {
               </div>
             </header>
 
-            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid-page'}}>
+            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid'}}>
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Client Information</h3>
                 <div className="text-sm">
@@ -420,7 +420,7 @@ export default function ReportPreviewPage() {
             )}
 
             {allAttachments.length > 0 && (
-                <section className="pt-8" style={{ breakAfter: 'always' }}>
+                <section className="pt-8" style={{ breakAfter: 'page', pageBreakBefore: 'always' }}>
                     <hr className="my-6" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
                     <div className="grid grid-cols-2 gap-4 pt-4">
