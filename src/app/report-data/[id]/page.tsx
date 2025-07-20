@@ -383,7 +383,7 @@ const handleSaveAsPdf = async () => {
                                     <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                                 </div>
                                 </div>
-                                <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                                <div className="border p-4 rounded-md text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                             </div>
                             {activity.attachments && activity.attachments.length > 0 && (
                             <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
