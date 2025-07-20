@@ -312,7 +312,7 @@ const handleSaveAsPdf = async () => {
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-hidden">
           <div id="report-content" className="bg-white p-[20mm] pb-[50mm] font-sans">
-              <div className="mb-6" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
@@ -326,7 +326,7 @@ const handleSaveAsPdf = async () => {
                 </header>
               </div>
 
-              <div className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <section>
                   <h3 className="font-semibold text-lg mb-2">Client</h3>
                   <div className="text-sm">
@@ -400,7 +400,7 @@ const handleSaveAsPdf = async () => {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid', pageBreakBefore: 'always' }}>
                 <hr className="my-6 border-gray-300"/>
                 <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8">
@@ -440,3 +440,4 @@ const handleSaveAsPdf = async () => {
     </>
   );
 }
+
