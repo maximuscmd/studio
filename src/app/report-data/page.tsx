@@ -105,20 +105,26 @@ const ReportCard = ({ report }: { report: Report }) => {
                 </div>
             )}
           </CardContent>
-           <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
+           <CardFooter className="flex flex-wrap justify-end gap-2 !p-3 !pt-0 mt-4">
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/report-data/${report.id}`}><Eye className="mr-2 h-4 w-4" />Preview</Link>
+                <Link href={`/report-data/${report.id}`}>
+                    <Eye className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Preview</span>
+                </Link>
               </Button>
               <Button variant="secondary" size="sm" asChild>
-                <Link href={`/report-data/${report.id}/edit`}><Pencil className="mr-2 h-4 w-4" />Edit</Link>
+                <Link href={`/report-data/${report.id}/edit`}>
+                    <Pencil className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Edit</span>
+                </Link>
               </Button>
               <Button variant="secondary" size="sm" onClick={handleArchive} disabled={isArchiving}>
-                 {isArchiving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
-                 Archive
+                 {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 md:mr-2" />}
+                 <span className="hidden md:inline">Archive</span>
               </Button>
               <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                Delete
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 md:mr-2" />}
+                <span className="hidden md:inline">Delete</span>
               </Button>
            </CardFooter>
         </Card>
