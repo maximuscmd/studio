@@ -4,9 +4,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Printer, Trash2, Loader2 } from 'lucide-react';
+import { Trash2, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/schema';
-import { PrintPreviewDialog } from './print-preview-dialog';
 import { useClients } from '@/contexts/client-context';
 
 interface ClientActionsProps {
@@ -18,7 +17,6 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   const { toast } = useToast();
   const { deleteClients } = useClients();
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showPrintPreview, setShowPrintPreview] = useState(false);
 
   const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedClients.length} selected client(s)?`)) {
@@ -42,27 +40,15 @@ export function ClientActions({ selectedClients, onClientsDeleted }: ClientActio
   };
 
   return (
-    <>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" onClick={() => setShowPrintPreview(true)} disabled={selectedClients.length === 0}>
-          <Printer className="mr-2 h-4 w-4" />
-          Print ({selectedClients.length})
-        </Button>
-        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedClients.length === 0}>
-          {isDeleting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="mr-2 h-4 w-4" />
-          )}
-          Delete ({selectedClients.length})
-        </Button>
-      </div>
-
-      <PrintPreviewDialog
-        isOpen={showPrintPreview}
-        onClose={() => setShowPrintPreview(false)}
-        clients={selectedClients}
-      />
-    </>
+    <div className="flex items-center gap-2">
+      <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedClients.length === 0}>
+        {isDeleting ? (
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        ) : (
+          <Trash2 className="mr-2 h-4 w-4" />
+        )}
+        Delete ({selectedClients.length})
+      </Button>
+    </div>
   );
 }

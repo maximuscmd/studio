@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Building } from 'lucide-react';
+import { ArrowLeft, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Building } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { useEngineers } from '@/contexts/engineer-context';
@@ -27,11 +27,6 @@ export default function EngineerPreviewPage() {
       }
     }
   }, [engineerId, engineers]);
-
-
-  const handlePrint = () => {
-    window.print();
-  };
   
   if (loading && !engineer) {
     return (
@@ -40,7 +35,7 @@ export default function EngineerPreviewPage() {
            <Skeleton className="h-10 w-10 rounded-md" />
            <Skeleton className="h-8 w-48" />
         </div>
-        <Card className="print:shadow-none print:border-none">
+        <Card>
             <CardHeader>
                 <Skeleton className="h-8 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
@@ -74,7 +69,7 @@ export default function EngineerPreviewPage() {
   return (
     <>
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
+      <div className="flex items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" asChild>
             <Link href="/engineer-data">
@@ -85,10 +80,6 @@ export default function EngineerPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Engineer Preview</h1>
         </div>
         <div className="flex gap-2">
-           <Button variant="outline" onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Print
-          </Button>
           <Button asChild>
             <Link href={`/engineer-data/${engineer.id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -98,9 +89,9 @@ export default function EngineerPreviewPage() {
         </div>
       </div>
 
-      <Card id="print-area" className="print:shadow-none print:border-none">
+      <Card id="print-area">
         <CardHeader className="flex-row items-start gap-4">
-            <div className="bg-primary/10 p-3 rounded-md print:hidden">
+            <div className="bg-primary/10 p-3 rounded-md">
                 <User className="w-6 h-6 text-primary" />
             </div>
             <div className="flex-1">
@@ -124,17 +115,6 @@ export default function EngineerPreviewPage() {
             </div>
         </CardContent>
       </Card>
-
-      <style jsx global>{`
-        @media print {
-            body {
-                background: white;
-            }
-            main {
-                padding: 0;
-            }
-        }
-      `}</style>
     </main>
     </>
   );

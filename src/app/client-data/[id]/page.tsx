@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { type Client, type ContactPerson } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Mail, Phone, MapPin, Briefcase } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Mail, Phone, MapPin, Briefcase } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
@@ -29,14 +29,6 @@ export default function ClientPreviewPage() {
     }
   }, [clientId, clients, loading]);
 
-  const handlePrint = () => {
-    const originalTitle = document.title;
-    if(client?.name) {
-      document.title = client.name;
-    }
-    window.print();
-    document.title = originalTitle;
-  };
   
   if (loading && !client) {
     return (
@@ -45,7 +37,7 @@ export default function ClientPreviewPage() {
            <Skeleton className="h-10 w-10 rounded-md" />
            <Skeleton className="h-8 w-48" />
         </div>
-        <Card className="print:shadow-none print:border-none">
+        <Card>
             <CardHeader>
                 <Skeleton className="h-8 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
@@ -78,7 +70,7 @@ export default function ClientPreviewPage() {
   return (
     <>
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center justify-between gap-4 mb-8 print:hidden">
+      <div className="flex items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" asChild>
             <Link href="/client-data">
@@ -89,10 +81,6 @@ export default function ClientPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Client Preview</h1>
         </div>
         <div className="flex gap-2">
-           <Button variant="outline" onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Print
-          </Button>
           <Button asChild>
             <Link href={`/client-data/${client.id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -102,9 +90,9 @@ export default function ClientPreviewPage() {
         </div>
       </div>
 
-      <Card id="print-area" className="print:shadow-none print:border-none">
+      <Card id="print-area">
         <CardHeader className="flex-row items-start gap-4">
-            <div className="bg-primary/10 p-3 rounded-md print:hidden">
+            <div className="bg-primary/10 p-3 rounded-md">
                 <Building className="w-6 h-6 text-primary" />
             </div>
             <div className="flex-1">
@@ -157,17 +145,6 @@ export default function ClientPreviewPage() {
             )}
         </CardContent>
       </Card>
-
-      <style jsx global>{`
-        @media print {
-            body {
-                background: white;
-            }
-            main {
-                padding: 0;
-            }
-        }
-      `}</style>
     </main>
     </>
   );
