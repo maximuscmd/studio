@@ -303,11 +303,10 @@ export default function ReportPreviewPage() {
         </div>
       </main>
 
-      {/* Hidden content for PDF generation with improved layout */}
+      {/* Hidden content for PDF generation */}
       <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto">
-          <div className="p-[20mm] text-black bg-white" style={{ minHeight: '297mm' }}>
-            <div style={{breakInside: 'avoid'}}>
-              <header>
+          <div id="report-content" className="p-[20mm] text-black bg-white" style={{ minHeight: '297mm' }}>
+              <header className="mb-8">
                 <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                 <div className="w-full mt-4">
                   <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -319,88 +318,83 @@ export default function ReportPreviewPage() {
                 </div>
               </header>
 
-              <section className="grid grid-cols-2 gap-8 pt-8">
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-lg">Client Information</h3>
-                  <div className="text-sm">
-                    <p className="font-medium">{report.clientName}</p>
-                    {report.client && (
-                      <div className="text-gray-600 text-xs space-y-1 mt-1">
-                        {report.client.code && <p>Code: {report.client.code}</p>}
-                        {report.client.email && <p>{report.client.email}</p>}
-                        {report.client.phone && <p>{report.client.phone}</p>}
-                        {report.client.address && <p>{report.client.address}</p>}
-                      </div>
-                    )}
-                  </div>
+              <section className="mb-8">
+                <h3 className="font-semibold text-lg mb-2">Client Information</h3>
+                <div className="text-sm">
+                  <p className="font-medium">{report.clientName}</p>
+                  {report.client && (
+                    <div className="text-gray-600 text-xs space-y-1 mt-1">
+                      {report.client.code && <p>Code: {report.client.code}</p>}
+                      {report.client.email && <p>{report.client.email}</p>}
+                      {report.client.phone && <p>{report.client.phone}</p>}
+                      {report.client.address && <p>{report.client.address}</p>}
+                    </div>
+                  )}
                 </div>
               </section>
-            </div>
 
             {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid-page' }}>
-                <hr className="my-6 border-gray-200" />
-                <div style={{breakInside: 'avoid'}}>
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
-                    {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
+              <section key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid-page' }}>
+                <hr className="my-6 border-gray-300" />
+                <div className="flex justify-between items-start mb-4">
+                  <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
+                  {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
+                </div>
+                <div className="grid grid-cols-2 gap-6 text-sm mb-4">
+                  <div className="space-y-1">
+                    <h4 className="font-semibold">Engineer</h4>
+                    <p className="font-medium">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                    {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
                   </div>
-                  <div className="grid grid-cols-2 gap-6 mt-4 text-sm">
-                    <div className="space-y-1">
-                      <h4 className="font-semibold">Engineer</h4>
-                      <p className="font-medium">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                      {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="font-semibold">Machine Details</h4>
-                      <p className="font-medium">{work.machineName || 'N/A'}</p>
-                    </div>
+                  <div className="space-y-1">
+                    <h4 className="font-semibold">Machine Details</h4>
+                    <p className="font-medium">{work.machineName || 'N/A'}</p>
                   </div>
                 </div>
-                   {work.activities?.map((activity, activityIndex) => (
-                      <div key={`pdf-activity-${activityIndex}`} className="mt-4" style={{ breakInside: 'avoid' }}>
-                          <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
-                           <div className="grid grid-cols-3 gap-2 text-sm">
-                              <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
-                              <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
-                              <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
-                          </div>
-                          <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
-                           {activity.attachments && activity.attachments.length > 0 && (
-                            <div className="pt-2" style={{ breakInside: 'avoid' }}>
-                              <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
-                               <div className="grid grid-cols-3 gap-4">
-                                {activity.attachments.map((att, attIndex) => (
-                                  <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
-                                    <div className="relative w-full aspect-square border rounded-md">
-                                      {att.type.startsWith('image/') ? (
-                                          <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
-                                      ) : (
-                                          <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
-                                            <FileText className="w-12 h-12 text-gray-500" />
-                                            <p className="text-xs text-center mt-2 break-all">{att.name}</p>
-                                          </div>
-                                      )}
-                                    </div>
-                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                {work.activities?.map((activity, activityIndex) => (
+                  <div key={`pdf-activity-${activityIndex}`} className="mb-4" style={{ breakInside: 'avoid' }}>
+                      <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
+                      <div className="grid grid-cols-3 gap-2 text-sm my-2">
+                          <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
+                          <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
+                          <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                       </div>
-                    ))}
-              </div>
+                      <div className="bg-gray-50 p-4 rounded-md text-xs mb-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                      {activity.attachments && activity.attachments.length > 0 && (
+                        <div className="pt-2" style={{ breakInside: 'avoid' }}>
+                          <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
+                          <div className="grid grid-cols-3 gap-4">
+                            {activity.attachments.map((att, attIndex) => (
+                              <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                                <div className="relative w-full aspect-square border rounded-md">
+                                  {att.type.startsWith('image/') ? (
+                                      <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
+                                  ) : (
+                                      <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
+                                        <FileText className="w-12 h-12 text-gray-500" />
+                                        <p className="text-xs text-center mt-2 break-all">{att.name}</p>
+                                      </div>
+                                  )}
+                                </div>
+                                {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                ))}
+              </section>
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8" style={{breakInside: 'avoid-page'}}>
-                <hr className="my-6 border-gray-200"/>
-                <h3 className="font-semibold text-lg">Signatures</h3>
-                <div className="grid grid-cols-3 gap-8 mt-4">
+              <section className="pt-8" style={{breakInside: 'avoid-page'}}>
+                <hr className="my-6 border-gray-300"/>
+                <h3 className="font-semibold text-lg mb-4">Signatures</h3>
+                <div className="grid grid-cols-3 gap-8">
                     <div className="flex flex-col items-center text-center text-xs">
                         <h4 className="font-semibold mb-2">Engineer</h4>
-                        <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                        <div className="relative w-full h-24 mx-auto flex items-center justify-center">
                             {report.signature && <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                         </div>
                         {report.works?.[0]?.engineer && (
@@ -413,7 +407,7 @@ export default function ReportPreviewPage() {
                     {(report.approvals || []).map((approval, index) => (
                         <div key={index} className="flex flex-col items-center text-center text-xs">
                             <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
-                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
+                            <div className="relative w-full h-24 mx-auto flex items-center justify-center">
                                 {approval.signature && (
                                     <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
                                 )}
@@ -427,7 +421,7 @@ export default function ReportPreviewPage() {
                         </div>
                     ))}
                 </div>
-              </div>
+              </section>
             )}
           </div>
       </div>
