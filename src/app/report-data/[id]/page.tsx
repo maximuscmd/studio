@@ -424,14 +424,14 @@ export default function ReportPreviewPage() {
             )}
 
             {attachmentPages.map((page, pageIndex) => (
-              <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakBefore: 'always' }}>
-                  <h3 className="font-semibold text-xl mb-4">
+              <div key={`pdf-att-page-${pageIndex}`} style={pageIndex > 0 ? { pageBreakBefore: 'always' } : {}}>
+                  <h3 className="font-semibold text-xl mb-4" style={{breakAfter: 'avoid'}}>
                     {pageIndex === 0 ? 'Attachments' : 'Attachments (Continued)'}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     {page.map((att, attIndex) => (
                       <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
-                        <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
+                        <p className="text-xs text-gray-500">Work Entry #{att.workIndex}</p>
                         <div className="relative w-full aspect-square border rounded-md">
                           {att.type.startsWith('image/') ? (
                               <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain" />
@@ -453,4 +453,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
