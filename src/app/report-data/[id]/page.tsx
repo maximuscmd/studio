@@ -275,11 +275,11 @@ export default function ReportPreviewPage() {
                     <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mt-4">
                         {report.signature && (
                             <div className="text-center text-xs">
                             <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
-                            <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                                 <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                             </div>
                             {report.works?.[0]?.engineer && (
@@ -293,7 +293,7 @@ export default function ReportPreviewPage() {
                         {(report.approvals || []).map((approval, index) => (
                             <div key={index} className="text-center text-xs">
                             <h4 className="font-semibold mb-2 dark:text-gray-200">Approval #{index + 1}</h4>
-                            <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                            <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                                 {approval.signature && (
                                 <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
                                 )}
@@ -384,11 +384,11 @@ export default function ReportPreviewPage() {
               <section className="pt-8" style={{breakInside: 'avoid'}}>
                 <hr className="my-6"/>
                 <h3 className="font-semibold text-lg">Signatures</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
+                <div className="grid grid-cols-3 gap-8 mt-4">
                   {report.signature && (
                     <div className="text-center text-xs">
                       <h4 className="font-semibold mb-2">Engineer</h4>
-                      <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                      <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                         <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                       </div>
                       {report.works?.[0]?.engineer && (
@@ -402,7 +402,7 @@ export default function ReportPreviewPage() {
                   {(report.approvals || []).map((approval, index) => (
                     <div key={index} className="text-center text-xs">
                       <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
-                      <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                      <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                         {approval.signature && (
                           <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
                         )}
@@ -420,7 +420,7 @@ export default function ReportPreviewPage() {
             )}
 
             {allAttachments.length > 0 && (
-                <section className="pt-8" style={{ breakInside: 'auto' }}>
+                <section className="pt-8" style={{ breakAfter: 'always' }}>
                     <hr className="my-6" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
                     <div className="grid grid-cols-2 gap-4 pt-4">
