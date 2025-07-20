@@ -50,42 +50,44 @@ export default function ReportPreviewPage() {
 
   const renderReportContent = () => (
     report && (
-      <div id="print-area" className="bg-white p-8 sm:p-12 text-black font-sans">
+      <div id="print-area" className="bg-white text-black font-sans print:shadow-none print:p-0">
         {/* Report Header */}
-        <header className="flex flex-col items-start text-left space-y-4 pb-4">
-          <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
-          <div className="w-full">
-            <h2 className="text-2xl font-bold">{report.title}</h2>
-            <p className="text-gray-500 text-sm">
-              {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-              {report.reportCode && report.date && <span className="mx-2">·</span>}
-              {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
-            </p>
-          </div>
-        </header>
-
-        {/* Client Info */}
-        <section className="grid grid-cols-2 gap-8 pt-8">
-          <div className="space-y-4">
-            <h3 className="font-semibold text-lg">Client Information</h3>
-            <div className="text-sm">
-              <p className="font-medium">{report.clientName}</p>
-              {report.client && (
-                <div className="text-gray-600 text-xs space-y-1 mt-1">
-                  {report.client.code && <p>Code: {report.client.code}</p>}
-                  {report.client.email && <p>{report.client.email}</p>}
-                  {report.client.phone && <p>{report.client.phone}</p>}
-                  {report.client.address && <p>{report.client.address}</p>}
-                </div>
-              )}
+        <div className="p-8 sm:p-12 print:p-0">
+            <header className="flex flex-col items-start text-left space-y-4 pb-4">
+            <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
+            <div className="w-full">
+                <h2 className="text-2xl font-bold">{report.title}</h2>
+                <p className="text-gray-500 text-sm">
+                {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                {report.reportCode && report.date && <span className="mx-2">·</span>}
+                {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                </p>
             </div>
-          </div>
-        </section>
+            </header>
+
+            {/* Client Info */}
+            <section className="grid grid-cols-2 gap-8 pt-8">
+            <div className="space-y-4">
+                <h3 className="font-semibold text-lg">Client Information</h3>
+                <div className="text-sm">
+                <p className="font-medium">{report.clientName}</p>
+                {report.client && (
+                    <div className="text-gray-600 text-xs space-y-1 mt-1">
+                    {report.client.code && <p>Code: {report.client.code}</p>}
+                    {report.client.email && <p>{report.client.email}</p>}
+                    {report.client.phone && <p>{report.client.phone}</p>}
+                    {report.client.address && <p>{report.client.address}</p>}
+                    </div>
+                )}
+                </div>
+            </div>
+            </section>
+        </div>
 
         {/* Work Entries */}
         {report.works?.map((work, index) => (
-          <section key={`work-entry-${index}`} className="break-before-page pt-8">
-            <hr className="my-6" />
+          <section key={`work-entry-${index}`} className="break-before-page p-8 sm:p-12 print:p-0 print:pt-8">
+            <hr className="my-6 print:my-8" />
             <div>
               <div className="flex justify-between items-start">
                 <h3 className="font-semibold text-xl">Work Entry #{index + 1}</h3>
@@ -139,8 +141,8 @@ export default function ReportPreviewPage() {
         
         {/* Signatures */}
         {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-          <section className="break-before-page pt-8">
-            <hr className="my-6"/>
+          <section className="break-before-page p-8 sm:p-12 print:p-0 print:pt-8">
+            <hr className="my-6 print:my-8"/>
             <h3 className="font-semibold text-lg">Signatures</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
               {report.signature && (
@@ -227,19 +229,22 @@ export default function ReportPreviewPage() {
           .no-print {
             display: none !important;
           }
+          .print-container {
+             padding: 0;
+             margin: 0;
+          }
           #print-area {
             box-shadow: none !important;
             margin: 0 !important;
-            padding: 0 !important;
             max-width: 100% !important;
-            font-size: 10pt; /* Smaller font for print */
+            font-size: 10pt;
           }
           @page {
             size: A4;
             margin: 20mm;
           }
           .break-before-page {
-              page-break-before: auto;
+              page-break-before: always;
           }
           h1,h2,h3,h4,h5,h6 {
              break-after: avoid;
@@ -275,8 +280,8 @@ export default function ReportPreviewPage() {
           </div>
         </div>
         
-        <div className="py-8 overflow-y-auto">
-           <div className="mx-auto max-w-[21cm] min-h-[29.7cm] shadow-2xl rounded-sm">
+        <div className="py-8 overflow-y-auto print-container">
+           <div className="mx-auto max-w-[21cm] shadow-2xl rounded-sm">
               {renderReportContent()}
            </div>
         </div>

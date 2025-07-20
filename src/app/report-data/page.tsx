@@ -29,16 +29,14 @@ const ReportCard = ({ report }: { report: Report }) => {
     const [isArchiving, setIsArchiving] = useState(false);
     
     const handleDelete = async () => {
-      if (confirm(`Are you sure you want to delete this report for ${report.clientName}?`)) {
+      if (confirm(`Are you sure you want to permanently delete this report for ${report.clientName}? This action cannot be undone.`)) {
         setIsDeleting(true);
         try {
           await deleteReport(report.id);
-          toast({ title: 'Report Deleted', description: `Report for "${report.clientName}" has been deleted.` });
+          toast({ title: 'Report Deleted', description: `Report for "${report.clientName}" has been permanently deleted.` });
         } catch (error) {
            console.error("Error deleting report: ", error);
            toast({ title: 'Error', description: 'Failed to delete report.', variant: 'destructive' });
-        } finally {
-            // No need to set isDeleting to false as the component will be unmounted
         }
       }
     };
@@ -121,10 +119,6 @@ const ReportCard = ({ report }: { report: Report }) => {
               <Button variant="secondary" size="sm" onClick={handleArchive} disabled={isArchiving}>
                  {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 md:mr-2" />}
                  <span className="hidden md:inline">Archive</span>
-              </Button>
-              <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 md:mr-2" />}
-                <span className="hidden md:inline">Delete</span>
               </Button>
            </CardFooter>
         </Card>
