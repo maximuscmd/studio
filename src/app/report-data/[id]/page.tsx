@@ -304,9 +304,9 @@ export default function ReportPreviewPage() {
         </div>
       </main>
 
-      {/* Hidden content for PDF generation with reordered layout */}
+      {/* Hidden content for PDF generation with improved layout */}
       <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content" style={{ pageBreakAfter: 'always' }}>
-          <div className="p-12 text-black bg-white">
+          <div className="p-16 text-black bg-white">
             <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
@@ -339,7 +339,7 @@ export default function ReportPreviewPage() {
             {report.works?.map((work, workIndex) => (
               <section key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid-page' }}>
                 <hr className="my-6 border-gray-200" />
-                <div>
+                <div style={{breakInside: 'avoid'}}>
                   <div className="flex justify-between items-start">
                     <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
                     {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
@@ -355,6 +355,7 @@ export default function ReportPreviewPage() {
                       <p className="font-medium">{work.machineName || 'N/A'}</p>
                     </div>
                   </div>
+                </div>
                    {work.activities?.map((activity, activityIndex) => (
                       <div key={`pdf-activity-${activityIndex}`} className="space-y-2 mt-4" style={{ breakInside: 'avoid' }}>
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -388,7 +389,6 @@ export default function ReportPreviewPage() {
                           )}
                       </div>
                     ))}
-                </div>
               </section>
             ))}
             
