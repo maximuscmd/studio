@@ -31,7 +31,7 @@ export default function ReportPreviewPage() {
     const originalTitle = document.title;
     if (report) {
       const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
-      document.title = reportCode || 'Service Report';
+      document.title = `Report Code: ${reportCode || 'Service Report'}`;
     }
     window.print();
     document.title = originalTitle;
