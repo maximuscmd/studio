@@ -317,7 +317,7 @@ export default function ReportPreviewPage() {
       {/* Hidden content for PDF generation with reordered layout */}
       <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content">
           <div className="p-12">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid'}}>
+            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -421,7 +421,7 @@ export default function ReportPreviewPage() {
             )}
 
             {allAttachments.length > 0 && (
-                <section className="pt-8" style={{ breakAfter: 'page', pageBreakBefore: 'always' }}>
+                <section className="pt-8" style={{ breakInside: 'avoid-page' }}>
                     <hr className="my-6" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
                     <div className="grid grid-cols-2 gap-4 pt-4">
