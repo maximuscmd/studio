@@ -31,7 +31,7 @@ export default function ReportPreviewPage() {
     const originalTitle = document.title;
     if (report) {
       const reportCode = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode;
-      document.title = report.title ? `${report.title} (${reportCode})` : (reportCode || 'Service Report');
+      document.title = reportCode || 'Service Report';
     }
     window.print();
     document.title = originalTitle;
@@ -105,8 +105,8 @@ export default function ReportPreviewPage() {
                   <h2 className="text-2xl font-bold">{report.title}</h2>
                   <p className="text-muted-foreground">
                       {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                      {report.reportCode && <span className="mx-2">·</span>}
-                      <span>{format(safeDate(report.date), 'PPP')}</span>
+                      {report.reportCode && report.date && <span className="mx-2">·</span>}
+                      {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
                   </p>
               </div>
           </div>
