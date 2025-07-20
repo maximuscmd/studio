@@ -134,7 +134,7 @@ export default function ReportPreviewPage() {
         </div>
 
         {report.works?.map((work, index) => (
-          <section key={`work-entry-${index}`} className="p-8 sm:p-12 pt-0">
+          <section key={`work-entry-${index}`} className="p-8 sm:p-12 pt-0" style={{ pageBreakInside: 'avoid' }}>
             <hr className="my-6" />
             <div>
               <div className="flex justify-between items-start">
@@ -169,7 +169,7 @@ export default function ReportPreviewPage() {
                   <h4 className="font-semibold text-sm">Attachments</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                     {work.attachments.map((att, attIndex) => (
-                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2">
+                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{ pageBreakInside: 'avoid' }}>
                         {att.type.startsWith('image/') ? (
                            <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                         ) : (
@@ -188,7 +188,7 @@ export default function ReportPreviewPage() {
         ))}
         
         {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-          <section className="p-8 sm:p-12 pt-0">
+          <section className="p-8 sm:p-12 pt-0" style={{ pageBreakInside: 'avoid' }}>
             <hr className="my-6"/>
             <h3 className="font-semibold text-lg">Signatures</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
