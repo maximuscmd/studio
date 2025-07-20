@@ -38,70 +38,69 @@ export default function ReportPreviewPage() {
     }
   };
   
-  const handleSaveAsPdf = async () => {
+const handleSaveAsPdf = async () => {
     const contentToPrint = document.getElementById('report-content');
     if (!contentToPrint || !report) return;
-  
+
     setIsGeneratingPdf(true);
-  
+
     try {
-      const canvas = await html2canvas(contentToPrint, {
-        scale: 2, 
-        useCORS: true,
-        logging: false,
-      });
-  
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-      });
-  
-      const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
-      const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm
-      
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
-  
-      // Add the first page
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
-  
-      // Add subsequent pages if content overflows
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
+        const canvas = await html2canvas(contentToPrint, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            windowWidth: contentToPrint.scrollWidth,
+            windowHeight: contentToPrint.scrollHeight
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4',
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
+        const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm
+        
+        const imgWidth = pdfWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 0;
+
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
         heightLeft -= pdfHeight;
-      }
-      
-      const pageCount = pdf.getNumberOfPages();
 
-      // Add footer to each page
-      for (let i = 1; i <= pageCount; i++) {
-        pdf.setPage(i);
-        const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
-        const footerText = `${reportCodeString} | Halaman ${i} dari ${pageCount}`;
+        while (heightLeft > 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pdfHeight;
+        }
         
-        pdf.setFontSize(8);
-        const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        const textX = (pdfWidth - textWidth) / 2;
-        pdf.text(footerText, textX, pdfHeight - 10);
-      }
+        const pageCount = pdf.getNumberOfPages();
 
-      const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
-      pdf.save(`${reportCodeString}.pdf`);
-  
+        for (let i = 1; i <= pageCount; i++) {
+            pdf.setPage(i);
+            const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
+            const footerText = `${reportCodeString} | Halaman ${i} dari ${pageCount}`;
+            
+            pdf.setFontSize(8);
+            const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+            const textX = (pdfWidth - textWidth) / 2;
+            pdf.text(footerText, textX, pdfHeight - 10);
+        }
+
+        const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
+        pdf.save(`${reportCodeString}.pdf`);
+
     } catch (error) {
-      console.error("Error generating PDF: ", error);
-      alert("Sorry, there was an error generating the PDF. Please try again.");
+        console.error("Error generating PDF: ", error);
+        alert("Sorry, there was an error generating the PDF. Please try again.");
     } finally {
-      setIsGeneratingPdf(false);
+        setIsGeneratingPdf(false);
     }
-  };
+};
 
 
   const renderLoadingSkeleton = () => (
@@ -195,7 +194,7 @@ export default function ReportPreviewPage() {
                 {/* Client Info */}
                 <section className="grid grid-cols-2 gap-8 pt-8">
                     <div className="space-y-4">
-                        <h3 className="font-semibold text-lg dark:text-white">Client Information</h3>
+                        <h3 className="font-semibold text-lg dark:text-white">Client</h3>
                         <div className="text-sm">
                         <p className="font-medium dark:text-gray-200">{report.clientName}</p>
                         {report.client && (
@@ -329,7 +328,7 @@ export default function ReportPreviewPage() {
 
               <div className="mb-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <section>
-                  <h3 className="font-semibold text-lg mb-2">Client Information</h3>
+                  <h3 className="font-semibold text-lg mb-2">Client</h3>
                   <div className="text-sm">
                     <p className="font-medium">{report.clientName}</p>
                     {report.client && (

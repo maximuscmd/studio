@@ -159,7 +159,7 @@ export default function EditClientPage() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
             <CardHeader>
-              <CardTitle>Client Information</CardTitle>
+              <CardTitle>Client</CardTitle>
               <CardDescription>Update the client details below.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">

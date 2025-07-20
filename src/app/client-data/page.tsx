@@ -40,7 +40,7 @@ export default function ClientDataPage() {
                 <span className="sr-only">Home</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Client Information</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Client</h1>
          </div>
       </div>
 

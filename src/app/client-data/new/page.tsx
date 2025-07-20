@@ -104,7 +104,7 @@ export default function NewClientPage() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
             <CardHeader>
-              <CardTitle>Client Information</CardTitle>
+              <CardTitle>Client</CardTitle>
               <CardDescription>Fill in the details below to add a new client.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
