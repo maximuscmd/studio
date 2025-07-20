@@ -55,9 +55,6 @@ export default function ReportPreviewPage() {
             scale: 2,
             useCORS: true, 
             logging: false,
-            onclone: (document) => {
-               // This is a good place to modify the cloned document before rendering if needed
-            }
         });
 
         const imgData = canvas.toDataURL('image/png');
@@ -300,3 +297,4 @@ export default function ReportPreviewPage() {
     </main>
   );
 }
+
