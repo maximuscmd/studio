@@ -50,7 +50,7 @@ const handleSaveAsPdf = async () => {
             useCORS: true,
             logging: false,
             windowWidth: contentToPrint.scrollWidth,
-            windowHeight: contentToPrint.scrollHeight
+            windowHeight: contentToPrint.scrollHeight,
         });
 
         const imgData = canvas.toDataURL('image/png');
@@ -241,7 +241,7 @@ const handleSaveAsPdf = async () => {
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
                                 </div>
                                 </div>
-                                <div className="border p-4 rounded-md text-xs mt-2"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                                <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
                                 {activity.attachments && activity.attachments.length > 0 && (
                                 <div className="pt-2">
                                     <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
@@ -310,9 +310,9 @@ const handleSaveAsPdf = async () => {
       </main>
 
       {/* Hidden content for PDF generation */}
-      <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden bg-white text-black">
+      <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-hidden">
           <div id="report-content" className="bg-white p-[20mm] pb-[50mm] font-sans">
-              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="mb-6" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
@@ -326,7 +326,7 @@ const handleSaveAsPdf = async () => {
                 </header>
               </div>
 
-              <div className="mb-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <section>
                   <h3 className="font-semibold text-lg mb-2">Client</h3>
                   <div className="text-sm">
@@ -362,7 +362,7 @@ const handleSaveAsPdf = async () => {
                   </div>
                 </div>
                 {work.activities?.map((activity, activityIndex) => (
-                  <div key={`pdf-activity-${activityIndex}`} className="mb-4 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <div className="flex justify-between items-center py-2 border-b">
                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                         <div className="grid grid-cols-3 gap-2 text-sm text-right">
@@ -371,7 +371,7 @@ const handleSaveAsPdf = async () => {
                             <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                         </div>
                       </div>
-                      <div className="border p-4 rounded-md text-xs mt-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                      <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                       {activity.attachments && activity.attachments.length > 0 && (
                         <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                           <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
