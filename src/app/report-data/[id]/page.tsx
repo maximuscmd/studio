@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -90,11 +91,12 @@ const handleSaveAsPdf = async () => {
             pdf.addImage(signatureImgData, 'PNG', 0, 0, pdfWidth, signatureImgHeight);
         }
 
-        // 3. Add page numbers
+        // 3. Add page numbers and report code to footer
         const pageCount = pdf.getNumberOfPages();
+        const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
+
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
             const footerText = `${reportCodeString} | Page ${i} of ${pageCount}`;
             
             pdf.setFontSize(8);
@@ -103,7 +105,6 @@ const handleSaveAsPdf = async () => {
             pdf.text(footerText, textX, pdfHeight - 10);
         }
         
-        const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
         pdf.save(`${reportCodeString}.pdf`);
 
     } catch (error) {
