@@ -70,28 +70,33 @@ export default function ReportPreviewPage() {
       });
       
       const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      
       const canvasWidth = canvas.width;
       const canvasHeight = canvas.height;
       const ratio = canvasWidth / canvasHeight;
+      
       const imgWidth = pdfWidth;
       const imgHeight = imgWidth / ratio;
+
+      // Usable height per page, leaving more space for footer
+      const usableHeight = pageHeight - 15; 
       
-      const totalPages = Math.ceil(imgHeight / pdfHeight);
+      const totalPages = Math.ceil(imgHeight / usableHeight);
       let heightLeft = imgHeight;
       let position = 0;
       
       const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
       
       for (let i = 1; i <= totalPages; i++) {
-        position = (i - 1) * -pdfHeight;
+        position = (i - 1) * -usableHeight; 
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
 
         // Add footer with page number
         pdf.setFontSize(8);
         const footerText = `${reportCodeString} | Halaman ${i} dari ${totalPages}`;
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(footerText, (pdfWidth - textWidth) / 2, pdfHeight - 7);
+        pdf.text(footerText, (pdfWidth - textWidth) / 2, pageHeight - 10); // Placed 10mm from bottom
 
         if (i < totalPages) {
             pdf.addPage();
@@ -313,7 +318,6 @@ export default function ReportPreviewPage() {
       {/* Hidden content for PDF generation */}
       <div className="absolute -left-[9999px] top-auto w-[210mm]">
           <div id="report-content" className="p-[20mm] text-black bg-white">
-              {/* Header */}
               <div style={{ breakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
@@ -328,7 +332,6 @@ export default function ReportPreviewPage() {
                 </header>
               </div>
 
-              {/* Client Info */}
               <div style={{ breakInside: 'avoid' }}>
                 <section className="mb-8">
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
@@ -346,7 +349,6 @@ export default function ReportPreviewPage() {
                 </section>
               </div>
 
-            {/* Work Entries */}
             {report.works?.map((work, workIndex) => (
               <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
@@ -401,7 +403,6 @@ export default function ReportPreviewPage() {
               </div>
             ))}
             
-            {/* Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
               <div style={{breakInside: 'avoid'}}>
                 <hr className="my-6 border-gray-300"/>
@@ -443,3 +444,4 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
