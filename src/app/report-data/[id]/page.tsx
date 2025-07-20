@@ -38,69 +38,43 @@ export default function ReportPreviewPage() {
     }
   };
   
- const handleSaveAsPdf = async () => {
+  const handleSaveAsPdf = async () => {
     const contentToPrint = document.getElementById('report-content');
     if (!contentToPrint || !report) return;
-
+  
     setIsGeneratingPdf(true);
-
+  
     try {
+      const canvas = await html2canvas(contentToPrint, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        logging: false,
+      });
+  
+      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
       });
-
+  
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20;
-      const usableWidth = pdfWidth - margin * 2;
-      const usableHeight = pdfHeight - margin * 2;
-
-      const sections = Array.from(contentToPrint.querySelectorAll('.pdf-section'));
-      
-      let currentPage = 1;
-      const totalPages = 1; // We will update this later, for now, just a placeholder.
-      let currentY = margin;
-      
-      const addFooter = (page: number, total: number) => {
-        const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
-        const footerText = `${reportCodeString} | Halaman ${page}`;
-        
-        pdf.setFontSize(8);
-        const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        const textX = (pdfWidth - textWidth) / 2;
-        pdf.text(footerText, textX, pdfHeight - 10);
-      };
-
-      for (let i = 0; i < sections.length; i++) {
-        const section = sections[i] as HTMLElement;
-        const canvas = await html2canvas(section, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          width: section.offsetWidth,
-          windowWidth: section.offsetWidth,
-        });
-
-        const imgData = canvas.toDataURL('image/png');
-        const imgHeight = (canvas.height * usableWidth) / canvas.width;
-
-        if (currentY + imgHeight > usableHeight + margin && currentY > margin) {
-            addFooter(currentPage, totalPages);
-            pdf.addPage();
-            currentPage++;
-            currentY = margin;
-        }
-
-        pdf.addImage(imgData, 'PNG', margin, currentY, usableWidth, imgHeight);
-        currentY += imgHeight + 4; // Add a small gap between sections
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+  
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+  
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
       }
       
-      // Final footer for the last page
-      addFooter(currentPage, totalPages);
-      
-      // Update total pages placeholder
       const pageCount = pdf.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         pdf.setPage(i);
@@ -110,17 +84,12 @@ export default function ReportPreviewPage() {
         pdf.setFontSize(8);
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         const textX = (pdfWidth - textWidth) / 2;
-        
-        // Clear old footer and add new one
-        pdf.setFillColor(255, 255, 255);
-        pdf.rect(0, pdfHeight - 15, pdfWidth, 15, 'F');
         pdf.text(footerText, textX, pdfHeight - 10);
       }
 
-
       const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
       pdf.save(`${reportCodeString}.pdf`);
-
+  
     } catch (error) {
       console.error("Error generating PDF: ", error);
       alert("Sorry, there was an error generating the PDF. Please try again.");
@@ -338,8 +307,8 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden bg-white text-black">
-          <div id="report-content" className="bg-white p-[20mm] pb-[40mm]">
-              <div className="pdf-section mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div id="report-content" className="bg-white p-[20mm] font-sans">
+              <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
@@ -353,7 +322,7 @@ export default function ReportPreviewPage() {
                 </header>
               </div>
 
-              <div className="pdf-section mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <section className="mb-8">
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
                   <div className="text-sm">
@@ -371,7 +340,7 @@ export default function ReportPreviewPage() {
               </div>
 
             {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} className="pdf-section mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
                 <div className="flex justify-between items-start mb-4">
                   <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -427,7 +396,7 @@ export default function ReportPreviewPage() {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pdf-section pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300"/>
                 <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8">
