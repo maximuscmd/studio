@@ -31,6 +31,8 @@ export default function ReportPreviewPage() {
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
+    } else {
+        setIsGenerating(false);
     }
   }, [reportId, reports]);
 
@@ -42,7 +44,6 @@ export default function ReportPreviewPage() {
 
     const content = printRef.current;
     
-    // Temporarily make the content visible for html2canvas
     content.style.display = 'block';
     
     try {
@@ -77,14 +78,13 @@ export default function ReportPreviewPage() {
     } catch(error) {
         console.error("Error generating PDF", error);
     } finally {
-        content.style.display = 'none'; // Hide it again
+        content.style.display = 'none';
         setIsGenerating(false);
     }
   };
 
   useEffect(() => {
     if (report) {
-      // Delay generation slightly to ensure images are loaded
       const timer = setTimeout(() => generatePdf(), 500);
       return () => clearTimeout(timer);
     }
@@ -158,12 +158,11 @@ export default function ReportPreviewPage() {
          {!isGenerating && !pdfUrl && (
             <div className='text-center text-destructive-foreground bg-destructive p-8 rounded-md'>
                 <p className='font-semibold'>Failed to generate PDF Preview.</p>
-                <p className='text-sm'>There was an error creating the document.</p>
+                <p className='text-sm'>There was an error creating the document. Please try again.</p>
             </div>
         )}
       </div>
 
-      {/* Hidden container for PDF generation */}
       <div ref={printRef} className="absolute -left-[9999px] top-0" style={{ width: `${A4_WIDTH_MM}mm`, display: 'none' }}>
         {report && (
             <div id="pdf-content" className="p-8 bg-white text-black" style={{fontFamily: 'Helvetica, Arial, sans-serif'}}>
