@@ -149,7 +149,7 @@ export default function ReportPreviewPage() {
   ) || [];
 
   const attachmentPages = [];
-  const attachmentsPerPage = 6;
+  const attachmentsPerPage = 6; // 3 columns x 2 rows
   for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
     attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
   }
@@ -297,7 +297,7 @@ export default function ReportPreviewPage() {
                     <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700" />
                         <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
-                        <div className="grid grid-cols-3 gap-4 pt-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
                             {allAttachments.map((att, attIndex) => (
                                 <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
                                     <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
@@ -427,20 +427,22 @@ export default function ReportPreviewPage() {
               <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
                 <h3 className="font-semibold text-xl">Attachments</h3>
                 {attachmentPages.map((page, pageIndex) => (
-                  <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakAfter: pageIndex < attachmentPages.length - 1 ? 'always' : 'auto' }}>
+                  <div key={`pdf-att-page-${pageIndex}`} style={{ pageBreakAfter: pageIndex < attachmentPages.length - 1 ? 'always' : 'auto', pageBreakInside: 'avoid' }}>
                     {pageIndex > 0 && <h3 className="font-semibold text-xl" style={{ pageBreakBefore: 'always' }}>Attachments (Continued)</h3>}
                     <div className="grid grid-cols-3 gap-4 pt-4">
                       {page.map((att, attIndex) => (
                         <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
                           <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
-                          {att.type.startsWith('image/') ? (
-                            <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
-                          ) : (
-                            <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                              <FileText className="w-12 h-12 text-gray-500" />
-                              <p className="text-xs text-center mt-2">{att.name}</p>
-                            </div>
-                          )}
+                          <div className="relative w-full aspect-square">
+                            {att.type.startsWith('image/') ? (
+                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain w-full h-full border rounded-md" />
+                            ) : (
+                                <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full">
+                                <FileText className="w-12 h-12 text-gray-500" />
+                                <p className="text-xs text-center mt-2">{att.name}</p>
+                                </div>
+                            )}
+                          </div>
                           {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
                         </div>
                       ))}
@@ -453,4 +455,5 @@ export default function ReportPreviewPage() {
       </div>
     </>
   );
-}
+
+    
