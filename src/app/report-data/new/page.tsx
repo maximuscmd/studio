@@ -418,7 +418,7 @@ const WorkEntry = ({ control, workIndex, removeWorkEntry, openPopovers, setOpenP
                                         <FormControl>
                                             <Textarea
                                                 placeholder="Describe the activities, progress, and any issues..."
-                                                className="resize-y min-h-[150px]"
+                                                className="resize-y min-h-[200px]"
                                                 {...field}
                                             />
                                         </FormControl>
