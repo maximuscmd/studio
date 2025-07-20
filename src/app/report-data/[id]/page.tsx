@@ -236,7 +236,7 @@ export default function ReportPreviewPage() {
                                     <div><p className="font-medium text-xs dark:text-gray-300">End</p><p className="dark:text-gray-400">{activity.endTime || 'N/A'}</p></div>
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
                               </div>
-                              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                              <div className="border p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
                               {activity.attachments && activity.attachments.length > 0 && (
                                 <div className="pt-2">
                                   <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
@@ -361,7 +361,7 @@ export default function ReportPreviewPage() {
                           <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
                           <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                       </div>
-                      <div className="bg-gray-50 p-4 rounded-md text-xs mb-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                      <div className="border p-4 rounded-md text-xs mb-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                       {activity.attachments && activity.attachments.length > 0 && (
                         <div className="pt-2" style={{ breakInside: 'avoid' }}>
                           <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
