@@ -643,7 +643,7 @@ export default function NewReportPage() {
                           name={`works.${index}.content`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Activity/Work Description & Attachments</FormLabel>
+                              <FormLabel>Activity</FormLabel>
                               <div className="space-y-4">
                                 <FormControl>
                                   <Textarea
