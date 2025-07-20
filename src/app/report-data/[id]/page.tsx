@@ -247,29 +247,6 @@ export default function ReportPreviewPage() {
                     </section>
                 ))}
 
-                {/* Attachments (in visible preview) */}
-                {allAttachments.length > 0 && (
-                    <section className="pt-8">
-                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
-                        <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
-                            {allAttachments.map((att, attIndex) => (
-                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
-                                    <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
-                                    {att.type.startsWith('image/') ? (
-                                    <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
-                                    ) : (
-                                    <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                                        <FileText className="w-12 h-12 text-gray-500" />
-                                    </div>
-                                    )}
-                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
                 {/* Signatures */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
                     <section className="pt-8">
@@ -277,7 +254,7 @@ export default function ReportPreviewPage() {
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
                         {report.signature && (
-                            <div className="text-center text-xs">
+                            <div className="flex flex-col items-center text-center text-xs">
                             <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
                             <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                                 <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
@@ -291,7 +268,7 @@ export default function ReportPreviewPage() {
                             </div>
                         )}
                         {(report.approvals || []).map((approval, index) => (
-                            <div key={index} className="text-center text-xs">
+                            <div key={index} className="flex flex-col items-center text-center text-xs">
                             <h4 className="font-semibold mb-2 dark:text-gray-200">Approval #{index + 1}</h4>
                             <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                                 {approval.signature && (
@@ -309,6 +286,30 @@ export default function ReportPreviewPage() {
                         </div>
                     </section>
                 )}
+
+                 {/* Attachments (in visible preview) - Moved to after signatures */}
+                {allAttachments.length > 0 && (
+                    <section className="pt-8">
+                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
+                        <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
+                            {allAttachments.map((att, attIndex) => (
+                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                                    <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
+                                    {att.type.startsWith('image/') ? (
+                                    <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
+                                    ) : (
+                                    <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                                        <FileText className="w-12 h-12 text-gray-500" />
+                                    </div>
+                                    )}
+                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
             </div>
         </div>
       </main>
@@ -386,7 +387,7 @@ export default function ReportPreviewPage() {
                 <h3 className="font-semibold text-lg">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8 mt-4">
                   {report.signature && (
-                    <div className="text-center text-xs">
+                    <div className="flex flex-col items-center text-center text-xs">
                       <h4 className="font-semibold mb-2">Engineer</h4>
                       <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                         <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
@@ -400,7 +401,7 @@ export default function ReportPreviewPage() {
                     </div>
                   )}
                   {(report.approvals || []).map((approval, index) => (
-                    <div key={index} className="text-center text-xs">
+                    <div key={index} className="flex flex-col items-center text-center text-xs">
                       <h4 className="font-semibold mb-2">Approval #{index + 1}</h4>
                       <div className="relative w-full h-20 mx-auto flex items-center justify-center">
                         {approval.signature && (
@@ -425,7 +426,7 @@ export default function ReportPreviewPage() {
                     <h3 className="font-semibold text-xl">Attachments</h3>
                     <div className="grid grid-cols-2 gap-4 pt-4">
                     {allAttachments.map((att, attIndex) => (
-                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
                              <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
                              {att.type.startsWith('image/') ? (
                                 <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={300} height={300} className="object-cover w-full h-auto border rounded-md" />
