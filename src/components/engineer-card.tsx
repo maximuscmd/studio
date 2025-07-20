@@ -3,7 +3,6 @@
 
 import type { Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, User, Briefcase, Mail, Phone, MapPin, Eye, Loader2, Building } from 'lucide-react';
 import Link from 'next/link';
@@ -14,11 +13,9 @@ import { useEngineers } from '@/contexts/engineer-context';
 
 interface EngineerCardProps {
   engineer: Engineer;
-  isSelected: boolean;
-  onSelectChange: (engineerId: string) => void;
 }
 
-export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerCardProps) {
+export function EngineerCard({ engineer }: EngineerCardProps) {
   const { toast } = useToast();
   const { deleteEngineer } = useEngineers();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -31,7 +28,6 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
         await deleteEngineer(engineer.id);
         toast({ title: "Engineer Deleted", description: `${engineerName} has been successfully deleted.` });
       } catch (error) {
-        // Error toast is handled by context
         console.error("Error deleting engineer: ", error);
       }
     }
@@ -39,15 +35,8 @@ export function EngineerCard({ engineer, isSelected, onSelectChange }: EngineerC
 
   return (
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
-       <div className="absolute top-4 left-4 z-10">
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={() => onSelectChange(engineer.id)}
-          aria-label={`Select ${engineerName}`}
-        />
-      </div>
       <div id={`engineer-card-${engineer.id}`} className="flex flex-col flex-grow">
-        <CardHeader className="pt-12">
+        <CardHeader className="pt-6">
             <CardTitle className="flex items-start gap-2 hover:underline">
                 <Link href={`/engineer-data/${engineer.id}`} className="flex items-start gap-2">
                     <User className="h-6 w-6 text-muted-foreground mt-1" />

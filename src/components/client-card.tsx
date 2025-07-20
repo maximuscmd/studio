@@ -3,7 +3,6 @@
 
 import type { Client } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, Building, Mail, Phone, User, Briefcase, MapPin, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -15,11 +14,9 @@ import { useClients } from '@/contexts/client-context';
 
 interface ClientCardProps {
   client: Client;
-  isSelected: boolean;
-  onSelectChange: (clientId: string) => void;
 }
 
-export function ClientCard({ client, isSelected, onSelectChange }: ClientCardProps) {
+export function ClientCard({ client }: ClientCardProps) {
   const { toast } = useToast();
   const { deleteClient } = useClients();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -33,8 +30,6 @@ export function ClientCard({ client, isSelected, onSelectChange }: ClientCardPro
       } catch (error) {
         // Error toast is handled by context
         console.error("Error deleting client: ", error);
-      } finally {
-        // No need to set isDeleting to false, as the component will unmount
       }
     }
   }, [client, deleteClient, toast]);
@@ -43,15 +38,8 @@ export function ClientCard({ client, isSelected, onSelectChange }: ClientCardPro
 
   return (
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
-       <div className="absolute top-4 left-4 z-10">
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={() => onSelectChange(client.id)}
-          aria-label={`Select ${client.name}`}
-        />
-      </div>
       <div id={`client-card-${client.id}`} className="flex flex-col flex-grow">
-        <CardHeader className="pt-12">
+        <CardHeader className="pt-6">
           <CardTitle className="flex items-start gap-2 hover:underline">
              <Link href={`/client-data/${client.id}`} className="flex items-start gap-2">
                 <Building className="h-6 w-6 text-muted-foreground mt-1" />

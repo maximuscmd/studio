@@ -7,19 +7,15 @@ import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Send, Building } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Building } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { useEngineers } from '@/contexts/engineer-context';
-import { ContactCardDialog } from '@/components/contact-card-dialog';
-import type { Client, ContactPerson } from '@/lib/schema';
 
 export default function EngineerPreviewPage() {
   const params = useParams();
   const { engineers, loading } = useEngineers();
   const [engineer, setEngineer] = useState<Engineer | null>(null);
-  const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
-
 
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -35,30 +31,6 @@ export default function EngineerPreviewPage() {
 
   const handlePrint = () => {
     window.print();
-  };
-  
-  const handleShare = () => {
-    if (!engineer) return;
-
-    // Use the engineer's company if available, otherwise fallback.
-    const companyName = engineer.companyName || 'SOLNA';
-    
-    const dummyClient: Client = {
-      id: 'solna-company',
-      name: companyName,
-      address: ' ', // Keep it clean
-    };
-
-    const contactPerson: ContactPerson = {
-      firstName: engineer.firstName,
-      lastName: engineer.lastName,
-      email: engineer.email,
-      phone: engineer.phone,
-      address: engineer.address,
-      occupation: engineer.specialization,
-    };
-    
-    setContactToShare({ client: dummyClient, contact: contactPerson });
   };
   
   if (loading && !engineer) {
@@ -117,10 +89,6 @@ export default function EngineerPreviewPage() {
             <Printer className="mr-2 h-4 w-4" />
             Print
           </Button>
-           <Button variant="outline" onClick={handleShare}>
-            <Send className="mr-2 h-4 w-4" />
-            Share
-          </Button>
           <Button asChild>
             <Link href={`/engineer-data/${engineer.id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -168,12 +136,6 @@ export default function EngineerPreviewPage() {
         }
       `}</style>
     </main>
-     <ContactCardDialog
-        isOpen={!!contactToShare.contact}
-        onClose={() => setContactToShare({ client: null, contact: null })}
-        client={contactToShare.client}
-        contact={contactToShare.contact}
-      />
     </>
   );
 }

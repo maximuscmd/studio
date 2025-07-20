@@ -14,10 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2, Send, Loader2, Eye } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Loader2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import { ContactCardDialog } from '@/components/contact-card-dialog';
 import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
@@ -32,8 +31,7 @@ export default function EditClientPage() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
-
+  
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
     defaultValues: {
@@ -257,22 +255,6 @@ export default function EditClientPage() {
                   <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
                     <div className="absolute top-2 right-2 flex gap-1">
                       <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-primary"
-                        onClick={() => {
-                          const clientData = form.getValues();
-                          const contactData = form.getValues(`contactPersons.${index}`);
-                          setContactToShare({ 
-                            client: { id: clientId, ...clientData }, 
-                            contact: contactData 
-                          });
-                        }}
-                      >
-                        <Send className="h-4 w-4" />
-                      </Button>
-                      <Button
                           type="button"
                           variant="ghost"
                           size="icon"
@@ -385,12 +367,6 @@ export default function EditClientPage() {
         </form>
       </Form>
     </main>
-    <ContactCardDialog
-      isOpen={!!contactToShare.contact}
-      onClose={() => setContactToShare({ client: null, contact: null })}
-      client={contactToShare.client}
-      contact={contactToShare.contact}
-    />
     </>
   );
 }

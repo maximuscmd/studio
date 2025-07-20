@@ -7,19 +7,16 @@ import Link from 'next/link';
 import { type Client, type ContactPerson } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer, Pencil, Building, User, Mail, Phone, MapPin, Briefcase, Send } from 'lucide-react';
+import { ArrowLeft, Printer, Pencil, Building, User, Mail, Phone, MapPin, Briefcase } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
-import { ContactCardDialog } from '@/components/contact-card-dialog';
 import { useClients } from '@/contexts/client-context';
 
 export default function ClientPreviewPage() {
   const params = useParams();
   const { clients, loading } = useClients();
-  const router = useRouter();
   const [client, setClient] = useState<Client | null>(null);
-  const [contactToShare, setContactToShare] = useState<{client: Client | null, contact: ContactPerson | null}>({ client: null, contact: null });
 
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -28,9 +25,6 @@ export default function ClientPreviewPage() {
       const foundClient = clients.find(c => c.id === clientId);
       if (foundClient) {
         setClient(foundClient);
-      } else {
-        // If client not found after loading, maybe redirect or show a message.
-        // For now, it will fall through to the "Client Not Found" message.
       }
     }
   }, [clientId, clients, loading]);
@@ -144,15 +138,6 @@ export default function ClientPreviewPage() {
                     <div className="space-y-6">
                     {client.contactPersons.map((contact, index) => (
                         <div key={index} className="pl-6 text-sm relative">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="absolute -top-2 right-0 text-muted-foreground hover:text-primary print:hidden"
-                                onClick={() => setContactToShare({ client: client, contact: contact })}
-                            >
-                                <Send className="h-4 w-4" />
-                            </Button>
                             <p className="font-medium text-foreground">{contact.firstName} {contact.lastName || ''}</p>
                             <div className="text-muted-foreground space-y-1 mt-1">
                                 {contact.occupation && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4" />{contact.occupation}</p>}
@@ -184,12 +169,6 @@ export default function ClientPreviewPage() {
         }
       `}</style>
     </main>
-     <ContactCardDialog
-      isOpen={!!contactToShare.contact}
-      onClose={() => setContactToShare({ client: null, contact: null })}
-      client={contactToShare.client}
-      contact={contactToShare.contact}
-    />
     </>
   );
 }
