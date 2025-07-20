@@ -144,20 +144,6 @@ export default function ReportPreviewPage() {
     );
   }
 
-  const allAttachments = report.works?.flatMap((work, workIndex) => 
-    work.activities?.flatMap((activity, activityIndex) =>
-        activity.attachments?.map(att => ({ ...att, workIndex: workIndex + 1, activityIndex: activityIndex + 1 })) || []
-    ) || []
-  ) || [];
-
-  const attachmentPages = [];
-  const attachmentsPerPage = 6;
-  if (allAttachments.length > 0) {
-      for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
-        attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
-      }
-  }
-
   return (
     <>
       <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-gray-100 dark:bg-gray-900">
@@ -252,6 +238,25 @@ export default function ReportPreviewPage() {
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
                               </div>
                               <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                              {activity.attachments && activity.attachments.length > 0 && (
+                                <div className="pt-2">
+                                  <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                    {activity.attachments.map((att, attIndex) => (
+                                      <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
+                                        {att.type.startsWith('image/') ? (
+                                        <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
+                                        ) : (
+                                        <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                                            <FileText className="w-12 h-12 text-gray-500" />
+                                        </div>
+                                        )}
+                                        {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                           </div>
                         ))}
                         </div>
@@ -295,36 +300,12 @@ export default function ReportPreviewPage() {
                         </div>
                     </section>
                 )}
-
-                 {/* Attachments (in visible preview) */}
-                {allAttachments.length > 0 && (
-                    <section className="pt-8">
-                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
-                        <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
-                            {allAttachments.map((att, attIndex) => (
-                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
-                                    <p className="text-xs text-muted-foreground">From Work #{att.workIndex}, Activity #{att.activityIndex}</p>
-                                    {att.type.startsWith('image/') ? (
-                                    <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
-                                    ) : (
-                                    <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                                        <FileText className="w-12 h-12 text-gray-500" />
-                                    </div>
-                                    )}
-                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
             </div>
         </div>
       </main>
 
       {/* Hidden content for PDF generation with reordered layout */}
-      <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content">
+      <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content" style={{ pageBreakAfter: 'always' }}>
           <div className="p-12 text-black bg-white">
             <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
@@ -356,7 +337,7 @@ export default function ReportPreviewPage() {
             </section>
 
             {report.works?.map((work, workIndex) => (
-              <section key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid' }}>
+              <section key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid-page' }}>
                 <hr className="my-6 border-gray-200" />
                 <div>
                   <div className="flex justify-between items-start">
@@ -375,7 +356,7 @@ export default function ReportPreviewPage() {
                     </div>
                   </div>
                    {work.activities?.map((activity, activityIndex) => (
-                      <div key={`pdf-activity-${activityIndex}`} className="space-y-2 mt-4">
+                      <div key={`pdf-activity-${activityIndex}`} className="space-y-2 mt-4" style={{ breakInside: 'avoid' }}>
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                            <div className="grid grid-cols-3 gap-2 text-sm">
                               <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
@@ -383,6 +364,28 @@ export default function ReportPreviewPage() {
                               <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                           </div>
                           <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                           {activity.attachments && activity.attachments.length > 0 && (
+                            <div className="pt-2" style={{ breakInside: 'avoid' }}>
+                              <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
+                               <div className="grid grid-cols-3 gap-4">
+                                {activity.attachments.map((att, attIndex) => (
+                                  <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                                    <div className="relative w-full aspect-square border rounded-md">
+                                      {att.type.startsWith('image/') ? (
+                                          <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
+                                      ) : (
+                                          <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
+                                            <FileText className="w-12 h-12 text-gray-500" />
+                                            <p className="text-xs text-center mt-2 break-all">{att.name}</p>
+                                          </div>
+                                      )}
+                                    </div>
+                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                       </div>
                     ))}
                 </div>
@@ -425,38 +428,6 @@ export default function ReportPreviewPage() {
                 </div>
               </section>
             )}
-            
-            <style jsx global>{`
-              .pdf-page-break {
-                page-break-before: always;
-              }
-            `}</style>
-            
-            {attachmentPages.length > 0 && attachmentPages.map((page, pageIndex) => (
-              <div key={`pdf-att-page-${pageIndex}`} className="pdf-page-break mt-4">
-                  <h3 className="font-semibold text-xl mb-4" style={{breakAfter: 'avoid'}}>
-                    Attachments
-                  </h3>
-                  <div className="grid grid-cols-3 gap-4">
-                    {page.map((att, attIndex) => (
-                      <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
-                        <p className="text-xs text-gray-500">Work #{att.workIndex}, Activity #{att.activityIndex}</p>
-                        <div className="relative w-full aspect-square border rounded-md">
-                          {att.type.startsWith('image/') ? (
-                              <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
-                          ) : (
-                              <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
-                                <FileText className="w-12 h-12 text-gray-500" />
-                                <p className="text-xs text-center mt-2 break-all">{att.name}</p>
-                              </div>
-                          )}
-                        </div>
-                        {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                      </div>
-                    ))}
-                  </div>
-              </div>
-            ))}
           </div>
       </div>
     </>
