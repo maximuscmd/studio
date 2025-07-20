@@ -85,7 +85,7 @@ export default function ReportPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handlePrint}>
+           <Button variant="outline" onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" />
             Save as PDF
           </Button>
@@ -99,7 +99,7 @@ export default function ReportPreviewPage() {
       </div>
       
       <div id="print-area" className="max-w-4xl mx-auto bg-white shadow-lg print:shadow-none p-12 print:p-0 box-border">
-          {/* Header Section + First Work Entry */}
+          {/* Header & First Work Section */}
           <div className="print-section">
               <div className="flex flex-col items-start text-left space-y-4 pb-4">
                   <div className="flex items-center gap-3">
@@ -192,11 +192,11 @@ export default function ReportPreviewPage() {
                             </div>
                         </div>
                         {firstWork.attachments && firstWork.attachments.length > 0 && (
-                          <div className="mt-4 print-section">
+                          <div className="mt-4 attachment-section">
                             <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 print:grid-cols-3">
                             {firstWork.attachments.map((att, attIndex) => (
-                                <div key={`att-0-${attIndex}`} className="flex flex-col gap-2 print-section">
+                                <div key={`att-0-${attIndex}`} className="flex flex-col gap-2 attachment-item">
                                     {att.type.startsWith('image/') ? (
                                         <Image
                                             src={att.url}
@@ -282,11 +282,11 @@ export default function ReportPreviewPage() {
                           </div>
                       </div>
                       {work.attachments && work.attachments.length > 0 && (
-                        <div className="mt-4 print-section">
+                        <div className="mt-4 attachment-section">
                           <h4 className="font-semibold flex items-center gap-2 text-lg"><Paperclip className="w-4 h-4 text-muted-foreground"/> Attachments</h4>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 print:grid-cols-3">
                           {work.attachments.map((att, attIndex) => (
-                              <div key={`att-${index + 1}-${attIndex}`} className="flex flex-col gap-2 print-section">
+                              <div key={`att-${index + 1}-${attIndex}`} className="flex flex-col gap-2 attachment-item">
                                   {att.type.startsWith('image/') ? (
                                       <Image
                                           src={att.url}
@@ -317,7 +317,7 @@ export default function ReportPreviewPage() {
                   <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-8 print:mt-4">Signatures</h3>
                   <div className="grid grid-cols-3 gap-8 mt-4 print:grid-cols-3">
                       {report.signature && (
-                          <div className="text-center print-section">
+                          <div className="text-center signature-item">
                               <h4 className="text-sm font-semibold mb-2">Engineer</h4>
                               <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                   <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: "contain"}} />
@@ -335,7 +335,7 @@ export default function ReportPreviewPage() {
                           </div>
                       )}
                      {(report.approvals || []).map((approval, index) => (
-                        <div key={index} className="text-center print-section">
+                        <div key={index} className="text-center signature-item">
                           <h4 className="text-sm font-semibold mb-2">Approval #{index + 1}</h4>
                           <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                               {approval.signature && (
@@ -362,15 +362,16 @@ export default function ReportPreviewPage() {
             main {
                 padding: 0;
             }
-            .print-section {
+            .print-section, .attachment-section, .signature-item, .attachment-item {
                 page-break-inside: avoid;
             }
             .prose p {
-                page-break-inside: auto;
+                orphans: 3;
+                widows: 3;
             }
             @page {
               size: A4;
-              margin: 1cm;
+              margin: 1.5cm;
             }
         }
       `}</style>
