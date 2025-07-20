@@ -50,10 +50,11 @@ export default function ReportPreviewPage() {
         if (img.complete) return Promise.resolve();
         return new Promise<void>(resolve => {
           img.onload = () => resolve();
-          img.onerror = () => resolve();
+          img.onerror = () => resolve(); // Resolve even on error to not block PDF generation
         });
       });
       await Promise.all(imagePromises);
+      // A small delay to ensure rendering is complete after images load
       await new Promise(resolve => setTimeout(resolve, 500));
       
       const canvas = await html2canvas(reportContent, {
@@ -287,14 +288,14 @@ export default function ReportPreviewPage() {
                     </section>
                 )}
 
-                 {/* Attachments (in visible preview) - Moved to after signatures */}
+                 {/* Attachments (in visible preview) */}
                 {allAttachments.length > 0 && (
                     <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700" />
                         <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
                             {allAttachments.map((att, attIndex) => (
-                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
                                     <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
                                     {att.type.startsWith('image/') ? (
                                     <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
@@ -316,7 +317,7 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation with reordered layout */}
       <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content">
-          <div className="p-12">
+          <div className="p-12 text-black bg-white">
             <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
@@ -348,7 +349,7 @@ export default function ReportPreviewPage() {
 
             {report.works?.map((work, index) => (
               <section key={`pdf-work-entry-${index}`} className="pt-8" style={{ breakInside: 'avoid' }}>
-                <hr className="my-6" />
+                <hr className="my-6 border-gray-200" />
                 <div>
                   <div className="flex justify-between items-start">
                     <h3 className="font-semibold text-xl">Work Entry #{index + 1}</h3>
@@ -383,7 +384,7 @@ export default function ReportPreviewPage() {
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
               <section className="pt-8" style={{breakInside: 'avoid'}}>
-                <hr className="my-6"/>
+                <hr className="my-6 border-gray-200"/>
                 <h3 className="font-semibold text-lg">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8 mt-4">
                   {report.signature && (
@@ -393,7 +394,7 @@ export default function ReportPreviewPage() {
                         <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                       </div>
                       {report.works?.[0]?.engineer && (
-                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
+                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
                           <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
                           <p className="text-gray-500">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                         </div>
@@ -409,7 +410,7 @@ export default function ReportPreviewPage() {
                         )}
                       </div>
                       {(approval.name || approval.position) && (
-                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40">
+                        <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 border-gray-400">
                           <p className="font-medium leading-none">{approval.name || ' '}</p>
                           <p className="text-gray-500">{approval.position || ' '}</p>
                         </div>
@@ -422,11 +423,11 @@ export default function ReportPreviewPage() {
 
             {allAttachments.length > 0 && (
                 <section className="pt-8" style={{ breakInside: 'avoid-page' }}>
-                    <hr className="my-6" />
+                    <hr className="my-6 border-gray-200" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
-                    <div className="grid grid-cols-2 gap-4 pt-4">
+                    <div className="flex flex-wrap gap-4 pt-4">
                     {allAttachments.map((att, attIndex) => (
-                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
+                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', width: 'calc(50% - 0.5rem)'}}>
                              <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
                              {att.type.startsWith('image/') ? (
                                 <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={300} height={300} className="object-cover w-full h-auto border rounded-md" />
@@ -442,7 +443,7 @@ export default function ReportPreviewPage() {
                     </div>
                 </section>
             )}
-        </div>
+          </div>
       </div>
     </>
   );
