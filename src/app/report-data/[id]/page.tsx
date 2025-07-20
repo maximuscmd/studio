@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report, type Attachment, type Work } from '@/lib/schema';
+import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, FileText, Download, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -46,7 +46,7 @@ export default function ReportPreviewPage() {
   
     try {
       const canvas = await html2canvas(contentToPrint, {
-        scale: 2, // Higher scale for better quality
+        scale: 2, 
         useCORS: true,
         logging: false,
       });
@@ -61,10 +61,6 @@ export default function ReportPreviewPage() {
       const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
       const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm
       
-      const contentTopMargin = 20; // Corresponds to p-[20mm]
-      const contentBottomMargin = 50; // New 50mm bottom margin
-      const contentHeightPerPage = pdfHeight - contentTopMargin - contentBottomMargin;
-
       const imgWidth = pdfWidth;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
@@ -93,7 +89,6 @@ export default function ReportPreviewPage() {
         pdf.setFontSize(8);
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         const textX = (pdfWidth - textWidth) / 2;
-        // Position footer 10mm from the bottom edge
         pdf.text(footerText, textX, pdfHeight - 10);
       }
 
@@ -318,7 +313,7 @@ export default function ReportPreviewPage() {
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden bg-white text-black">
           <div id="report-content" className="bg-white p-[20mm] pb-[50mm] font-sans">
-              <div className="mb-4 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
@@ -332,8 +327,8 @@ export default function ReportPreviewPage() {
                 </header>
               </div>
 
-              <div className="mb-4 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                <section className="mb-8">
+              <div className="mb-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <section>
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
                   <div className="text-sm">
                     <p className="font-medium">{report.clientName}</p>
@@ -350,7 +345,7 @@ export default function ReportPreviewPage() {
               </div>
 
             {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} className="mb-6 pdf-section" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+              <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
                 <div className="flex justify-between items-start mb-4">
                   <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -406,7 +401,7 @@ export default function ReportPreviewPage() {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300"/>
                 <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8">
