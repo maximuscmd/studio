@@ -39,10 +39,8 @@ export default function ReportPreviewPage() {
   };
   
 const handleSaveAsPdf = async () => {
-    const mainContentToPrint = document.getElementById('report-main-content');
-    const signatureContentToPrint = document.getElementById('report-signature-content');
-
-    if (!mainContentToPrint || !report) return;
+    const reportContentWrapper = document.getElementById('report-content-wrapper');
+    if (!reportContentWrapper || !report) return;
 
     setIsGeneratingPdf(true);
 
@@ -56,48 +54,37 @@ const handleSaveAsPdf = async () => {
         const pdfHeight = pdf.internal.pageSize.getHeight();
         const margin = 20;
         const contentWidth = pdfWidth - (margin * 2);
+        const pageHeight = pdfHeight - (margin * 2);
+
+        let currentY = margin;
         
-        // 1. Render Main Content
-        const mainCanvas = await html2canvas(mainContentToPrint, {
-            scale: 2,
-            useCORS: true,
-            logging: false,
-        });
+        const sections = reportContentWrapper.querySelectorAll('.pdf-section');
 
-        const mainImgData = mainCanvas.toDataURL('image/png');
-        const mainImgHeight = (mainCanvas.height * contentWidth) / mainCanvas.width;
-        let mainHeightLeft = mainImgHeight;
-        let position = 0;
-
-        pdf.addImage(mainImgData, 'PNG', margin, position, contentWidth, mainImgHeight);
-        mainHeightLeft -= (pdfHeight - (margin * 2));
-
-        while (mainHeightLeft > 0) {
-            position -= (pdfHeight - margin);
-            pdf.addPage();
-            pdf.addImage(mainImgData, 'PNG', margin, position, contentWidth, mainImgHeight);
-            mainHeightLeft -= (pdfHeight - (margin * 2));
-        }
-
-        let pageCount = pdf.getNumberOfPages();
-
-        // 2. Render and Add Signature Content on a new page if it exists
-        if (signatureContentToPrint) {
-             pdf.addPage();
-             pageCount++;
-
-            const signatureCanvas = await html2canvas(signatureContentToPrint, {
+        for (let i = 0; i < sections.length; i++) {
+            const section = sections[i] as HTMLElement;
+            
+            const canvas = await html2canvas(section, {
                 scale: 2,
                 useCORS: true,
                 logging: false,
+                width: section.offsetWidth,
+                windowWidth: section.scrollWidth,
+                windowHeight: section.scrollHeight,
             });
-            const signatureImgData = signatureCanvas.toDataURL('image/png');
-            const signatureImgHeight = (signatureCanvas.height * contentWidth) / signatureCanvas.width;
-            
-            pdf.addImage(signatureImgData, 'PNG', margin, margin, contentWidth, signatureImgHeight);
-        }
 
-        // 3. Add Footers to all pages
+            const imgData = canvas.toDataURL('image/png');
+            const imgHeight = (canvas.height * contentWidth) / canvas.width;
+
+            if (currentY + imgHeight > pageHeight + margin && i > 0) { // Check if it overflows and it's not the first element
+                pdf.addPage();
+                currentY = margin;
+            }
+
+            pdf.addImage(imgData, 'PNG', margin, currentY, contentWidth, imgHeight);
+            currentY += imgHeight;
+        }
+        
+        const pageCount = pdf.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
             const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
@@ -329,9 +316,8 @@ const handleSaveAsPdf = async () => {
 
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-hidden font-sans">
-          <div id="report-main-content">
-              <div className="p-[20mm] pb-[50mm]">
-                <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div className="p-[20mm]">
+              <div className="pdf-section mb-6">
                   <header className="mb-8">
                     <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                     <div className="w-full mt-4">
@@ -343,9 +329,6 @@ const handleSaveAsPdf = async () => {
                       </p>
                     </div>
                   </header>
-                </div>
-
-                <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                   <section>
                     <h3 className="font-semibold text-lg mb-2">Client</h3>
                     <div className="text-sm">
@@ -360,10 +343,10 @@ const handleSaveAsPdf = async () => {
                       )}
                     </div>
                   </section>
-                </div>
+              </div>
 
               {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div key={`pdf-work-entry-${workIndex}`} className="pdf-section mb-6">
                   <hr className="my-6 border-gray-300" />
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -381,7 +364,7 @@ const handleSaveAsPdf = async () => {
                     </div>
                   </div>
                   {work.activities?.map((activity, activityIndex) => (
-                    <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6">
                         <div className="flex justify-between items-center py-2 border-b">
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                           <div className="grid grid-cols-3 gap-2 text-sm text-right">
@@ -392,11 +375,11 @@ const handleSaveAsPdf = async () => {
                         </div>
                         <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                         {activity.attachments && activity.attachments.length > 0 && (
-                          <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                          <div className="pt-4">
                             <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                             <div className="grid grid-cols-3 gap-4">
                               {activity.attachments.map((att, attIndex) => (
-                                <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                                <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2">
                                   <div className="relative w-full aspect-square border rounded-md">
                                     {att.type.startsWith('image/') ? (
                                         <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
@@ -417,11 +400,9 @@ const handleSaveAsPdf = async () => {
                   ))}
                 </div>
               ))}
-              </div>
-          </div>
-          {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-            <div id="report-signature-content">
-                <div className="p-[20mm] pt-0">
+              
+              {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+                <div className="pdf-section" style={{ pageBreakBefore: 'always' }}>
                     <hr className="my-6 border-gray-300"/>
                     <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                     <div className="grid grid-cols-3 gap-8">
@@ -455,8 +436,8 @@ const handleSaveAsPdf = async () => {
                         ))}
                     </div>
                 </div>
-            </div>
-          )}
+              )}
+          </div>
       </div>
     </>
   );
