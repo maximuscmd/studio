@@ -304,8 +304,8 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden content for PDF generation with improved layout */}
-      <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto" id="report-content" style={{ pageBreakAfter: 'always' }}>
-          <div className="p-[15mm] text-black bg-white" style={{ minHeight: '297mm' }}>
+      <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto" id="report-content">
+          <div className="p-[15mm] pb-[30mm] text-black bg-white" style={{ minHeight: '297mm' }}>
             <header style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full mt-4">
@@ -356,7 +356,7 @@ export default function ReportPreviewPage() {
                   </div>
                 </div>
                    {work.activities?.map((activity, activityIndex) => (
-                      <div key={`pdf-activity-${activityIndex}`} className="space-y-2 mt-4" style={{ breakInside: 'avoid' }}>
+                      <div key={`pdf-activity-${activityIndex}`} className="mt-4" style={{ breakInside: 'avoid' }}>
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                            <div className="grid grid-cols-3 gap-2 text-sm">
                               <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
