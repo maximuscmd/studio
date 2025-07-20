@@ -305,7 +305,7 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation with improved layout */}
       <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto" id="report-content">
-          <div className="p-[15mm] pb-[30mm] text-black bg-white" style={{ minHeight: '297mm' }}>
+          <div className="p-[20mm] text-black bg-white" style={{ minHeight: '297mm' }}>
             <header style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full mt-4">
