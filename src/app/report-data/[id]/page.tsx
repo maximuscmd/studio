@@ -304,39 +304,41 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden content for PDF generation with improved layout */}
-      <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto" id="report-content">
+      <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto">
           <div className="p-[20mm] text-black bg-white" style={{ minHeight: '297mm' }}>
-            <header style={{breakInside: 'avoid-page'}}>
-              <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
-              <div className="w-full mt-4">
-                <h2 className="text-2xl font-bold">{report.title}</h2>
-                <p className="text-gray-500 text-sm">
-                  {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
-                  {report.reportCode && report.date && <span className="mx-2">·</span>}
-                  {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
-                </p>
-              </div>
-            </header>
-
-            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid'}}>
-              <div className="space-y-4">
-                <h3 className="font-semibold text-lg">Client Information</h3>
-                <div className="text-sm">
-                  <p className="font-medium">{report.clientName}</p>
-                  {report.client && (
-                    <div className="text-gray-600 text-xs space-y-1 mt-1">
-                      {report.client.code && <p>Code: {report.client.code}</p>}
-                      {report.client.email && <p>{report.client.email}</p>}
-                      {report.client.phone && <p>{report.client.phone}</p>}
-                      {report.client.address && <p>{report.client.address}</p>}
-                    </div>
-                  )}
+            <div style={{breakInside: 'avoid'}}>
+              <header>
+                <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
+                <div className="w-full mt-4">
+                  <h2 className="text-2xl font-bold">{report.title}</h2>
+                  <p className="text-gray-500 text-sm">
+                    {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                    {report.reportCode && report.date && <span className="mx-2">·</span>}
+                    {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                  </p>
                 </div>
-              </div>
-            </section>
+              </header>
+
+              <section className="grid grid-cols-2 gap-8 pt-8">
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-lg">Client Information</h3>
+                  <div className="text-sm">
+                    <p className="font-medium">{report.clientName}</p>
+                    {report.client && (
+                      <div className="text-gray-600 text-xs space-y-1 mt-1">
+                        {report.client.code && <p>Code: {report.client.code}</p>}
+                        {report.client.email && <p>{report.client.email}</p>}
+                        {report.client.phone && <p>{report.client.phone}</p>}
+                        {report.client.address && <p>{report.client.address}</p>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </div>
 
             {report.works?.map((work, workIndex) => (
-              <section key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid-page' }}>
+              <div key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid-page' }}>
                 <hr className="my-6 border-gray-200" />
                 <div style={{breakInside: 'avoid'}}>
                   <div className="flex justify-between items-start">
@@ -388,11 +390,11 @@ export default function ReportPreviewPage() {
                           )}
                       </div>
                     ))}
-              </section>
+              </div>
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <section className="pt-8" style={{breakInside: 'avoid'}}>
+              <div className="pt-8" style={{breakInside: 'avoid-page'}}>
                 <hr className="my-6 border-gray-200"/>
                 <h3 className="font-semibold text-lg">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8 mt-4">
@@ -425,7 +427,7 @@ export default function ReportPreviewPage() {
                         </div>
                     ))}
                 </div>
-              </section>
+              </div>
             )}
           </div>
       </div>
