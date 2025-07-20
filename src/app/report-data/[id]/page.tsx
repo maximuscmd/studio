@@ -20,7 +20,11 @@ export default function ReportPreviewPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const canvasPreviewRef = useRef<HTMLDivElement>(null);
-  const pdfContainerRef = useRef<HTMLDivElement>(null);
+
+  // Refs for each content group
+  const projectContainerRef = useRef<HTMLDivElement>(null);
+  const workEntriesContainerRef = useRef<HTMLDivElement>(null);
+  const authorizationContainerRef = useRef<HTMLDivElement>(null);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -41,67 +45,80 @@ export default function ReportPreviewPage() {
   };
   
   const generatePreview = async () => {
-    const reportContent = pdfContainerRef.current;
-    if (!reportContent || !canvasPreviewRef.current) return;
+    if (!projectContainerRef.current || !workEntriesContainerRef.current || !authorizationContainerRef.current || !canvasPreviewRef.current) return;
     
     setIsGenerating(true);
     canvasPreviewRef.current.innerHTML = ''; // Clear previous preview
+    
+    const allCanvases: HTMLCanvasElement[] = [];
 
     try {
-        const canvas = await html2canvas(reportContent, {
-            scale: 2,
-            useCORS: true,
-            allowTaint: true,
-            logging: false,
-        });
-        
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        
-        const pdf = new jsPDF({
-            orientation: 'p',
-            unit: 'px',
-            format: 'a4'
-        });
-
+        const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'a4' });
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
-        const ratio = imgWidth / pdfWidth;
-        const canvasHeightOnPdf = imgHeight / ratio;
-        
-        let heightLeft = canvasHeightOnPdf;
-        let position = 0;
-        let pageCount = 1;
 
-        // Render first page
-        const pageCanvas = document.createElement('canvas');
-        pageCanvas.width = pdfWidth;
-        pageCanvas.height = pdfHeight;
-        pageCanvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
-        pageCanvas.style.marginBottom = '1rem';
-        const pageCtx = pageCanvas.getContext('2d');
-        pageCtx?.drawImage(canvas, 0, 0, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
-        canvasPreviewRef.current.appendChild(pageCanvas);
+        const renderGroupToCanvases = async (element: HTMLElement) => {
+            const groupCanvas = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true, logging: false });
+            const imgData = groupCanvas.toDataURL('image/png');
+            const imgWidth = groupCanvas.width;
+            const imgHeight = groupCanvas.height;
+            const ratio = imgWidth / pdfWidth;
+            const groupHeightOnPdf = imgHeight / ratio;
+            
+            let heightLeft = groupHeightOnPdf;
+            let position = 0;
 
-        heightLeft -= pdfHeight;
+            while (heightLeft > 0) {
+                const pageCanvas = document.createElement('canvas');
+                pageCanvas.width = pdfWidth;
+                pageCanvas.height = pdfHeight;
+                const pageCtx = pageCanvas.getContext('2d');
+                if (pageCtx) {
+                    pageCtx.fillStyle = 'white';
+                    pageCtx.fillRect(0, 0, pdfWidth, pdfHeight);
+                    pageCtx.drawImage(groupCanvas, 0, position, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
+                    allCanvases.push(pageCanvas);
+                }
+                
+                heightLeft -= pdfHeight;
+                position += pdfHeight * ratio;
+            }
+        };
 
-        while (heightLeft > 0) {
-            position += pdfHeight * ratio;
-            const subsequentPageCanvas = document.createElement('canvas');
-            subsequentPageCanvas.width = pdfWidth;
-            subsequentPageCanvas.height = pdfHeight;
-            subsequentPageCanvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
-            subsequentPageCanvas.style.marginBottom = '1rem';
-            const subsequentPageCtx = subsequentPageCanvas.getContext('2d');
-            subsequentPageCtx?.drawImage(canvas, 0, position, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
-            canvasPreviewRef.current.appendChild(subsequentPageCanvas);
-            heightLeft -= pdfHeight;
-            pageCount++;
+        // Render each group
+        await renderGroupToCanvases(projectContainerRef.current);
+        await renderGroupToCanvases(workEntriesContainerRef.current);
+        if (report?.signature || (report?.approvals && report.approvals.length > 0)) {
+            await renderGroupToCanvases(authorizationContainerRef.current);
         }
+
+        // Add footers and append to preview area
+        const totalPages = allCanvases.length;
+        const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
+        
+        allCanvases.forEach((canvas, index) => {
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.save();
+                ctx.font = '10px Arial';
+                ctx.fillStyle = '#666';
+                ctx.textAlign = 'center';
+                const footerText = `${reportCodeText} | Page ${index + 1} of ${totalPages}`;
+                ctx.fillText(footerText, pdfWidth / 2, pdfHeight - 15);
+                ctx.restore();
+            }
+            canvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
+            canvas.style.marginBottom = '1rem';
+            canvasPreviewRef.current?.appendChild(canvas);
+        });
 
     } catch (error) {
         console.error("Error generating preview: ", error);
+        toast({
+            title: "Preview Error",
+            description: "An unexpected error occurred while generating the preview.",
+            variant: "destructive"
+        });
     } finally {
         setIsGenerating(false);
     }
@@ -190,8 +207,8 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden container for html2canvas to render */}
-      <div id="pdf-container" ref={pdfContainerRef} style={{ position: 'fixed', left: '-9999px', top: '0', width: '210mm', backgroundColor: 'white' }}>
-            <div className="bg-white dark:bg-gray-800 p-8 md:p-12">
+      <div style={{ position: 'fixed', left: '-9999px', top: '0', zIndex: -1, opacity: 0, width: '210mm' }}>
+            <div ref={projectContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-gray-800 dark:text-gray-100 font-headline">SOLNA</h1>
                     <div className="w-full">
@@ -203,8 +220,8 @@ export default function ReportPreviewPage() {
                         </p>
                     </div>
                 </header>
-
-                <section className="grid grid-cols-2 gap-8 pt-8">
+                <hr className="my-6" />
+                <section className="grid grid-cols-2 gap-8 pt-4">
                     <div className="space-y-4">
                         <h3 className="font-semibold text-lg dark:text-white">Client</h3>
                         <div className="text-sm">
@@ -220,10 +237,12 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                 </section>
-
+            </div>
+            
+            <div ref={workEntriesContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
                 {report.works?.map((work, workIndex) => (
                     <section key={`work-entry-${workIndex}`} className="pt-8" style={{ pageBreakInside: 'avoid' }}>
-                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
+                        {workIndex > 0 && <hr className="my-6" />}
                         <div>
                         <div className="flex justify-between items-start">
                             <h3 className="font-semibold text-xl dark:text-white">Work Entry #{workIndex + 1}</h3>
@@ -252,7 +271,7 @@ export default function ReportPreviewPage() {
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
                                 </div>
                                 </div>
-                                <div className="p-4 text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                                <div className="p-4 text-xs min-h-[200px]"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
                                 {activity.attachments && activity.attachments.length > 0 && (
                                 <div className="pt-2">
                                     <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
@@ -278,8 +297,10 @@ export default function ReportPreviewPage() {
                         </div>
                     </section>
                 ))}
+            </div>
 
-                {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+            {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+                <div ref={authorizationContainerRef} className="bg-white dark:bg-gray-800 p-8 md:p-12" style={{width: '210mm'}}>
                     <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
                         <div className="flex flex-col items-center text-center space-y-2 mb-8">
                             <h2 className="text-xl font-bold">Signature Authorization Page</h2>
@@ -322,8 +343,8 @@ export default function ReportPreviewPage() {
                             ))}
                         </div>
                     </section>
-                )}
-            </div>
+                </div>
+            )}
       </div>
     </>
   );
