@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useReducer, useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -10,42 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ReportActions } from '@/components/report-actions';
 import { useToast } from '@/hooks/use-toast';
-
-const LOCAL_STORAGE_KEY = 'selectedReportIds';
-
-type State = {
-  selectedReportIds: Set<string>;
-};
-
-type Action =
-  | { type: 'TOGGLE_REPORT'; reportId: string }
-  | { type: 'SET_STATE'; state: Pick<State, 'selectedReportIds'> }
-  | { type: 'RESET_SELECTION' };
-
-function reportReducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'TOGGLE_REPORT': {
-      const newSelectedIds = new Set(state.selectedReportIds);
-      if (newSelectedIds.has(action.reportId)) {
-        newSelectedIds.delete(action.reportId);
-      } else {
-        newSelectedIds.add(action.reportId);
-      }
-      return { ...state, selectedReportIds: newSelectedIds };
-    }
-    case 'SET_STATE': {
-      return { ...state, selectedReportIds: action.state.selectedReportIds };
-    }
-    case 'RESET_SELECTION': {
-      return { ...state, selectedReportIds: new Set() };
-    }
-    default:
-      return state;
-  }
-}
 
 const safeFormatDate = (date: any) => {
     try {
@@ -95,7 +60,7 @@ const ReportCard = ({ report }: { report: Report }) => {
     
     return (
         <Card className="flex flex-col relative hover:shadow-lg transition-shadow">
-          <CardHeader className="pt-12">
+          <CardHeader>
               <Link href={`/report-data/${report.id}`} className="hover:underline">
               <CardTitle>{report.title || 'Report'}</CardTitle>
             </Link>
@@ -162,40 +127,6 @@ const ReportCard = ({ report }: { report: Report }) => {
 
 export default function ReportDataPage() {
   const { reports, loading } = useReports();
-  const [state, dispatch] = useReducer(reportReducer, {
-    selectedReportIds: new Set(),
-  });
-
-  useEffect(() => {
-    try {
-        const storedIds = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (storedIds) {
-            dispatch({ type: 'SET_STATE', state: { selectedReportIds: new Set(JSON.parse(storedIds)) } });
-        }
-    } catch (error) {
-        console.error("Failed to parse selected reports from localStorage", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(Array.from(state.selectedReportIds)));
-    } catch (error) {
-        console.error("Failed to save selected reports to localStorage", error);
-    }
-  }, [state.selectedReportIds]);
-  
-  const handleSelectReport = (reportId: string) => {
-    dispatch({ type: 'TOGGLE_REPORT', reportId });
-  };
-
-  const getSelectedReportData = (): Report[] => {
-    return reports.filter(report => state.selectedReportIds.has(report.id));
-  };
-  
-  const onActionComplete = () => {
-    dispatch({ type: 'RESET_SELECTION' });
-  };
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -218,7 +149,6 @@ export default function ReportDataPage() {
   );
   
   const activeReports = reports.filter(r => !r.isArchived);
-  const selectedReportsData = getSelectedReportData();
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -239,16 +169,9 @@ export default function ReportDataPage() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Report List</CardTitle>
-              <CardDescription>Manage your reports here. Select reports to perform actions.</CardDescription>
+              <CardDescription>Manage your reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {state.selectedReportIds.size > 0 && (
-                  <ReportActions 
-                    selectedReports={selectedReportsData}
-                    onReportsDeleted={onActionComplete}
-                    onReportsArchived={onActionComplete}
-                  />
-                )}
                <Button asChild variant="outline">
                   <Link href="/report-data/archive">
                       <Archive className="mr-2 h-4 w-4" />
@@ -274,16 +197,7 @@ export default function ReportDataPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {activeReports.map((report) => (
-                  <div key={report.id} className="relative">
-                     <div className="absolute top-4 left-4 z-10">
-                        <Checkbox
-                          checked={state.selectedReportIds.has(report.id)}
-                          onCheckedChange={() => handleSelectReport(report.id)}
-                          aria-label={`Select report ${report.title}`}
-                        />
-                      </div>
-                      <ReportCard report={report} />
-                  </div>
+                  <ReportCard key={report.id} report={report} />
               ))}
             </div>
           )}
