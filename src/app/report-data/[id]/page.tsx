@@ -1,21 +1,26 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Loader2, Camera } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const canvasPreviewRef = useRef<HTMLDivElement>(null);
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -32,6 +37,73 @@ export default function ReportPreviewPage() {
       return isNaN(date.getTime()) ? new Date() : date;
     } catch {
       return new Date();
+    }
+  };
+  
+  const generatePreview = async () => {
+    const reportContent = pdfContainerRef.current;
+    if (!reportContent || !canvasPreviewRef.current) return;
+    
+    setIsGenerating(true);
+    canvasPreviewRef.current.innerHTML = ''; // Clear previous preview
+
+    try {
+        const canvas = await html2canvas(reportContent, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            logging: false,
+        });
+        
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'px',
+            format: 'a4'
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const ratio = imgWidth / pdfWidth;
+        const canvasHeightOnPdf = imgHeight / ratio;
+        
+        let heightLeft = canvasHeightOnPdf;
+        let position = 0;
+        let pageCount = 1;
+
+        // Render first page
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = pdfWidth;
+        pageCanvas.height = pdfHeight;
+        pageCanvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
+        pageCanvas.style.marginBottom = '1rem';
+        const pageCtx = pageCanvas.getContext('2d');
+        pageCtx?.drawImage(canvas, 0, 0, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
+        canvasPreviewRef.current.appendChild(pageCanvas);
+
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+            position += pdfHeight * ratio;
+            const subsequentPageCanvas = document.createElement('canvas');
+            subsequentPageCanvas.width = pdfWidth;
+            subsequentPageCanvas.height = pdfHeight;
+            subsequentPageCanvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
+            subsequentPageCanvas.style.marginBottom = '1rem';
+            const subsequentPageCtx = subsequentPageCanvas.getContext('2d');
+            subsequentPageCtx?.drawImage(canvas, 0, position, imgWidth, pdfHeight * ratio, 0, 0, pdfWidth, pdfHeight);
+            canvasPreviewRef.current.appendChild(subsequentPageCanvas);
+            heightLeft -= pdfHeight;
+            pageCount++;
+        }
+
+    } catch (error) {
+        console.error("Error generating preview: ", error);
+    } finally {
+        setIsGenerating(false);
     }
   };
 
@@ -91,6 +163,10 @@ export default function ReportPreviewPage() {
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
           </div>
           <div className="flex gap-2">
+            <Button onClick={generatePreview} disabled={isGenerating}>
+              {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
+              {isGenerating ? 'Generating...' : 'Generate Preview'}
+            </Button>
             <Button asChild>
               <Link href={`/report-data/${report.id}/edit`}>
                 <Pencil className="mr-2 h-4 w-4" />
@@ -100,11 +176,23 @@ export default function ReportPreviewPage() {
           </div>
         </header>
 
-        {/* Visible Preview Area */}
-        <div className="max-w-4xl mx-auto my-8">
-            <div className="bg-white dark:bg-gray-800 shadow-lg p-8 md:p-12">
-                {/* Header */}
-                <header className="flex flex-col items-start text-left space-y-4 pb-4 border-b dark:border-gray-700">
+        {isGenerating && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Generating page preview, please wait...</p>
+          </div>
+        )}
+
+        <div id="canvas-preview-area" ref={canvasPreviewRef} className="max-w-4xl mx-auto my-8 flex flex-col items-center">
+           {/* Canvases will be appended here */}
+        </div>
+        
+      </main>
+
+      {/* Hidden container for html2canvas to render */}
+      <div id="pdf-container" ref={pdfContainerRef} style={{ position: 'fixed', left: '-9999px', top: '0', width: '210mm', backgroundColor: 'white' }}>
+            <div className="bg-white dark:bg-gray-800 p-8 md:p-12">
+                <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-gray-800 dark:text-gray-100 font-headline">SOLNA</h1>
                     <div className="w-full">
                         <h2 className="text-2xl font-bold dark:text-white">{report.title}</h2>
@@ -116,7 +204,6 @@ export default function ReportPreviewPage() {
                     </div>
                 </header>
 
-                {/* Client Info */}
                 <section className="grid grid-cols-2 gap-8 pt-8">
                     <div className="space-y-4">
                         <h3 className="font-semibold text-lg dark:text-white">Client</h3>
@@ -134,9 +221,8 @@ export default function ReportPreviewPage() {
                     </div>
                 </section>
 
-                {/* Work Entries */}
                 {report.works?.map((work, workIndex) => (
-                    <section key={`work-entry-${workIndex}`} className="pt-8">
+                    <section key={`work-entry-${workIndex}`} className="pt-8" style={{ pageBreakInside: 'avoid' }}>
                         <hr className="my-6 border-gray-200 dark:border-gray-700" />
                         <div>
                         <div className="flex justify-between items-start">
@@ -156,7 +242,7 @@ export default function ReportPreviewPage() {
                         </div>
 
                         {work.activities?.map((activity, activityIndex) => (
-                          <div key={`activity-${activityIndex}`} className="mt-6">
+                          <div key={`activity-${activityIndex}`} className="mt-6" style={{ pageBreakInside: 'avoid' }}>
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center py-2">
                                 <h4 className="font-semibold text-sm dark:text-gray-200">Activity #{activityIndex+1}</h4>
@@ -166,7 +252,7 @@ export default function ReportPreviewPage() {
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
                                 </div>
                                 </div>
-                                <div className="p-4 text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                                <div className="p-4 text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
                                 {activity.attachments && activity.attachments.length > 0 && (
                                 <div className="pt-2">
                                     <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
@@ -193,10 +279,17 @@ export default function ReportPreviewPage() {
                     </section>
                 ))}
 
-                {/* Signatures */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                    <section className="pt-8 page-break-before">
-                        <hr className="my-6 border-gray-200 dark:border-gray-700"/>
+                    <section className="pt-8" style={{ pageBreakBefore: 'always' }}>
+                        <div className="flex flex-col items-center text-center space-y-2 mb-8">
+                            <h2 className="text-xl font-bold">Signature Authorization Page</h2>
+                            <p className="text-sm text-gray-500">
+                                Generated on: {new Date().toLocaleString()}
+                            </p>
+                             <p className="text-sm text-gray-500">
+                                Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}
+                            </p>
+                        </div>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
                             <div className="flex flex-col items-center text-center text-xs">
@@ -231,8 +324,7 @@ export default function ReportPreviewPage() {
                     </section>
                 )}
             </div>
-        </div>
-      </main>
+      </div>
     </>
   );
 }
