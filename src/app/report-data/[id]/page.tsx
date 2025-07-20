@@ -7,15 +7,18 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Printer } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Download, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -35,12 +38,79 @@ export default function ReportPreviewPage() {
     }
   };
   
-  const handlePrint = () => {
-    window.print();
+  const handleSaveAsPdf = async () => {
+    const reportContent = document.getElementById('report-content');
+    if (!reportContent) return;
+
+    setIsGeneratingPdf(true);
+
+    try {
+      // Ensure all images are loaded before capturing
+      const images = Array.from(reportContent.getElementsByTagName('img'));
+      const imagePromises = images.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise<void>(resolve => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve(); // Resolve even on error to not block PDF generation
+        });
+      });
+      await Promise.all(imagePromises);
+
+      // Add a small delay for any final rendering
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      const canvas = await html2canvas(reportContent, {
+        scale: 2,
+        useCORS: true, // Important for external/data-URI images
+        logging: false,
+        onclone: (document) => {
+            // This runs on the cloned document before rendering
+            // You can apply styles here that only affect the PDF
+        }
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: 'a4',
+      });
+      
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+      const ratio = canvasWidth / canvasHeight;
+      const imgWidth = pdfWidth;
+      const imgHeight = imgWidth / ratio;
+      
+      let heightLeft = imgHeight;
+      let position = 0;
+      
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+      
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+      
+      const reportCode = report?.reportCode ? `${report.client?.code ? `${report.client.code}-` : ''}${report.reportCode}` : `report-${report?.id.substring(0, 8)}`;
+      pdf.save(`${reportCode}.pdf`);
+
+    } catch (error) {
+      console.error("Error generating PDF: ", error);
+      alert("Sorry, there was an error generating the PDF. Please try again.");
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
+
   const renderLoadingSkeleton = () => (
-      <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background">
         <div className="flex items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-4">
             <Skeleton className="h-10 w-10 rounded-md" />
@@ -51,12 +121,10 @@ export default function ReportPreviewPage() {
             <Skeleton className="h-10 w-24" />
           </div>
         </div>
-        <div className="flex flex-col items-center gap-4 py-8">
-            <div className="bg-white shadow-lg w-[210mm] h-[297mm] p-12">
-                <Skeleton className="h-8 w-1/2 mb-4" />
-                <Skeleton className="h-4 w-3/4 mb-8" />
-                <Skeleton className="h-64 w-full" />
-            </div>
+        <div className="p-8 border rounded-md">
+            <Skeleton className="h-8 w-1/2 mb-4" />
+            <Skeleton className="h-4 w-3/4 mb-8" />
+            <Skeleton className="h-64 w-full" />
         </div>
       </main>
   );
@@ -83,38 +151,8 @@ export default function ReportPreviewPage() {
 
   return (
     <>
-      <style jsx global>{`
-        @media print {
-          body {
-            background-color: #fff !important;
-          }
-          .print-container {
-            padding: 0;
-            margin: 0;
-            box-shadow: none;
-          }
-          .page-header, .page-footer {
-            display: none;
-          }
-          .page {
-            width: 100%;
-            height: auto;
-            min-height: 297mm;
-            box-shadow: none;
-            margin: 0;
-            padding: 1in;
-            page-break-after: always;
-          }
-          .page:last-of-type {
-            page-break-after: avoid;
-          }
-          .no-break {
-            page-break-inside: avoid;
-          }
-        }
-      `}</style>
-      <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-muted/40">
-        <header className="page-header sticky top-0 bg-muted/40 py-2 z-10 mb-4 flex items-center justify-between gap-4">
+      <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-background">
+        <header className="sticky top-0 bg-background/80 backdrop-blur-sm py-2 z-10 mb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
               <Link href="/report-data">
@@ -125,9 +163,12 @@ export default function ReportPreviewPage() {
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
           </div>
           <div className="flex gap-2">
-            <Button onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save PDF
+            <Button onClick={handleSaveAsPdf} disabled={isGeneratingPdf}>
+              {isGeneratingPdf ? 
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 
+                <Download className="mr-2 h-4 w-4" />
+              }
+              {isGeneratingPdf ? 'Generating...' : 'Save as PDF'}
             </Button>
             <Button asChild>
               <Link href={`/report-data/${report.id}/edit`}>
@@ -138,9 +179,8 @@ export default function ReportPreviewPage() {
           </div>
         </header>
 
-        <div className="print-container flex flex-col items-center gap-4 py-8 overflow-y-auto">
-          <div className="page bg-white shadow-lg w-[210mm] min-h-[297mm] p-12 font-sans text-black">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4 no-break">
+        <div className="border rounded-lg p-8 md:p-12" id="report-content">
+            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -152,7 +192,7 @@ export default function ReportPreviewPage() {
               </div>
             </header>
 
-            <section className="grid grid-cols-2 gap-8 pt-8 no-break">
+            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid'}}>
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Client Information</h3>
                 <div className="text-sm">
@@ -170,7 +210,7 @@ export default function ReportPreviewPage() {
             </section>
 
             {report.works?.map((work, index) => (
-              <section key={`work-entry-${index}`} className="pt-8 no-break">
+              <section key={`work-entry-${index}`} className="pt-8" style={{breakInside: 'avoid'}}>
                 <hr className="my-6" />
                 <div>
                   <div className="flex justify-between items-start">
@@ -201,11 +241,11 @@ export default function ReportPreviewPage() {
                     <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p></div>
                   </div>
                   {work.attachments && work.attachments.length > 0 && (
-                    <div className="mt-4 no-break">
+                    <div className="mt-4" style={{breakInside: 'avoid'}}>
                       <h4 className="font-semibold text-sm">Attachments</h4>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                         {work.attachments.map((att, attIndex) => (
-                          <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2 no-break">
+                          <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{breakInside: 'avoid'}}>
                             {att.type.startsWith('image/') ? (
                               <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                             ) : (
@@ -224,7 +264,7 @@ export default function ReportPreviewPage() {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <section className="pt-8 no-break">
+              <section className="pt-8" style={{breakInside: 'avoid'}}>
                 <hr className="my-6"/>
                 <h3 className="font-semibold text-lg">Signatures</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
@@ -261,7 +301,6 @@ export default function ReportPreviewPage() {
                 </div>
               </section>
             )}
-          </div>
         </div>
       </main>
     </>
