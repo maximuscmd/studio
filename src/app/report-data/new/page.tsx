@@ -418,7 +418,7 @@ const WorkEntry = ({ control, workIndex, removeWorkEntry, openPopovers, setOpenP
                                         <FormControl>
                                             <Textarea
                                                 placeholder="Describe the activities, progress, and any issues..."
-                                                className="resize-y min-h-[200px]"
+                                                className="resize-y min-h-[400px]"
                                                 {...field}
                                             />
                                         </FormControl>
@@ -592,7 +592,7 @@ export default function NewReportPage() {
             </CardHeader>
             <CardContent className="space-y-6">
                <div className="space-y-4 rounded-md border p-4">
-                  <h3 className="text-lg font-medium">Client Company</h3>
+                  <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField
                             control={form.control}
