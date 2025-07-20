@@ -58,16 +58,23 @@ export default function ReportPreviewPage() {
         format: 'a4',
       });
   
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
+      const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm
+      
+      const contentTopMargin = 20; // Corresponds to p-[20mm]
+      const contentBottomMargin = 50; // New 50mm bottom margin
+      const contentHeightPerPage = pdfHeight - contentTopMargin - contentBottomMargin;
+
       const imgWidth = pdfWidth;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
       let position = 0;
   
+      // Add the first page
       pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
       heightLeft -= pdfHeight;
   
+      // Add subsequent pages if content overflows
       while (heightLeft > 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
@@ -76,6 +83,8 @@ export default function ReportPreviewPage() {
       }
       
       const pageCount = pdf.getNumberOfPages();
+
+      // Add footer to each page
       for (let i = 1; i <= pageCount; i++) {
         pdf.setPage(i);
         const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
@@ -84,6 +93,7 @@ export default function ReportPreviewPage() {
         pdf.setFontSize(8);
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         const textX = (pdfWidth - textWidth) / 2;
+        // Position footer 10mm from the bottom edge
         pdf.text(footerText, textX, pdfHeight - 10);
       }
 
@@ -307,8 +317,8 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden bg-white text-black">
-          <div id="report-content" className="bg-white p-[20mm] font-sans">
-              <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div id="report-content" className="bg-white p-[20mm] pb-[50mm] font-sans">
+              <div className="mb-4 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
@@ -322,7 +332,7 @@ export default function ReportPreviewPage() {
                 </header>
               </div>
 
-              <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="mb-4 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <section className="mb-8">
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
                   <div className="text-sm">
@@ -340,7 +350,7 @@ export default function ReportPreviewPage() {
               </div>
 
             {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div key={`pdf-work-entry-${workIndex}`} className="mb-6 pdf-section" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
                 <div className="flex justify-between items-start mb-4">
                   <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -396,7 +406,7 @@ export default function ReportPreviewPage() {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="pt-8 pdf-section" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300"/>
                 <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8">
