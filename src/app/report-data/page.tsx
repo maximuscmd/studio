@@ -178,12 +178,6 @@ export default function ReportDataPage() {
               <CardDescription>Manage your reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
-                  <Link href="/report-data/archive">
-                      <Archive className="mr-2 h-4 w-4" />
-                      View Archive
-                  </Link>
-              </Button>
               <Button asChild>
                   <Link href="/report-data/new">
                       <PlusCircle className="mr-2 h-4 w-4" />
