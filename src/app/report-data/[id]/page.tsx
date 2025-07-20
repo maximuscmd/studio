@@ -97,7 +97,7 @@ export default function ReportPreviewPage() {
       
       <div id="print-area" className="max-w-4xl mx-auto bg-white shadow-lg print:shadow-none p-12 print:p-0 box-border">
           {/* Header */}
-          <div className="flex flex-col items-start text-left space-y-4 pb-4">
+          <div className="print-section flex flex-col items-start text-left space-y-4 pb-4">
               <div className="flex items-center gap-3">
                   <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary">SOLNA</h1>
               </div>
@@ -110,10 +110,9 @@ export default function ReportPreviewPage() {
                   </p>
               </div>
           </div>
-          <Separator />
           
           {/* Client Info */}
-          <div className="grid grid-cols-2 gap-8 pt-8 print:grid-cols-2">
+          <div className="print-section grid grid-cols-2 gap-8 pt-8 print:grid-cols-2">
               <div className="space-y-4">
                   <h3 className="font-semibold flex items-center gap-2 text-xl"><Building className="w-5 h-5 text-muted-foreground"/> Client Information</h3>
                   <div className="pl-6 text-sm">
@@ -132,7 +131,7 @@ export default function ReportPreviewPage() {
           
           {/* All Work Entries */}
           {report.works?.map((work, index) => (
-             <div key={`work-entry-${index}`}>
+             <div key={`work-entry-${index}`} className="print-section">
                 <Separator className="my-8 print:my-4" />
                 <div>
                     <div className="flex justify-between items-start">
@@ -221,7 +220,7 @@ export default function ReportPreviewPage() {
 
           {/* Signatures Section */}
           {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div className="pt-8 print:pt-4">
+              <div className="print-section pt-8 print:pt-4">
                   <Separator />
                   <h3 className="font-semibold text-left flex items-center gap-2 text-xl mt-8 print:mt-4">Signatures</h3>
                   <div className="grid grid-cols-3 gap-8 mt-4 print:grid-cols-3">
@@ -274,6 +273,9 @@ export default function ReportPreviewPage() {
             .prose p {
                 orphans: 3;
                 widows: 3;
+            }
+            .print-section {
+                page-break-inside: avoid;
             }
             @page {
               size: A4;
