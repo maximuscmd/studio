@@ -50,11 +50,10 @@ export default function ReportPreviewPage() {
         if (img.complete) return Promise.resolve();
         return new Promise<void>(resolve => {
           img.onload = () => resolve();
-          img.onerror = () => resolve(); // Resolve even on error to not block PDF generation
+          img.onerror = () => resolve();
         });
       });
       await Promise.all(imagePromises);
-      // A small delay to ensure rendering is complete after images load
       await new Promise(resolve => setTimeout(resolve, 500));
       
       const canvas = await html2canvas(reportContent, {
@@ -305,11 +304,11 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden content for PDF generation with improved layout */}
-      <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content" style={{ pageBreakAfter: 'always' }}>
-          <div className="p-16 text-black bg-white">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
+      <div className="absolute -left-[9999px] top-auto w-[210mm] min-h-[297mm] h-auto" id="report-content" style={{ pageBreakAfter: 'always' }}>
+          <div className="p-[15mm] text-black bg-white" style={{ minHeight: '297mm' }}>
+            <header style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
-              <div className="w-full">
+              <div className="w-full mt-4">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
                 <p className="text-gray-500 text-sm">
                   {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
