@@ -416,9 +416,12 @@ const handleSaveAsPdf = async () => {
           {(report.signature || (report.approvals && report.approvals.length > 0)) && (
             <div id="report-signature-content">
                 <div className="p-[20mm]">
-                    <div className="mb-8 text-center">
+                    <div className="mb-8 text-center space-y-1">
                         <h2 className="text-xl font-bold">Signature Authorization Page</h2>
-                        <p className="text-sm text-gray-500">
+                         <p className="text-sm text-gray-600">
+                            Report Code: {report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`}
+                        </p>
+                        <p className="text-xs text-gray-500">
                             Generated on: {new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}
                         </p>
                     </div>
