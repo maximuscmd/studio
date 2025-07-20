@@ -79,24 +79,22 @@ export default function ReportPreviewPage() {
       const imgWidth = pdfWidth;
       const imgHeight = imgWidth / ratio;
 
-      // Usable height per page, leaving more space for footer
-      const usableHeight = pageHeight - 15; 
+      const bottomMargin = 40; // 4cm
+      const usableHeight = pageHeight - bottomMargin; 
       
       const totalPages = Math.ceil(imgHeight / usableHeight);
       let heightLeft = imgHeight;
-      let position = 0;
       
       const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
       
       for (let i = 1; i <= totalPages; i++) {
-        position = (i - 1) * -usableHeight; 
+        let position = (i - 1) * -usableHeight; 
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
 
-        // Add footer with page number
         pdf.setFontSize(8);
         const footerText = `${reportCodeString} | Halaman ${i} dari ${totalPages}`;
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(footerText, (pdfWidth - textWidth) / 2, pageHeight - 10); // Placed 10mm from bottom
+        pdf.text(footerText, (pdfWidth - textWidth) / 2, pageHeight - 10);
 
         if (i < totalPages) {
             pdf.addPage();
@@ -112,6 +110,7 @@ export default function ReportPreviewPage() {
       setIsGeneratingPdf(false);
     }
   };
+
 
   const renderLoadingSkeleton = () => (
       <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background">
@@ -242,13 +241,15 @@ export default function ReportPreviewPage() {
 
                         {work.activities?.map((activity, activityIndex) => (
                           <div key={`activity-${activityIndex}`} className="space-y-2 mt-4">
-                              <h4 className="font-semibold text-sm dark:text-gray-200">Activity #{activityIndex+1}</h4>
-                              <div className="grid grid-cols-3 gap-2 text-sm">
+                              <div className="flex justify-between items-center py-2 border-b">
+                                <h4 className="font-semibold text-sm dark:text-gray-200">Activity #{activityIndex+1}</h4>
+                                <div className="grid grid-cols-3 gap-2 text-sm text-right">
                                     <div><p className="font-medium text-xs dark:text-gray-300">Start</p><p className="dark:text-gray-400">{activity.startTime || 'N/A'}</p></div>
                                     <div><p className="font-medium text-xs dark:text-gray-300">End</p><p className="dark:text-gray-400">{activity.endTime || 'N/A'}</p></div>
                                     <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
+                                </div>
                               </div>
-                              <div className="border p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                              <div className="border p-4 rounded-md text-xs mt-2"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
                               {activity.attachments && activity.attachments.length > 0 && (
                                 <div className="pt-2">
                                   <h5 className="font-semibold text-xs dark:text-gray-200 mb-2">Attachments:</h5>
@@ -369,13 +370,15 @@ export default function ReportPreviewPage() {
                 </div>
                 {work.activities?.map((activity, activityIndex) => (
                   <div key={`pdf-activity-${activityIndex}`} className="mb-4" style={{ breakInside: 'avoid' }}>
-                      <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
-                      <div className="grid grid-cols-3 gap-2 text-sm my-2">
-                          <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
-                          <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
-                          <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
+                      <div className="flex justify-between items-center py-2 border-b">
+                        <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
+                        <div className="grid grid-cols-3 gap-2 text-sm text-right">
+                            <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
+                            <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
+                            <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
+                        </div>
                       </div>
-                      <div className="border p-4 rounded-md text-xs mb-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                      <div className="border p-4 rounded-md text-xs mt-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                       {activity.attachments && activity.attachments.length > 0 && (
                         <div className="pt-2" style={{ breakInside: 'avoid' }}>
                           <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
@@ -444,4 +447,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
 
