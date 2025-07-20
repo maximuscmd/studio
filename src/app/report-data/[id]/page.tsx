@@ -425,9 +425,9 @@ export default function ReportPreviewPage() {
                 <section className="pt-8" style={{ breakInside: 'avoid-page' }}>
                     <hr className="my-6 border-gray-200" />
                     <h3 className="font-semibold text-xl">Attachments</h3>
-                    <div className="flex flex-wrap gap-4 pt-4">
+                    <div className="grid grid-cols-2 gap-4 pt-4">
                     {allAttachments.map((att, attIndex) => (
-                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', width: 'calc(33.333% - 1rem)'}}>
+                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid'}}>
                              <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
                              {att.type.startsWith('image/') ? (
                                 <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
