@@ -39,77 +39,67 @@ export default function ReportPreviewPage() {
   };
   
   const handleSaveAsPdf = async () => {
-    if (!report) return;
+    const contentToPrint = document.getElementById('report-content');
+    if (!contentToPrint || !report) return;
+
     setIsGeneratingPdf(true);
-  
+
     try {
+      const canvas = await html2canvas(contentToPrint, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
-        orientation: 'p',
+        orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
       });
-  
+
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20; // 2cm margin
-      const usableWidth = pdfWidth - (margin * 2);
-  
-      let currentHeight = margin;
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+      const canvasAspectRatio = canvasWidth / canvasHeight;
+      const imgHeight = pdfWidth / canvasAspectRatio;
+
+      let heightLeft = imgHeight;
+      let position = 0;
       let pageNumber = 1;
-  
-      // Helper function to add a new page and reset height
-      const addNewPage = () => {
-        pdf.addPage();
-        pageNumber++;
-        currentHeight = margin;
-      };
+      const totalPages = Math.ceil(imgHeight / pdfHeight);
       
-      const addFooter = (page: number, total: number) => {
+      const addFooter = (currentPage: number, totalPages: number) => {
         const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
-        const footerText = `${reportCodeString} | Halaman ${page} dari {totalPages}`;
+        const footerText = `${reportCodeString} | Halaman ${currentPage} dari ${totalPages}`;
         
         pdf.setFontSize(8);
         const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(footerText, (pdfWidth - textWidth) / 2, pdfHeight - 10);
+        const textX = (pdfWidth - textWidth) / 2;
+        const textY = pdfHeight - 10;
+        
+        pdf.text(footerText, textX, textY);
       };
-  
-      const contentElements = document.querySelectorAll<HTMLElement>('[data-pdf-group]');
-      
-      for (let i = 0; i < contentElements.length; i++) {
-        const element = contentElements[i];
-        
-        const canvas = await html2canvas(element, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          width: element.offsetWidth,
-          windowWidth: element.offsetWidth,
-        });
-  
-        const imgData = canvas.toDataURL('image/png');
-        const imgHeight = (canvas.height * usableWidth) / canvas.width;
-        
-        if (currentHeight + imgHeight > pdfHeight - margin) {
-          addNewPage();
-        }
-  
-        pdf.addImage(imgData, 'PNG', margin, currentHeight, usableWidth, imgHeight);
-        currentHeight += imgHeight + 5; // Add a 5mm gap between sections
+
+      // Add the first page
+      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+      addFooter(pageNumber, totalPages);
+      heightLeft -= pdfHeight;
+
+      // Add subsequent pages if content is larger than one page
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pageNumber++;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+        addFooter(pageNumber, totalPages);
+        heightLeft -= pdfHeight;
       }
       
-      // Replace total pages placeholder in all footers
-      const totalPages = pdf.getNumberOfPages();
-      for (let i = 1; i <= totalPages; i++) {
-        pdf.setPage(i);
-        addFooter(i, totalPages);
-        const pageContent = pdf.internal.pages[i].join(' ');
-        const updatedContent = pageContent.replace('{totalPages}', String(totalPages));
-        pdf.internal.pages[i] = updatedContent.split(' ');
-      }
-  
       const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
       pdf.save(`${reportCodeString}.pdf`);
-  
+
     } catch (error) {
       console.error("Error generating PDF: ", error);
       alert("Sorry, there was an error generating the PDF. Please try again.");
@@ -267,7 +257,7 @@ export default function ReportPreviewPage() {
                                         {att.type.startsWith('image/') ? (
                                         <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                                         ) : (
-                                        <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                                        <div className="flex flex-col items-center justify-center border rounded-md p-4 h-full aspect-square">
                                             <FileText className="w-12 h-12 text-gray-500" />
                                         </div>
                                         )}
@@ -327,9 +317,9 @@ export default function ReportPreviewPage() {
 
       {/* Hidden content for PDF generation */}
       <div id="report-content-wrapper" className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden bg-white text-black">
-          <div id="report-content" className="bg-white">
-              <div data-pdf-group>
-                <header className="mb-8 px-[20mm] pt-[20mm]">
+          <div id="report-content" className="bg-white p-[20mm]">
+              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                   <div className="w-full mt-4">
                     <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -342,8 +332,8 @@ export default function ReportPreviewPage() {
                 </header>
               </div>
 
-              <div data-pdf-group>
-                <section className="mb-8 px-[20mm]">
+              <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <section className="mb-8">
                   <h3 className="font-semibold text-lg mb-2">Client Information</h3>
                   <div className="text-sm">
                     <p className="font-medium">{report.clientName}</p>
@@ -360,7 +350,7 @@ export default function ReportPreviewPage() {
               </div>
 
             {report.works?.map((work, workIndex) => (
-              <div key={`pdf-work-entry-${workIndex}`} data-pdf-group className="px-[20mm] mb-6">
+              <div key={`pdf-work-entry-${workIndex}`} className="mb-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300" />
                 <div className="flex justify-between items-start mb-4">
                   <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -378,7 +368,7 @@ export default function ReportPreviewPage() {
                   </div>
                 </div>
                 {work.activities?.map((activity, activityIndex) => (
-                  <div key={`pdf-activity-${activityIndex}`} className="mb-4 mt-6">
+                  <div key={`pdf-activity-${activityIndex}`} className="mb-4 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <div className="flex justify-between items-center py-2 border-b">
                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                         <div className="grid grid-cols-3 gap-2 text-sm text-right">
@@ -389,16 +379,16 @@ export default function ReportPreviewPage() {
                       </div>
                       <div className="border p-4 rounded-md text-xs mt-2"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                       {activity.attachments && activity.attachments.length > 0 && (
-                        <div className="pt-4">
+                        <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                           <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                           <div className="grid grid-cols-3 gap-4">
                             {activity.attachments.map((att, attIndex) => (
-                              <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2">
+                              <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                                 <div className="relative w-full aspect-square border rounded-md">
                                   {att.type.startsWith('image/') ? (
                                       <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
                                   ) : (
-                                      <div className="flex flex-col items-center justify-center bg-gray-200 h-full p-2">
+                                      <div className="flex flex-col items-center justify-center h-full p-2">
                                         <FileText className="w-12 h-12 text-gray-500" />
                                         <p className="text-xs text-center mt-2 break-all">{att.name}</p>
                                       </div>
@@ -416,7 +406,7 @@ export default function ReportPreviewPage() {
             ))}
             
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div data-pdf-group className="px-[20mm] pt-[20mm]">
+              <div className="pt-8" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-300"/>
                 <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                 <div className="grid grid-cols-3 gap-8">
