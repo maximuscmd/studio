@@ -52,18 +52,12 @@ const handleSaveAsPdf = async () => {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
-    const margin = 20;
+    const margin = 20; // 20mm margin
     let yPosition = margin;
 
-    const addSectionToPdf = async (element: HTMLElement) => {
-        const canvas = await html2canvas(element, {
-            scale: 2,
-            useCORS: true,
-            width: element.offsetWidth,
-            height: element.offsetHeight,
-        });
+    const addCanvasToPdf = async (canvas: HTMLCanvasElement) => {
         const imgData = canvas.toDataURL('image/png');
-        const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+        const imgHeight = (canvas.height * (pdfWidth - margin * 2)) / canvas.width;
 
         if (yPosition + imgHeight > pdfHeight - margin) {
             pdf.addPage();
@@ -77,7 +71,15 @@ const handleSaveAsPdf = async () => {
     try {
         const sections = Array.from(pdfContainer.querySelectorAll('.pdf-section')) as HTMLElement[];
         for (const section of sections) {
-            await addSectionToPdf(section);
+            const canvas = await html2canvas(section, {
+                scale: 2, // Higher scale for better quality
+                useCORS: true,
+                width: section.offsetWidth,
+                windowWidth: section.offsetWidth,
+                scrollX: 0,
+                scrollY: 0,
+            });
+            await addCanvasToPdf(canvas);
         }
 
         const pageCount = pdf.getNumberOfPages();
@@ -179,7 +181,7 @@ const handleSaveAsPdf = async () => {
         <div className="max-w-4xl mx-auto my-8">
             <div className="bg-white dark:bg-gray-800 shadow-lg p-8 md:p-12">
                 {/* Header */}
-                <header className="flex flex-col items-start text-left space-y-4 pb-4">
+                <header className="flex flex-col items-start text-left space-y-4 pb-4 border-b dark:border-gray-700">
                     <h1 className="text-4xl font-semibold text-gray-800 dark:text-gray-100 font-headline">SOLNA</h1>
                     <div className="w-full">
                         <h2 className="text-2xl font-bold dark:text-white">{report.title}</h2>
@@ -270,7 +272,7 @@ const handleSaveAsPdf = async () => {
 
                 {/* Signatures */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                    <section className="pt-8">
+                    <section className="pt-8 page-break-before">
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
@@ -311,7 +313,7 @@ const handleSaveAsPdf = async () => {
 
       {/* Hidden container for PDF generation */}
       <div id="pdf-container" className="fixed top-0 -left-[9999px] z-[-1] opacity-0 bg-white text-black font-sans" style={{ width: '210mm' }}>
-          <div className="p-[20mm]">
+          <div className="p-[20mm] box-border">
             <div className="pdf-section">
                 <header className="mb-8">
                   <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
