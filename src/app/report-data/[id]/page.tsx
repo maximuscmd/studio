@@ -38,58 +38,61 @@ export default function ReportPreviewPage() {
     }
   };
   
-const handleSaveAsPdf = async () => {
+  const handleSaveAsPdf = async () => {
     if (!report) return;
+    setIsGeneratingPdf(true);
 
-    const sections = Array.from(document.querySelectorAll('.pdf-section')) as HTMLElement[];
-    if (sections.length === 0) {
-        console.error("No content sections found for PDF generation.");
+    const mainContentElement = document.getElementById('report-main-content');
+    const signatureContentElement = document.getElementById('report-signature-content');
+    
+    if (!mainContentElement || !signatureContentElement) {
+        console.error("PDF content elements not found.");
+        setIsGeneratingPdf(false);
         return;
     }
-    
-    setIsGeneratingPdf(true);
-    
+
     try {
-        const pdf = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'a4',
-        });
-        
+        const pdf = new jsPDF('p', 'mm', 'a4');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
-        const margin = 20; // Margin top and bottom in mm
-        let currentHeight = margin;
 
-        for (const section of sections) {
-            const canvas = await html2canvas(section, {
-                scale: 2,
-                useCORS: true,
-                logging: false,
-                width: section.offsetWidth,
-                height: section.offsetHeight
-            });
+        // --- STAGE 1: Render Main Content ---
+        const mainCanvas = await html2canvas(mainContentElement, { scale: 2, useCORS: true });
+        const mainImgData = mainCanvas.toDataURL('image/png');
+        const mainImgWidth = pdfWidth;
+        const mainImgHeight = (mainCanvas.height * mainImgWidth) / mainCanvas.width;
+        
+        let heightLeft = mainImgHeight;
+        let position = 0;
 
-            const imgData = canvas.toDataURL('image/png');
-            const imgWidth = pdfWidth;
-            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        pdf.addImage(mainImgData, 'PNG', 0, position, mainImgWidth, mainImgHeight);
+        heightLeft -= pdfHeight;
 
-            if (currentHeight + imgHeight > pdfHeight - margin) {
-                pdf.addPage();
-                currentHeight = margin;
-            }
-
-            pdf.addImage(imgData, 'PNG', 0, currentHeight, imgWidth, imgHeight);
-            currentHeight += imgHeight;
+        while (heightLeft > 0) {
+            position = heightLeft - mainImgHeight;
+            pdf.addPage();
+            pdf.addImage(mainImgData, 'PNG', 0, position, mainImgWidth, mainImgHeight);
+            heightLeft -= pdfHeight;
         }
 
+        // --- STAGE 2: Render Signature Page ---
+        const hasSignatureContent = report.signature || (report.approvals && report.approvals.length > 0);
+        if (hasSignatureContent) {
+            pdf.addPage();
+            const signatureCanvas = await html2canvas(signatureContentElement, { scale: 2, useCORS: true });
+            const signatureImgData = signatureCanvas.toDataURL('image/png');
+            const signatureImgWidth = pdfWidth;
+            const signatureImgHeight = (signatureCanvas.height * signatureImgWidth) / signatureCanvas.width;
+            pdf.addImage(signatureImgData, 'PNG', 0, 0, signatureImgWidth, signatureImgHeight);
+        }
+
+        // --- STAGE 3: Add Footers ---
         const pageCount = pdf.getNumberOfPages();
         const reportCodeString = report.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report.id.substring(0, 8)}`;
 
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
             const footerText = `${reportCodeString} | Page ${i} of ${pageCount}`;
-            
             pdf.setFontSize(8);
             const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
             const textX = (pdfWidth - textWidth) / 2;
@@ -274,7 +277,7 @@ const handleSaveAsPdf = async () => {
 
                 {/* Signatures */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                    <section className="pt-8" style={{pageBreakBefore: 'always', breakBefore: 'always'}}>
+                    <section className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
@@ -315,8 +318,8 @@ const handleSaveAsPdf = async () => {
 
       {/* Hidden content for PDF generation */}
       <div className="absolute -left-[9999px] top-auto w-[210mm] bg-white text-black overflow-visible font-sans">
-          <div id="pdf-content-wrapper">
-              <div className="pdf-section p-[20mm] pb-0">
+          <div id="report-main-content">
+              <div className="p-[20mm] pb-0">
                   <header className="mb-8">
                     <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                     <div className="w-full mt-4">
@@ -345,7 +348,7 @@ const handleSaveAsPdf = async () => {
               </div>
 
               {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-entry-${workIndex}`} className="pdf-section p-[20mm] pt-0">
+                <div key={`pdf-work-entry-${workIndex}`} className="p-[20mm] pt-0">
                   <hr className="my-6 border-gray-300" />
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
@@ -374,7 +377,7 @@ const handleSaveAsPdf = async () => {
                         </div>
                         <div className="border p-4 rounded-md text-xs mt-2 min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                         {activity.attachments && activity.attachments.length > 0 && (
-                        <div className="pt-4">
+                        <div className="pt-4" style={{ pageBreakInside: 'avoid' }}>
                             <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                             <div className="grid grid-cols-3 gap-4">
                             {activity.attachments.map((att, attIndex) => (
@@ -399,8 +402,11 @@ const handleSaveAsPdf = async () => {
                   ))}
                 </div>
               ))}
-              {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div className="pdf-section p-[20mm]">
+          </div>
+
+          {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+            <div id="report-signature-content">
+                <div className="p-[20mm]">
                     <div className="mb-8 text-center space-y-1">
                         <h2 className="text-xl font-bold">Signature Authorization Page</h2>
                          <p className="text-sm text-gray-600">
@@ -442,8 +448,8 @@ const handleSaveAsPdf = async () => {
                         ))}
                     </div>
                 </div>
-              )}
-          </div>
+            </div>
+          )}
       </div>
     </>
   );
