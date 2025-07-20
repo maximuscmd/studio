@@ -73,15 +73,20 @@ const attachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
-const workSchema = z.object({
-  date: z.date({ required_error: "A work date is required." }),
-  machineName: z.string().optional(),
+const activitySchema = z.object({
   content: z.string().min(10, { message: "The report content must be at least 10 characters." }),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
-  engineer: manualEngineerSchema,
   attachments: z.array(attachmentSchema).optional(),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+const workSchema = z.object({
+  date: z.date({ required_error: "A work date is required." }),
+  machineName: z.string().optional(),
+  engineer: manualEngineerSchema,
+  activities: z.array(activitySchema).min(1, "At least one activity is required per work entry."),
 });
 export type Work = z.infer<typeof workSchema>;
 
@@ -98,7 +103,7 @@ export const reportFormSchema = z.object({
   reportCode: z.string().optional(),
   date: z.date({ required_error: "A report date is required." }),
   clientName: z.string().min(1, { message: "A client name must be entered." }),
-  works: z.array(workSchema).min(1, { message: "At least one work report is required." }),
+  works: z.array(workSchema).min(1, { message: "At least one work entry is required." }),
   signature: z.string().optional(),
   approvals: z.array(approvalSchema).optional(),
 });
@@ -116,5 +121,4 @@ export type Report = ReportFormData & {
   updatedAt?: Date | any;
   isArchived?: boolean;
 };
-
     

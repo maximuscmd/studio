@@ -145,13 +145,17 @@ export default function ReportPreviewPage() {
   }
 
   const allAttachments = report.works?.flatMap((work, workIndex) => 
-    work.attachments?.map(att => ({ ...att, workIndex: workIndex + 1 })) || []
+    work.activities?.flatMap((activity, activityIndex) =>
+        activity.attachments?.map(att => ({ ...att, workIndex: workIndex + 1, activityIndex: activityIndex + 1 })) || []
+    ) || []
   ) || [];
 
   const attachmentPages = [];
   const attachmentsPerPage = 6;
-  for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
-    attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
+  if (allAttachments.length > 0) {
+      for (let i = 0; i < allAttachments.length; i += attachmentsPerPage) {
+        attachmentPages.push(allAttachments.slice(i, i + attachmentsPerPage));
+      }
   }
 
   return (
@@ -219,12 +223,12 @@ export default function ReportPreviewPage() {
                 </section>
 
                 {/* Work Entries */}
-                {report.works?.map((work, index) => (
-                    <section key={`work-entry-${index}`} className="pt-8">
+                {report.works?.map((work, workIndex) => (
+                    <section key={`work-entry-${workIndex}`} className="pt-8">
                         <hr className="my-6 border-gray-200 dark:border-gray-700" />
                         <div>
                         <div className="flex justify-between items-start">
-                            <h3 className="font-semibold text-xl dark:text-white">Work Entry #{index + 1}</h3>
+                            <h3 className="font-semibold text-xl dark:text-white">Work Entry #{workIndex + 1}</h3>
                             {work.date && <p className="text-sm text-gray-500 dark:text-gray-400">{format(safeDate(work.date), 'PPP')}</p>}
                         </div>
                         <div className="grid grid-cols-2 gap-6 mt-4 text-sm">
@@ -237,19 +241,19 @@ export default function ReportPreviewPage() {
                                 <h4 className="font-semibold dark:text-gray-200">Machine Details</h4>
                                 <p className="font-medium dark:text-gray-300">{work.machineName || 'N/A'}</p>
                             </div>
-                            <div className="space-y-1 col-span-full">
-                                <h4 className="font-semibold dark:text-gray-200">Work Time</h4>
-                                <div className="grid grid-cols-3 gap-2">
-                                    <div><p className="font-medium text-xs dark:text-gray-300">Start</p><p className="dark:text-gray-400">{work.startTime || 'N/A'}</p></div>
-                                    <div><p className="font-medium text-xs dark:text-gray-300">End</p><p className="dark:text-gray-400">{work.endTime || 'N/A'}</p></div>
-                                    <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{work.totalTime || 'N/A'}</p></div>
-                                </div>
-                            </div>
                         </div>
-                        <div className="space-y-2 mt-4">
-                            <h4 className="font-semibold text-sm dark:text-gray-200">Activity/Work Description</h4>
-                            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{work.content || 'No content provided.'}</p></div>
-                        </div>
+
+                        {work.activities?.map((activity, activityIndex) => (
+                          <div key={`activity-${activityIndex}`} className="space-y-2 mt-4">
+                              <h4 className="font-semibold text-sm dark:text-gray-200">Activity #{activityIndex+1}</h4>
+                              <div className="grid grid-cols-3 gap-2 text-sm">
+                                    <div><p className="font-medium text-xs dark:text-gray-300">Start</p><p className="dark:text-gray-400">{activity.startTime || 'N/A'}</p></div>
+                                    <div><p className="font-medium text-xs dark:text-gray-300">End</p><p className="dark:text-gray-400">{activity.endTime || 'N/A'}</p></div>
+                                    <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{activity.totalTime || 'N/A'}</p></div>
+                              </div>
+                              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{activity.content || 'No content provided.'}</p></div>
+                          </div>
+                        ))}
                         </div>
                     </section>
                 ))}
@@ -300,7 +304,7 @@ export default function ReportPreviewPage() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
                             {allAttachments.map((att, attIndex) => (
                                 <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
-                                    <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
+                                    <p className="text-xs text-muted-foreground">From Work #{att.workIndex}, Activity #{att.activityIndex}</p>
                                     {att.type.startsWith('image/') ? (
                                     <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                                     ) : (
@@ -351,12 +355,12 @@ export default function ReportPreviewPage() {
               </div>
             </section>
 
-            {report.works?.map((work, index) => (
-              <section key={`pdf-work-entry-${index}`} className="pt-8" style={{ breakInside: 'avoid' }}>
+            {report.works?.map((work, workIndex) => (
+              <section key={`pdf-work-entry-${workIndex}`} className="pt-8" style={{ breakInside: 'avoid' }}>
                 <hr className="my-6 border-gray-200" />
                 <div>
                   <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-xl">Work Entry #{index + 1}</h3>
+                    <h3 className="font-semibold text-xl">Work Entry #{workIndex + 1}</h3>
                     {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-6 mt-4 text-sm">
@@ -369,19 +373,18 @@ export default function ReportPreviewPage() {
                       <h4 className="font-semibold">Machine Details</h4>
                       <p className="font-medium">{work.machineName || 'N/A'}</p>
                     </div>
-                    <div className="space-y-1 col-span-full">
-                      <h4 className="font-semibold">Work Time</h4>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div><p className="font-medium text-xs">Start</p><p>{work.startTime || 'N/A'}</p></div>
-                        <div><p className="font-medium text-xs">End</p><p>{work.endTime || 'N/A'}</p></div>
-                        <div><p className="font-medium text-xs">Total</p><p>{work.totalTime || 'N/A'}</p></div>
+                  </div>
+                   {work.activities?.map((activity, activityIndex) => (
+                      <div key={`pdf-activity-${activityIndex}`} className="space-y-2 mt-4">
+                          <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
+                           <div className="grid grid-cols-3 gap-2 text-sm">
+                              <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
+                              <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
+                              <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
+                          </div>
+                          <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                       </div>
-                    </div>
-                  </div>
-                  <div className="space-y-2 mt-4">
-                    <h4 className="font-semibold text-sm">Activity/Work Description</h4>
-                    <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p></div>
-                  </div>
+                    ))}
                 </div>
               </section>
             ))}
@@ -429,15 +432,15 @@ export default function ReportPreviewPage() {
               }
             `}</style>
             
-            {allAttachments.length > 0 && attachmentPages.map((page, pageIndex) => (
-              <div key={`pdf-att-page-${pageIndex}`} className={pageIndex > 0 ? "pdf-page-break mt-4" : "mt-4"}>
+            {attachmentPages.length > 0 && attachmentPages.map((page, pageIndex) => (
+              <div key={`pdf-att-page-${pageIndex}`} className="pdf-page-break mt-4">
                   <h3 className="font-semibold text-xl mb-4" style={{breakAfter: 'avoid'}}>
-                    {pageIndex === 0 ? 'Attachments' : 'Attachments (Continued)'}
+                    Attachments
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     {page.map((att, attIndex) => (
                       <div key={`pdf-att-${att.workIndex}-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid' }}>
-                        <p className="text-xs text-gray-500">Work Entry #{att.workIndex}</p>
+                        <p className="text-xs text-gray-500">Work #{att.workIndex}, Activity #{att.activityIndex}</p>
                         <div className="relative w-full aspect-square border rounded-md">
                           {att.type.startsWith('image/') ? (
                               <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} fill className="object-contain p-1" />
