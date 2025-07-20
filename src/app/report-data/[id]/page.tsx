@@ -99,8 +99,23 @@ export default function ReportPreviewPage() {
   const renderReportContent = () => (
     report && (
       <div id="print-area-content" className="bg-white text-black font-sans">
+        <style type="text/css">
+          {`
+            @media print {
+              .no-break {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+            }
+            .no-break {
+              page-break-inside: avoid;
+              break-inside: avoid;
+              overflow: hidden;
+            }
+          `}
+        </style>
         <div className="p-8 sm:p-12">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4">
+            <header className="flex flex-col items-start text-left space-y-4 pb-4 no-break">
             <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
             <div className="w-full">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -112,7 +127,7 @@ export default function ReportPreviewPage() {
             </div>
             </header>
 
-            <section className="grid grid-cols-2 gap-8 pt-8">
+            <section className="grid grid-cols-2 gap-8 pt-8 no-break">
             <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Client Information</h3>
                 <div className="text-sm">
@@ -131,7 +146,7 @@ export default function ReportPreviewPage() {
         </div>
 
         {report.works?.map((work, index) => (
-          <section key={`work-entry-${index}`} className="p-8 sm:p-12 pt-0" style={{ pageBreakInside: 'avoid' }}>
+          <section key={`work-entry-${index}`} className="p-8 sm:p-12 pt-0 no-break">
             <hr className="my-6" />
             <div>
               <div className="flex justify-between items-start">
@@ -162,11 +177,11 @@ export default function ReportPreviewPage() {
                 <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p></div>
               </div>
               {work.attachments && work.attachments.length > 0 && (
-                <div className="mt-4">
+                <div className="mt-4 no-break">
                   <h4 className="font-semibold text-sm">Attachments</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
                     {work.attachments.map((att, attIndex) => (
-                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{ pageBreakInside: 'avoid' }}>
+                      <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2 no-break">
                         {att.type.startsWith('image/') ? (
                            <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
                         ) : (
@@ -185,7 +200,7 @@ export default function ReportPreviewPage() {
         ))}
         
         {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-          <section className="p-8 sm:p-12 pt-0" style={{ pageBreakInside: 'avoid' }}>
+          <section className="p-8 sm:p-12 pt-0 no-break">
             <hr className="my-6"/>
             <h3 className="font-semibold text-lg">Signatures</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
@@ -297,4 +312,3 @@ export default function ReportPreviewPage() {
     </main>
   );
 }
-
