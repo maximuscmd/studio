@@ -53,7 +53,7 @@ export default function ReportArchivePage() {
                 <span className="sr-only">Back to Reports</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Archive</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Data Archive</h1>
          </div>
       </div>
 
