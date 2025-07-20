@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -41,7 +40,7 @@ export default function ReportPreviewPage() {
 const handleSaveAsPdf = async () => {
     const mainContentElement = document.getElementById('report-main-content');
     const signatureElement = document.getElementById('report-signature-content');
-    if (!mainContentElement || !signatureElement || !report) return;
+    if (!mainContentElement || !report) return;
 
     setIsGeneratingPdf(true);
 
@@ -77,7 +76,7 @@ const handleSaveAsPdf = async () => {
         }
         
         // 2. Process Signature Content
-        const hasSignatureContent = report.signature || (report.approvals && report.approvals.length > 0);
+        const hasSignatureContent = signatureElement && (report.signature || (report.approvals && report.approvals.length > 0));
         if (hasSignatureContent) {
             const signatureCanvas = await html2canvas(signatureElement, {
                 scale: 2,
@@ -96,7 +95,7 @@ const handleSaveAsPdf = async () => {
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
             const reportCodeString = report?.reportCode ? (report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode) : `report-${report?.id.substring(0, 8)}`;
-            const footerText = `${reportCodeString} | Halaman ${i} dari ${pageCount}`;
+            const footerText = `${reportCodeString} | Page ${i} of ${pageCount}`;
             
             pdf.setFontSize(8);
             const textWidth = pdf.getStringUnitWidth(footerText) * pdf.getFontSize() / pdf.internal.scaleFactor;
@@ -283,7 +282,7 @@ const handleSaveAsPdf = async () => {
 
                 {/* Signatures */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                    <section className="pt-8">
+                    <section className="pt-8" style={{pageBreakBefore: 'always', breakBefore: 'always'}}>
                         <hr className="my-6 border-gray-200 dark:border-gray-700"/>
                         <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
                         <div className="grid grid-cols-3 gap-8 mt-4">
@@ -373,7 +372,7 @@ const handleSaveAsPdf = async () => {
                         </div>
                       </div>
                       {work.activities?.map((activity, activityIndex) => (
-                        <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid-page', pageBreakInside: 'avoid' }}>
+                        <div key={`pdf-activity-${activityIndex}`} className="mb-6 mt-6" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                             <div style={{ breakInside: 'avoid' }}>
                                 <div className="flex justify-between items-center py-2 border-b">
                                 <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -386,7 +385,7 @@ const handleSaveAsPdf = async () => {
                                 <div className="border p-4 rounded-md text-xs mt-2 min-h-[150px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                             </div>
                             {activity.attachments && activity.attachments.length > 0 && (
-                            <div className="pt-4" style={{ breakInside: 'avoid-page', pageBreakInside: 'avoid' }}>
+                            <div className="pt-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                                 <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                                 <div className="grid grid-cols-3 gap-4">
                                 {activity.attachments.map((att, attIndex) => (
@@ -416,6 +415,12 @@ const handleSaveAsPdf = async () => {
           {(report.signature || (report.approvals && report.approvals.length > 0)) && (
             <div id="report-signature-content">
                 <div className="p-[20mm]">
+                    <div className="mb-8 text-center">
+                        <h2 className="text-xl font-bold">Signature Authorization Page</h2>
+                        <p className="text-sm text-gray-500">
+                            Generated on: {new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}
+                        </p>
+                    </div>
                     <h3 className="font-semibold text-lg mb-4">Signatures</h3>
                     <div className="grid grid-cols-3 gap-8">
                         <div className="flex flex-col items-center text-center text-xs">
