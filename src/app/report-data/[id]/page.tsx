@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report } from '@/lib/schema';
+import { type Report, type Attachment, type Work } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, FileText, Download, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -45,28 +45,21 @@ export default function ReportPreviewPage() {
     setIsGeneratingPdf(true);
 
     try {
-      // Ensure all images are loaded before capturing
       const images = Array.from(reportContent.getElementsByTagName('img'));
       const imagePromises = images.map(img => {
         if (img.complete) return Promise.resolve();
         return new Promise<void>(resolve => {
           img.onload = () => resolve();
-          img.onerror = () => resolve(); // Resolve even on error to not block PDF generation
+          img.onerror = () => resolve();
         });
       });
       await Promise.all(imagePromises);
-
-      // Add a small delay for any final rendering
       await new Promise(resolve => setTimeout(resolve, 500));
       
       const canvas = await html2canvas(reportContent, {
         scale: 2,
-        useCORS: true, // Important for external/data-URI images
+        useCORS: true,
         logging: false,
-        onclone: (document) => {
-            // This runs on the cloned document before rendering
-            // You can apply styles here that only affect the PDF
-        }
       });
       
       const imgData = canvas.toDataURL('image/png');
@@ -108,7 +101,6 @@ export default function ReportPreviewPage() {
     }
   };
 
-
   const renderLoadingSkeleton = () => (
       <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background">
         <div className="flex items-center justify-between gap-4 mb-4">
@@ -121,14 +113,16 @@ export default function ReportPreviewPage() {
             <Skeleton className="h-10 w-24" />
           </div>
         </div>
-        <div className="p-8 border rounded-md">
-            <Skeleton className="h-8 w-1/2 mb-4" />
-            <Skeleton className="h-4 w-3/4 mb-8" />
-            <Skeleton className="h-64 w-full" />
+        <div className="max-w-4xl mx-auto my-8">
+            <div className="p-8 border rounded-md bg-white shadow-lg">
+                <Skeleton className="h-8 w-1/2 mb-4" />
+                <Skeleton className="h-4 w-3/4 mb-8" />
+                <Skeleton className="h-64 w-full" />
+            </div>
         </div>
       </main>
   );
-
+  
   if (loading && !report) {
     return renderLoadingSkeleton();
   }
@@ -149,10 +143,14 @@ export default function ReportPreviewPage() {
     );
   }
 
+  const allAttachments = report.works?.flatMap((work, workIndex) => 
+    work.attachments?.map(att => ({ ...att, workIndex: workIndex + 1 })) || []
+  ) || [];
+
   return (
     <>
-      <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-background">
-        <header className="sticky top-0 bg-background/80 backdrop-blur-sm py-2 z-10 mb-4 flex items-center justify-between gap-4">
+      <main className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 bg-gray-100 dark:bg-gray-900">
+        <header className="bg-background/80 backdrop-blur-sm py-2 mb-4 flex items-center justify-between gap-4 sticky top-0 z-10 -mx-4 -mt-4 sm:-mx-6 md:-mx-8 px-4 sm:px-6 md:px-8 border-b">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
               <Link href="/report-data">
@@ -179,8 +177,146 @@ export default function ReportPreviewPage() {
           </div>
         </header>
 
-        <div className="border rounded-lg p-8 md:p-12" id="report-content">
-            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid'}}>
+        {/* Visible Preview Area */}
+        <div className="max-w-4xl mx-auto my-8">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 md:p-12">
+                {/* Header */}
+                <header className="flex flex-col items-start text-left space-y-4 pb-4">
+                    <h1 className="text-4xl font-semibold text-gray-800 dark:text-gray-100 font-headline">SOLNA</h1>
+                    <div className="w-full">
+                        <h2 className="text-2xl font-bold dark:text-white">{report.title}</h2>
+                        <p className="text-gray-500 dark:text-gray-400 text-sm">
+                        {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                        {report.reportCode && report.date && <span className="mx-2">·</span>}
+                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                        </p>
+                    </div>
+                </header>
+
+                {/* Client Info */}
+                <section className="grid grid-cols-2 gap-8 pt-8">
+                    <div className="space-y-4">
+                        <h3 className="font-semibold text-lg dark:text-white">Client Information</h3>
+                        <div className="text-sm">
+                        <p className="font-medium dark:text-gray-200">{report.clientName}</p>
+                        {report.client && (
+                            <div className="text-gray-600 dark:text-gray-400 text-xs space-y-1 mt-1">
+                            {report.client.code && <p>Code: {report.client.code}</p>}
+                            {report.client.email && <p>{report.client.email}</p>}
+                            {report.client.phone && <p>{report.client.phone}</p>}
+                            {report.client.address && <p>{report.client.address}</p>}
+                            </div>
+                        )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Work Entries */}
+                {report.works?.map((work, index) => (
+                    <section key={`work-entry-${index}`} className="pt-8">
+                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
+                        <div>
+                        <div className="flex justify-between items-start">
+                            <h3 className="font-semibold text-xl dark:text-white">Work Entry #{index + 1}</h3>
+                            {work.date && <p className="text-sm text-gray-500 dark:text-gray-400">{format(safeDate(work.date), 'PPP')}</p>}
+                        </div>
+                        <div className="grid grid-cols-2 gap-6 mt-4 text-sm">
+                            <div className="space-y-1">
+                                <h4 className="font-semibold dark:text-gray-200">Engineer</h4>
+                                <p className="font-medium dark:text-gray-300">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                {work.engineer.specialization && <p className="text-gray-600 dark:text-gray-400 text-xs">{work.engineer.specialization}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <h4 className="font-semibold dark:text-gray-200">Machine Details</h4>
+                                <p className="font-medium dark:text-gray-300">{work.machineName || 'N/A'}</p>
+                            </div>
+                            <div className="space-y-1 col-span-full">
+                                <h4 className="font-semibold dark:text-gray-200">Work Time</h4>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <div><p className="font-medium text-xs dark:text-gray-300">Start</p><p className="dark:text-gray-400">{work.startTime || 'N/A'}</p></div>
+                                    <div><p className="font-medium text-xs dark:text-gray-300">End</p><p className="dark:text-gray-400">{work.endTime || 'N/A'}</p></div>
+                                    <div><p className="font-medium text-xs dark:text-gray-300">Total</p><p className="dark:text-gray-400">{work.totalTime || 'N/A'}</p></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="space-y-2 mt-4">
+                            <h4 className="font-semibold text-sm dark:text-gray-200">Activity/Work Description</h4>
+                            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap dark:text-gray-300">{work.content || 'No content provided.'}</p></div>
+                        </div>
+                        </div>
+                    </section>
+                ))}
+
+                {/* Attachments (in visible preview) */}
+                {allAttachments.length > 0 && (
+                    <section className="pt-8">
+                        <hr className="my-6 border-gray-200 dark:border-gray-700" />
+                        <h3 className="font-semibold text-xl dark:text-white">Attachments</h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
+                            {allAttachments.map((att, attIndex) => (
+                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
+                                    <p className="text-xs text-muted-foreground">From Work Entry #{att.workIndex}</p>
+                                    {att.type.startsWith('image/') ? (
+                                    <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
+                                    ) : (
+                                    <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                                        <FileText className="w-12 h-12 text-gray-500" />
+                                    </div>
+                                    )}
+                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {/* Signatures */}
+                {(report.signature || (report.approvals && report.approvals.length > 0)) && (
+                    <section className="pt-8">
+                        <hr className="my-6 border-gray-200 dark:border-gray-700"/>
+                        <h3 className="font-semibold text-lg dark:text-white">Signatures</h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 mt-4">
+                        {report.signature && (
+                            <div className="text-center text-xs">
+                            <h4 className="font-semibold mb-2 dark:text-gray-200">Engineer</h4>
+                            <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                                <Image crossOrigin="anonymous" src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                            </div>
+                            {report.works?.[0]?.engineer && (
+                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
+                                <p className="font-medium leading-none dark:text-gray-200">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                <p className="text-gray-500 dark:text-gray-400">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                </div>
+                            )}
+                            </div>
+                        )}
+                        {(report.approvals || []).map((approval, index) => (
+                            <div key={index} className="text-center text-xs">
+                            <h4 className="font-semibold mb-2 dark:text-gray-200">Approval #{index + 1}</h4>
+                            <div className="relative w-40 h-20 mx-auto flex items-center justify-center">
+                                {approval.signature && (
+                                <Image crossOrigin="anonymous" src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                )}
+                            </div>
+                            {(approval.name || approval.position) && (
+                                <div className="pt-2 text-center border-t mt-2 inline-block min-w-40 dark:border-gray-600">
+                                <p className="font-medium leading-none dark:text-gray-200">{approval.name || ' '}</p>
+                                <p className="text-gray-500 dark:text-gray-400">{approval.position || ' '}</p>
+                                </div>
+                            )}
+                            </div>
+                        ))}
+                        </div>
+                    </section>
+                )}
+            </div>
+        </div>
+      </main>
+
+      {/* Hidden content for PDF generation with reordered layout */}
+      <div className="absolute -left-[9999px] top-auto w-[8.5in] h-auto" id="report-content">
+          <div className="p-12">
+            <header className="flex flex-col items-start text-left space-y-4 pb-4" style={{breakInside: 'avoid-page'}}>
               <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
               <div className="w-full">
                 <h2 className="text-2xl font-bold">{report.title}</h2>
@@ -192,7 +328,7 @@ export default function ReportPreviewPage() {
               </div>
             </header>
 
-            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid'}}>
+            <section className="grid grid-cols-2 gap-8 pt-8" style={{breakInside: 'avoid-page'}}>
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Client Information</h3>
                 <div className="text-sm">
@@ -210,7 +346,7 @@ export default function ReportPreviewPage() {
             </section>
 
             {report.works?.map((work, index) => (
-              <section key={`work-entry-${index}`} className="pt-8" style={{breakInside: 'avoid'}}>
+              <section key={`pdf-work-entry-${index}`} className="pt-8" style={{ breakInside: 'avoid' }}>
                 <hr className="my-6" />
                 <div>
                   <div className="flex justify-between items-start">
@@ -240,25 +376,6 @@ export default function ReportPreviewPage() {
                     <h4 className="font-semibold text-sm">Activity/Work Description</h4>
                     <div className="bg-gray-50 p-4 rounded-md text-xs"><p className="whitespace-pre-wrap">{work.content || 'No content provided.'}</p></div>
                   </div>
-                  {work.attachments && work.attachments.length > 0 && (
-                    <div className="mt-4" style={{breakInside: 'avoid'}}>
-                      <h4 className="font-semibold text-sm">Attachments</h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-                        {work.attachments.map((att, attIndex) => (
-                          <div key={`att-${index}-${attIndex}`} className="flex flex-col gap-2" style={{breakInside: 'avoid'}}>
-                            {att.type.startsWith('image/') ? (
-                              <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto border rounded-md" />
-                            ) : (
-                              <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
-                                <FileText className="w-12 h-12 text-gray-500" />
-                              </div>
-                            )}
-                            {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </section>
             ))}
@@ -301,8 +418,31 @@ export default function ReportPreviewPage() {
                 </div>
               </section>
             )}
+
+            {allAttachments.length > 0 && (
+                <section className="pt-8" style={{ breakInside: 'auto' }}>
+                    <hr className="my-6" />
+                    <h3 className="font-semibold text-xl">Attachments</h3>
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                    {allAttachments.map((att, attIndex) => (
+                        <div key={`pdf-att-${attIndex}`} className="flex flex-col gap-2" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                             <p className="text-xs text-gray-500">Attachment from Work Entry #{att.workIndex}</p>
+                             {att.type.startsWith('image/') ? (
+                                <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={300} height={300} className="object-cover w-full h-auto border rounded-md" />
+                            ) : (
+                                <div className="flex flex-col items-center justify-center bg-gray-200 border rounded-md p-4 h-full aspect-square">
+                                    <FileText className="w-12 h-12 text-gray-500" />
+                                    <p className="text-xs text-center mt-2">{att.name}</p>
+                                </div>
+                            )}
+                            {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                        </div>
+                    ))}
+                    </div>
+                </section>
+            )}
         </div>
-      </main>
+      </div>
     </>
   );
 }
