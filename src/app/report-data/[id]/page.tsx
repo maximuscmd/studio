@@ -319,7 +319,7 @@ export default function ReportPreviewPage() {
       </main>
 
       {/* Hidden content for PDF generation */}
-      <div className="absolute -left-[9999px] top-auto w-[210mm]">
+      <div className="absolute -left-[9999px] top-auto w-[210mm] overflow-hidden">
           <div id="report-content" className="p-[20mm] text-black bg-white">
               <div style={{ breakInside: 'avoid-page', pageBreakInside: 'avoid' }}>
                 <header className="mb-8">
@@ -449,6 +449,7 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
 
 
 
