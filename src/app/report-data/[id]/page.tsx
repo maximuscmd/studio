@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Calendar, Mail, Phone, MapPin, Briefcase, HardHat, Clock, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Calendar, Mail, Phone, MapPin, Briefcase, HardHat, Clock, Save, Loader2, Archive } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -222,10 +222,9 @@ export default function ReportPreviewPage() {
                             <p className="font-medium text-foreground">{report.clientName}</p>
                             {report.client && (
                                 <div className="text-muted-foreground text-xs space-y-1 mt-1">
-                                {report.client.code && <p>Code: {report.client.code}</p>}
-                                {report.client.email && <span>Email: {report.client.email}</span>}
-                                {report.client.phone && <span>Phone: {report.client.phone}</span>}
-                                {report.client.address && <span>Address: {report.client.address}</span>}
+                                {report.client.address && <p>Address: {report.client.address}</p>}
+                                {report.client.email && <p>Email: {report.client.email}</p>}
+                                {report.client.phone && <p>Phone: {report.client.phone}</p>}
                                 </div>
                             )}
                         </div>
@@ -362,10 +361,9 @@ export default function ReportPreviewPage() {
                             <p className="font-medium text-gray-800">{report.clientName}</p>
                             {report.client && (
                                 <div className="text-gray-600 text-[32px] space-y-1 mt-1">
-                                {report.client.code && <p>Code: {report.client.code}</p>}
-                                {report.client.email && <span>Email: {report.client.email}</span>}
-                                {report.client.phone && <span>Phone: {report.client.phone}</span>}
-                                {report.client.address && <span>Address: {report.client.address}</span>}
+                                {report.client.address && <p>Address: {report.client.address}</p>}
+                                {report.client.email && <p>Email: {report.client.email}</p>}
+                                {report.client.phone && <p>Phone: {report.client.phone}</p>}
                                 </div>
                             )}
                         </div>
