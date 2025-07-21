@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, PlusCircle, DollarSign, Euro, Yen, Landmark } from 'lucide-react';
+import { Home, PlusCircle, DollarSign, Euro, JapaneseYen, Landmark } from 'lucide-react';
 import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const currencySymbols: { [key: string]: React.ReactNode } = {
     USD: <DollarSign className="h-4 w-4 text-muted-foreground"/>,
     EUR: <Euro className="h-4 w-4 text-muted-foreground"/>,
-    JPY: <Yen className="h-4 w-4 text-muted-foreground"/>,
+    JPY: <JapaneseYen className="h-4 w-4 text-muted-foreground"/>,
     IDR: <Landmark className="h-4 w-4 text-muted-foreground"/>,
 };
 
