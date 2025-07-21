@@ -120,5 +120,17 @@ export type Report = ReportFormData & {
   createdAt?: Date | any;
   updatedAt?: Date | any;
   isArchived?: boolean;
+  folderId?: string;
 };
+
+// Schema for folder
+export const folderSchema = z.object({
+  name: z.string().min(1, { message: "Folder name cannot be empty." }),
+});
+
+export type Folder = {
+  id: string;
+  name: string;
+  createdAt: Date;
+}
     
