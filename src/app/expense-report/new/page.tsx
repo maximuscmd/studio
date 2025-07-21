@@ -15,7 +15,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Home, CalendarIcon, Loader2, ChevronsUpDown, Check } from 'lucide-react';
@@ -46,6 +45,7 @@ export default function NewExpensePage() {
   const { clients } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   
   const defaultCurrency = searchParams.get('currency') || 'USD';
 
@@ -253,24 +253,64 @@ export default function NewExpensePage() {
                   control={form.control}
                   name="category"
                   render={({ field }) => (
-                  <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel>Category</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                          <SelectTrigger>
-                          <SelectValue placeholder="Select a category" />
-                          </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                          {categories.map((cat) => (
-                          <SelectItem key={cat.value} value={cat.value}>
-                              {cat.label}
-                          </SelectItem>
-                          ))}
-                      </SelectContent>
-                      </Select>
+                       <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                          <DialogTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value
+                                  ? categories.find(
+                                      (cat) => cat.value === field.value
+                                    )?.label
+                                  : "Select category"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </DialogTrigger>
+                          <DialogContent className="p-0">
+                               <Command>
+                                  <DialogHeader className="p-4 pb-0">
+                                      <DialogTitle>Select Category</DialogTitle>
+                                  </DialogHeader>
+                                  <CommandInput placeholder="Search category..." className="h-9" />
+                                  <CommandList>
+                                      <CommandEmpty>No category found.</CommandEmpty>
+                                      <CommandGroup>
+                                          {categories.map((cat) => (
+                                              <CommandItem
+                                              value={cat.label}
+                                              key={cat.value}
+                                              onSelect={() => {
+                                                  form.setValue("category", cat.value)
+                                                  setIsCategoryDialogOpen(false)
+                                              }}
+                                              >
+                                              {cat.label}
+                                              <Check
+                                                  className={cn(
+                                                  "ml-auto h-4 w-4",
+                                                  cat.value === field.value
+                                                      ? "opacity-100"
+                                                      : "opacity-0"
+                                                  )}
+                                              />
+                                              </CommandItem>
+                                          ))}
+                                      </CommandGroup>
+                                  </CommandList>
+                              </Command>
+                          </DialogContent>
+                       </Dialog>
                       <FormMessage />
-                  </FormItem>
+                    </FormItem>
                   )}
               />
               <FormField
