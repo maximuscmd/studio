@@ -14,6 +14,7 @@ export function MainNav() {
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data', label: 'Report Data' },
     { href: '/expense-report', label: 'Expense Report' },
+    { href: '/expense-job-report', label: 'Expense Job Report' },
     { href: '/gallery', label: 'General Collection' },
   ];
 
