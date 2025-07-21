@@ -174,7 +174,6 @@ export default function ReportDataPage() {
             <div className="flex items-center gap-2">
                <Button asChild variant="outline">
                   <Link href="/report-data/archive">
-                      <Archive className="mr-2 h-4 w-4" />
                       Archive
                   </Link>
               </Button>
