@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, PlusCircle, DollarSign, Euro, JapaneseYen, Landmark } from 'lucide-react';
+import { Home, PlusCircle, DollarSign, Euro, JapaneseYen, Landmark, ChevronsUpDown, Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { Transaction } from '@/lib/schema';
 import { format } from 'date-fns';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Command, CommandEmpty, CommandInput, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 const currencySymbols: { [key: string]: React.ReactNode } = {
     USD: <DollarSign className="h-4 w-4 text-muted-foreground"/>,
@@ -24,13 +26,14 @@ export default function ExpenseReportPage() {
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [currency, setCurrency] = useState('USD');
     const [currencyList, setCurrencyList] = useState<string[]>([]);
+    const [isCurrencyDialogOpen, setIsCurrencyDialogOpen] = useState(false);
 
     useEffect(() => {
         // Intl.supportedValuesOf is a client-side API
         if (typeof Intl !== 'undefined' && 'supportedValuesOf' in Intl) {
             try {
                 const supportedCurrencies = (Intl as any).supportedValuesOf('currency');
-                setCurrencyList(supportedCurrencies);
+                setCurrencyList(Array.from(new Set(supportedCurrencies)).sort());
             } catch (e) {
                 console.error("Could not get supported currencies, falling back to a default list.", e);
                 setCurrencyList(['USD', 'EUR', 'JPY', 'IDR', 'GBP']);
@@ -58,20 +61,47 @@ export default function ExpenseReportPage() {
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report</h1>
                 </div>
-                 <div className="w-40">
-                    <Select value={currency} onValueChange={setCurrency}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select Currency" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <ScrollArea className="h-72">
-                            {currencyList.map(code => (
-                              <SelectItem key={code} value={code}>{code}</SelectItem>
-                            ))}
-                        </ScrollArea>
-                      </SelectContent>
-                    </Select>
-                 </div>
+                 <Dialog open={isCurrencyDialogOpen} onOpenChange={setIsCurrencyDialogOpen}>
+                    <DialogTrigger asChild>
+                         <Button variant="outline" role="combobox" aria-expanded={isCurrencyDialogOpen} className="w-[150px] justify-between">
+                            {currency}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="p-0">
+                         <Command>
+                            <DialogHeader className="p-4 pb-0">
+                                <DialogTitle>Select Currency</DialogTitle>
+                            </DialogHeader>
+                            <CommandInput placeholder="Search currency..." className="h-9"/>
+                            <CommandList>
+                                <CommandEmpty>No currency found.</CommandEmpty>
+                                <CommandGroup>
+                                <ScrollArea className="h-72">
+                                  {currencyList.map((code) => (
+                                    <CommandItem
+                                      key={code}
+                                      value={code}
+                                      onSelect={(currentValue) => {
+                                        setCurrency(currentValue.toUpperCase())
+                                        setIsCurrencyDialogOpen(false)
+                                      }}
+                                    >
+                                      {code}
+                                      <Check
+                                        className={cn(
+                                          "ml-auto h-4 w-4",
+                                          currency === code ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                    </CommandItem>
+                                  ))}
+                                  </ScrollArea>
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </DialogContent>
+                 </Dialog>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3 mb-8">
