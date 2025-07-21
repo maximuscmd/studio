@@ -29,12 +29,6 @@ export default function Home() {
       href: "/expense-report",
       icon: <Receipt className="w-8 h-8 text-primary" />,
     },
-    {
-      title: "Expense Job Report",
-      description: "Manage expense job reports.",
-      href: "/expense-job-report",
-      icon: <FileStack className="w-8 h-8 text-primary" />,
-    },
      {
       title: "General Collection",
       description: "View the general collection.",
