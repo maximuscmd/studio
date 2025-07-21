@@ -260,7 +260,7 @@ export default function NewTransactionPage() {
                 </Dialog>
               </div>
               <div className="space-y-4 rounded-md border p-4">
-                <h3 className="text-lg font-medium">Transaksi</h3>
+                <h3 className="text-lg font-medium">Transaction</h3>
                 <FormField
                   control={form.control}
                   name="date"
