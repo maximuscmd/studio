@@ -35,6 +35,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Home, Loader2, Eye, Calendar as CalendarIcon, Check } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
+import { useEngineers } from '@/contexts/engineer-context';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ const transactionFormSchema = z.object({
   type: z.enum(['income', 'expense']),
   date: z.date(),
   clientId: z.string().optional(),
+  engineerId: z.string().optional(),
   categoryId: z.string().min(1, 'Category is required'),
   currency: z.string().min(1, 'Currency is required'),
 });
@@ -77,8 +79,10 @@ export default function NewTransactionPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { clients } = useClients();
+  const { engineers } = useEngineers();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
+  const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [openCategoryDialog, setOpenCategoryDialog] = useState(false);
   const [openCurrencyDialog, setOpenCurrencyDialog] = useState(false);
 
@@ -90,6 +94,7 @@ export default function NewTransactionPage() {
       type: 'expense',
       date: new Date(),
       clientId: '',
+      engineerId: '',
       categoryId: '',
       currency: 'IDR',
     },
@@ -97,10 +102,12 @@ export default function NewTransactionPage() {
 
   const { watch, setValue } = form;
   const selectedClientId = watch('clientId');
+  const selectedEngineerId = watch('engineerId');
   const selectedCategoryId = watch('categoryId');
   const selectedCurrency = watch('currency');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
+  const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
   const selectedCategory = categories.find(c => c.id === selectedCategoryId);
 
   const onSubmit = async (data: TransactionFormValues) => {
@@ -247,6 +254,42 @@ export default function NewTransactionPage() {
                                   >
                                       <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
                                       {client.name}
+                                  </CommandItem>
+                                  ))}
+                              </CommandGroup>
+                          </CommandList>
+                      </Command>
+                  </DialogContent>
+                </Dialog>
+                <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
+                  <DialogTrigger asChild>
+                        <FormItem>
+                          <FormLabel>Engineer (Optional)</FormLabel>
+                          <Button variant="outline" className="w-full justify-start font-normal">
+                              {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
+                          </Button>
+                      </FormItem>
+                  </DialogTrigger>
+                  <DialogContent>
+                      <DialogHeader>
+                          <DialogTitle>Select Engineer</DialogTitle>
+                      </DialogHeader>
+                      <Command>
+                          <CommandInput placeholder="Search engineer..." />
+                          <CommandList>
+                              <CommandEmpty>No engineer found.</CommandEmpty>
+                              <CommandGroup>
+                                  {engineers.map((engineer) => (
+                                  <CommandItem
+                                      key={engineer.id}
+                                      value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
+                                      onSelect={() => {
+                                          setValue('engineerId', engineer.id);
+                                          setOpenEngineerDialog(false);
+                                      }}
+                                  >
+                                      <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
+                                      {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
                                   </CommandItem>
                                   ))}
                               </CommandGroup>
