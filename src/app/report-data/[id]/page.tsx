@@ -24,6 +24,9 @@ export default function ReportPreviewPage() {
   const { toast } = useToast();
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
+  const pdfClientRef = useRef<HTMLDivElement>(null);
+  const pdfWorkRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pdfSignatureRef = useRef<HTMLDivElement>(null);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -31,64 +34,99 @@ export default function ReportPreviewPage() {
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
+      pdfWorkRefs.current = foundReport.works?.map(() => null) || [];
     }
   }, [reportId, reports]);
   
+  const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
+
   const handleSaveAsPdf = async () => {
-      if (!pdfContainerRef.current || !report) return;
+    if (!report || !pdfContainerRef.current) return;
 
-      setIsSavingPdf(true);
-      toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
+    setIsSavingPdf(true);
+    toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
 
-      try {
+    try {
         const A4_WIDTH_PX = 794;
         const A4_HEIGHT_PX = 1123;
         const PADDING_PX = 40;
-        const CONTENT_HEIGHT_PX = A4_HEIGHT_PX - (PADDING_PX * 2);
-
-        const pdf = new jsPDF('p', 'px', 'a4');
-        const sections = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-section="true"]'));
+        const FOOTER_HEIGHT_PX = 40;
+        const CONTENT_HEIGHT_PX = A4_HEIGHT_PX - (PADDING_PX * 2) - FOOTER_HEIGHT_PX;
         
-        let yPos = PADDING_PX;
+        const pdf = new jsPDF('p', 'px', 'a4');
+        const renderScale = 3;
 
-        for (let i = 0; i < sections.length; i++) {
-          const section = sections[i];
-          const sectionCanvas = await html2canvas(section, {
-            scale: 3,
-            backgroundColor: null,
-            logging: false,
-            useCORS: true,
-          });
+        const addSectionToPdf = async (element: HTMLElement, yPosition: number): Promise<{ newY: number, addedPage: boolean }> => {
+            let pageAdded = false;
+            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: null, logging: false, useCORS: true });
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const scaledWidth = A4_WIDTH_PX - (PADDING_PX * 2);
+            const scaledHeight = (imgHeight * scaledWidth) / imgWidth;
 
-          const imgWidth = sectionCanvas.width;
-          const imgHeight = sectionCanvas.height;
-          const scaledWidth = A4_WIDTH_PX - (PADDING_PX * 2);
-          const scaledHeight = (imgHeight * scaledWidth) / imgWidth;
+            if (yPosition + scaledHeight > CONTENT_HEIGHT_PX + PADDING_PX) {
+                pdf.addPage();
+                yPosition = PADDING_PX;
+                pageAdded = true;
+            }
 
-          if (yPos + scaledHeight > CONTENT_HEIGHT_PX && yPos > PADDING_PX) {
-            pdf.addPage();
-            yPos = PADDING_PX;
-          }
-          
-          const imgData = sectionCanvas.toDataURL('image/png');
-          pdf.addImage(imgData, 'PNG', PADDING_PX, yPos, scaledWidth, scaledHeight);
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', PADDING_PX, yPosition, scaledWidth, scaledHeight);
+            return { newY: yPosition + scaledHeight, addedPage: pageAdded };
+        };
 
-          yPos += scaledHeight;
+        // --- Section 1: Client Info (Always on Page 1) ---
+        if (pdfClientRef.current) {
+            await addSectionToPdf(pdfClientRef.current, PADDING_PX);
         }
 
-        const reportCodeText = report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode || 'report';
+        // --- Section 2: Work Entries (Starts on a new page) ---
+        pdf.addPage();
+        let currentY = PADDING_PX;
+
+        for (const workRef of pdfWorkRefs.current) {
+            if (workRef) {
+                const { newY, addedPage } = await addSectionToPdf(workRef, currentY);
+                currentY = newY;
+            }
+        }
+
+        // --- Section 3: Signatures (Starts on a new page) ---
+        if (pdfSignatureRef.current) {
+             pdf.addPage();
+             await addSectionToPdf(pdfSignatureRef.current, PADDING_PX);
+        }
+
+        // --- Add Footer and Page Numbers ---
+        const totalPages = pdf.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            pdf.setPage(i);
+            pdf.setFontSize(8);
+            pdf.setTextColor(150);
+            
+            // Report Code
+            const codeText = `Report Code: ${reportCodeText}`;
+            pdf.text(codeText, PADDING_PX, A4_HEIGHT_PX - PADDING_PX + 10);
+            
+            // Page Number
+            const pageText = `Page ${i} of ${totalPages}`;
+            const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+            pdf.text(pageText, A4_WIDTH_PX - PADDING_PX - pageTextWidth, A4_HEIGHT_PX - PADDING_PX + 10);
+        }
+
+
         const fileName = `${reportCodeText.replace(/\//g, '-')}.pdf`;
         pdf.save(fileName);
 
         toast({ title: 'PDF Saved', description: `Successfully saved as ${fileName}` });
 
-      } catch (error) {
+    } catch (error) {
         console.error("Error generating PDF:", error);
         toast({ title: 'Error', description: 'Failed to generate PDF.', variant: 'destructive' });
-      } finally {
+    } finally {
         setIsSavingPdf(false);
-      }
-  };
+    }
+};
+
 
   const safeDate = (d: any) => {
     try {
@@ -98,8 +136,6 @@ export default function ReportPreviewPage() {
       return new Date();
     }
   };
-
-  const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
   
   const chunkAttachments = (attachments: any[], size: number) => {
       const chunks = [];
@@ -315,10 +351,11 @@ export default function ReportPreviewPage() {
       </main>
       
       {/* Hidden container for PDF rendering */}
-      <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white text-black p-10 font-sans">
+      <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white text-black font-sans">
         {report && (
           <>
-            <div data-section="true" className="pb-4">
+            {/* Section 1: Client Info */}
+            <div ref={pdfClientRef} className="p-10 pb-6">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
@@ -349,9 +386,10 @@ export default function ReportPreviewPage() {
                 </section>
             </div>
 
+            {/* Section 2: Work Entries */}
             {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-${workIndex}`} data-section="true" className="pb-4">
-                    <div className="my-6 border-t border-gray-200"></div>
+                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-10 pb-6">
+                    <div className="my-2 border-t border-gray-200"></div>
                     <section>
                     <div className="flex justify-between items-start mb-4">
                         <h3 className="font-semibold text-xl text-gray-900">Work Entry #{workIndex + 1}</h3>
@@ -389,7 +427,7 @@ export default function ReportPreviewPage() {
                                 </div>
                             </div>
                             {activity.attachments && chunkAttachments(activity.attachments, 8).map((chunk, chunkIndex) => (
-                                <div key={`pdf-att-chunk-${chunkIndex}`} data-section="true" className="mt-4 pb-4">
+                                <div key={`pdf-att-chunk-${chunkIndex}`} className="mt-4 pb-4">
                                     <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
                                     <div className="grid grid-cols-4 gap-4">
                                         {chunk.map((att, attIndex) => (
@@ -414,9 +452,10 @@ export default function ReportPreviewPage() {
                 </div>
             ))}
             
+            {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div data-section="true" className="pb-4">
-                <div className="my-8 border-t border-gray-200"></div>
+                <div ref={pdfSignatureRef} className="p-10 pb-6">
+                <div className="my-2 border-t border-gray-200"></div>
                 <section>
                     <h3 className="font-semibold text-xl text-gray-900 mb-4">Signatures</h3>
                     <div className="flex flex-row justify-around items-start">
