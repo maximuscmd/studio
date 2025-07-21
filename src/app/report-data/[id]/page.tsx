@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report } from '@/lib/schema';
+import { type Report, type Attachment } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, FileText, Loader2, Camera } from 'lucide-react';
 import { format } from 'date-fns';
@@ -13,6 +13,15 @@ import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+
+// Helper function to chunk an array
+function chunk<T>(array: T[], size: number): T[][] {
+  const chunkedArr: T[][] = [];
+  for (let i = 0; i < array.length; i += size) {
+    chunkedArr.push(array.slice(i, i + size));
+  }
+  return chunkedArr;
+}
 
 export default function ReportPreviewPage() {
   const params = useParams();
@@ -277,38 +286,42 @@ export default function ReportPreviewPage() {
                   </div>
 
                   {work.activities?.map((activity, activityIndex) => (
-                    <div key={`activity-${activityIndex}`} data-section="true" className="mt-6 pb-4">
-                      <div className="space-y-2">
-                          <div className="flex justify-between items-center py-2">
-                          <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
-                          <div className="grid grid-cols-3 gap-2 text-sm text-right">
-                              <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
-                              <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
-                              <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
-                          </div>
-                          </div>
-                          <div className="p-4 text-xs min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
-                          {activity.attachments && activity.attachments.length > 0 && (
-                          <div className="pt-2">
-                              <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
-                              <div className="grid grid-cols-3 gap-4">
-                              {activity.attachments.map((att, attIndex) => (
-                                  <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2 pb-4">
-                                  {att.type.startsWith('image/') ? (
-                                  <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto" />
-                                  ) : (
-                                  <div className="flex flex-col items-center justify-center p-4 h-full aspect-square">
-                                      <FileText className="w-12 h-12 text-gray-500" />
-                                  </div>
-                                  )}
-                                  {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                                  </div>
-                              ))}
+                    <React.Fragment key={`activity-${activityIndex}`}>
+                        <div data-section="true" className="mt-6 pb-4">
+                          <div className="space-y-2">
+                              <div className="flex justify-between items-center py-2">
+                              <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
+                              <div className="grid grid-cols-3 gap-2 text-sm text-right">
+                                  <div><p className="font-medium text-xs">Start</p><p>{activity.startTime || 'N/A'}</p></div>
+                                  <div><p className="font-medium text-xs">End</p><p>{activity.endTime || 'N/A'}</p></div>
+                                  <div><p className="font-medium text-xs">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
                               </div>
+                              </div>
+                              <div className="p-4 text-xs min-h-[200px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                           </div>
-                          )}
-                      </div>
-                    </div>
+                        </div>
+                        {activity.attachments && activity.attachments.length > 0 &&
+                            chunk(activity.attachments, 6).map((attachmentChunk, chunkIndex) => (
+                                <div key={`chunk-${chunkIndex}`} data-section="true" className="pt-2 pb-4">
+                                    {chunkIndex === 0 && <h5 className="font-semibold text-xs mb-2">Attachments:</h5>}
+                                    <div className="grid grid-cols-3 gap-4">
+                                        {attachmentChunk.map((att, attIndex) => (
+                                            <div key={`preview-att-${chunkIndex}-${attIndex}`} className="flex flex-col gap-2 pb-4">
+                                                {att.type.startsWith('image/') ? (
+                                                    <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={150} height={150} className="object-cover w-full h-auto aspect-square" />
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center p-4 h-full aspect-square">
+                                                        <FileText className="w-12 h-12 text-gray-500" />
+                                                    </div>
+                                                )}
+                                                {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))
+                        }
+                    </React.Fragment>
                   ))}
               </React.Fragment>
           ))}
@@ -361,5 +374,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-    
