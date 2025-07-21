@@ -64,7 +64,7 @@ export default function EngineerDataPage() {
              renderLoadingSkeleton()
           ) : engineers.length === 0 ? (
             <div className="text-center py-12">
-                <p className="text-muted-foreground">No engineers added yet.</p>
+                <p className="text-muted-foreground">No engineers added yet. Click "New Engineer" to get started.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

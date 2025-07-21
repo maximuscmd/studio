@@ -30,10 +30,10 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
     if (!contact || !client) return;
     const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
     
-    let shareText = `*Info Kontak:*\n- Nama: ${contactName}`;
-    if (client.name) shareText += `\n- Perusahaan: ${client.name}`;
-    if (contact.occupation) shareText += `\n- Posisi: ${contact.occupation}`;
-    if (contact.phone) shareText += `\n- Telepon: ${contact.phone}`;
+    let shareText = `*Contact Info:*\n- Name: ${contactName}`;
+    if (client.name) shareText += `\n- Company: ${client.name}`;
+    if (contact.occupation) shareText += `\n- Position: ${contact.occupation}`;
+    if (contact.phone) shareText += `\n- Phone: ${contact.phone}`;
     if (contact.email) shareText += `\n- Email: ${contact.email}`;
 
     const whatsappUrl = formatWhatsAppLink('', shareText);
@@ -90,7 +90,7 @@ export function ContactCardDialog({ isOpen, onClose, client, contact }: ContactC
             <div className='flex w-full sm:w-auto'>
                 <DialogClose asChild>
                     <Button type="button" variant="secondary" className="w-full">
-                    Tutup
+                    Close
                     </Button>
                 </DialogClose>
             </div>

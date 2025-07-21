@@ -102,6 +102,14 @@ export default function ReportPreviewPage() {
         };
         
         if (pdfContainerRef.current) {
+            // Force a page break before the signature section
+            const signatureSection = pdfContainerRef.current.querySelector('[data-pdf-signature-section]');
+            if(signatureSection) {
+              const breakDiv = document.createElement('div');
+              breakDiv.setAttribute('data-pdf-page-break-before', 'true');
+              signatureSection.before(breakDiv);
+            }
+
              const nodesToProcess = Array.from(pdfContainerRef.current.childNodes);
              for (const childNode of nodesToProcess) {
                 await processNode(childNode);
@@ -325,7 +333,7 @@ export default function ReportPreviewPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
                             <div className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                     {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {report.works?.[0]?.engineer && (
@@ -338,7 +346,7 @@ export default function ReportPreviewPage() {
                             {(report.approvals || []).map((approval, index) => (
                                 <div key={index} className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Client</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                     {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {(approval.name || approval.position) && (
@@ -390,7 +398,7 @@ export default function ReportPreviewPage() {
                 
                  <div className="pdf-render-item p-8 text-center">
                     <h2 className="text-5xl font-bold text-gray-200 transform -rotate-12">
-                        detail laporan dan pengesahan
+                        report details and authorization
                     </h2>
                 </div>
 
@@ -467,7 +475,7 @@ export default function ReportPreviewPage() {
                 ))}
             
                 {/* Signature Section */}
-                 <div data-pdf-page-break-before="true">
+                 <div data-pdf-signature-section="true">
                     <div className="pdf-render-item p-4 text-left">
                         <h3 className="text-xl font-semibold text-black mt-4">Signature Authorization</h3>
                          <div className="text-sm mt-1 mb-2 text-black leading-tight">
