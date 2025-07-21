@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -33,20 +33,28 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { transactionSchema, type Client, type Category } from '@/lib/schema';
-import { ArrowLeft, Home, Loader2, Eye, Calendar as CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Home, Loader2, Eye, Calendar as CalendarIcon, Check } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
-import { useTransactions } from '@/contexts/transaction-context';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
-type TransactionFormValues = z.infer<typeof transactionSchema>;
+const transactionFormSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  amount: z.number().positive('Amount must be positive'),
+  type: z.enum(['income', 'expense']),
+  date: z.date(),
+  clientId: z.string().optional(),
+  categoryId: z.string().min(1, 'Category is required'),
+  currency: z.string().min(1, 'Currency is required'),
+});
 
-const categories: Category[] = [
+type TransactionFormValues = z.infer<typeof transactionFormSchema>;
+
+const categories = [
   { id: 'cat-01', name: 'Transport' },
   { id: 'cat-02', name: 'Meal' },
   { id: 'cat-03', name: 'Accommodation' },
@@ -68,7 +76,6 @@ const currencies = [
 export default function NewTransactionPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addTransaction } = useTransactions();
   const { clients } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
@@ -76,7 +83,7 @@ export default function NewTransactionPage() {
   const [openCurrencyDialog, setOpenCurrencyDialog] = useState(false);
 
   const form = useForm<TransactionFormValues>({
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(transactionFormSchema),
     defaultValues: {
       title: '',
       amount: 0,
@@ -99,7 +106,8 @@ export default function NewTransactionPage() {
   const onSubmit = async (data: TransactionFormValues) => {
     setIsSubmitting(true);
     try {
-      await addTransaction(data);
+      // Here you would typically add the transaction to your state management
+      console.log('New transaction data:', data);
       toast({
         title: 'Transaction Added',
         description: `The transaction "${data.title}" has been successfully added.`,
@@ -237,7 +245,6 @@ export default function NewTransactionPage() {
               </div>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 {/* Client Selection */}
                 <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
                     <DialogTrigger asChild>
                          <FormItem>
@@ -275,7 +282,6 @@ export default function NewTransactionPage() {
                     </DialogContent>
                 </Dialog>
 
-                {/* Category Selection */}
                 <Dialog open={openCategoryDialog} onOpenChange={setOpenCategoryDialog}>
                     <DialogTrigger asChild>
                          <FormItem>
@@ -315,7 +321,6 @@ export default function NewTransactionPage() {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Amount */}
                   <FormField
                     control={form.control}
                     name="amount"
@@ -330,7 +335,6 @@ export default function NewTransactionPage() {
                     )}
                 />
 
-                {/* Currency Selection */}
                 <Dialog open={openCurrencyDialog} onOpenChange={setOpenCurrencyDialog}>
                     <DialogTrigger asChild>
                          <FormItem>

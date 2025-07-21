@@ -134,3 +134,8 @@ export type Folder = {
   createdAt: Date;
   parentId?: string | null;
 }
+
+export type Category = {
+  id: string;
+  name: string;
+};

@@ -4,9 +4,8 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home } from 'lucide-react';
+import { Home, PlusCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-
 
 // --- Job Report Card Component ---
 const jobReports = [
@@ -61,6 +60,12 @@ export default function ExpenseReportPage() {
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report</h1>
                 </div>
+                 <Button asChild>
+                    <Link href="/expense-report/new">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Transaction
+                    </Link>
+                </Button>
             </div>
             <Card>
                 <CardHeader>
