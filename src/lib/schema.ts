@@ -114,7 +114,7 @@ export type ReportFormData = ReportFormValues & {
   client: Partial<Client>;
 }
 
-// This is the full report data structure, including what comes from Firebase
+// This is the full report data object, including what comes from Firebase
 export type Report = ReportFormData & { 
   id: string,
   createdAt?: Date | any;
@@ -134,4 +134,15 @@ export type Folder = {
   createdAt: Date;
   parentId?: string | null;
 }
+
+// Schema for Transaction
+export const transactionSchema = z.object({
+  id: z.string(),
+  type: z.enum(['income', 'expense']),
+  date: z.date(),
+  amount: z.number(),
+  category: z.string(),
+  description: z.string(),
+});
+export type Transaction = z.infer<typeof transactionSchema>;
     
