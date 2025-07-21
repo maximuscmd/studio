@@ -11,6 +11,8 @@ import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
+import { ReportActions } from '@/components/report-actions';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const safeFormatDate = (date: any) => {
     try {
@@ -22,24 +24,11 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-const ReportCard = ({ report }: { report: Report }) => {
+const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; }) => {
     const { deleteReport, setReportArchived } = useReports();
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
     const [isArchiving, setIsArchiving] = useState(false);
-    
-    const handleDelete = async () => {
-      if (confirm(`Are you sure you want to permanently delete this report for ${report.clientName}? This action cannot be undone.`)) {
-        setIsDeleting(true);
-        try {
-          await deleteReport(report.id);
-          toast({ title: 'Report Deleted', description: `Report for "${report.clientName}" has been permanently deleted.` });
-        } catch (error) {
-           console.error("Error deleting report: ", error);
-           toast({ title: 'Error', description: 'Failed to delete report.', variant: 'destructive' });
-        }
-      }
-    };
     
     const handleArchive = async () => {
         setIsArchiving(true);
@@ -57,7 +46,15 @@ const ReportCard = ({ report }: { report: Report }) => {
     const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
     
     return (
-        <Card className="flex flex-col relative hover:shadow-lg transition-shadow">
+        <Card className={`flex flex-col relative hover:shadow-lg transition-shadow ${isSelected ? 'ring-2 ring-primary' : ''}`}>
+           <div className="absolute top-3 left-3 z-10">
+                <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={(checked) => onSelectionChange(report.id, !!checked)}
+                    aria-label={`Select report ${report.title}`}
+                    className="bg-background"
+                />
+            </div>
           <CardHeader>
               <Link href={`/report-data/${report.id}`} className="hover:underline">
               <CardTitle>{report.title || 'Report'}</CardTitle>
@@ -127,6 +124,20 @@ const ReportCard = ({ report }: { report: Report }) => {
 
 export default function ReportDataPage() {
   const { reports, loading } = useReports();
+  const [selectedReports, setSelectedReports] = useState<Report[]>([]);
+
+  const handleSelectionChange = (reportId: string, checked: boolean) => {
+    setSelectedReports(prev => {
+        if (checked) {
+            const reportToAdd = reports.find(r => r.id === reportId);
+            return reportToAdd ? [...prev, reportToAdd] : prev;
+        } else {
+            return prev.filter(r => r.id !== reportId);
+        }
+    });
+  };
+
+  const clearSelection = () => setSelectedReports([]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -149,6 +160,7 @@ export default function ReportDataPage() {
   );
   
   const activeReports = reports.filter(r => !r.isArchived);
+  const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
   return (
     <main className="flex-1 p-6 md:p-8">
@@ -172,18 +184,27 @@ export default function ReportDataPage() {
               <CardDescription>Manage your reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-               <Button asChild>
-                  <Link href="/report-data/archive">
-                      <Archive className="mr-2 h-4 w-4" />
-                      Archive
-                  </Link>
-              </Button>
-              <Button asChild>
-                  <Link href="/report-data/new">
-                      <PlusCircle className="mr-2 h-4 w-4" />
-                      New Report
-                  </Link>
-              </Button>
+                {selectedReports.length > 0 ? (
+                    <ReportActions 
+                        selectedReports={selectedReports}
+                        onActionComplete={clearSelection}
+                    />
+                ) : (
+                    <>
+                        <Button asChild>
+                            <Link href="/report-data/archive">
+                                <Archive className="mr-2 h-4 w-4" />
+                                Archive
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/report-data/new">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                New Report
+                            </Link>
+                        </Button>
+                    </>
+                )}
             </div>
           </div>
         </CardHeader>
@@ -197,7 +218,12 @@ export default function ReportDataPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {activeReports.map((report) => (
-                  <ReportCard key={report.id} report={report} />
+                  <ReportCard 
+                    key={report.id}
+                    report={report}
+                    isSelected={selectedReportIds.has(report.id)}
+                    onSelectionChange={handleSelectionChange}
+                  />
               ))}
             </div>
           )}
