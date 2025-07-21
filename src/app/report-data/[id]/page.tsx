@@ -53,8 +53,8 @@ export default function ReportPreviewPage() {
 
   const generatePreview = async (isForPdf = false) => {
     const container = document.getElementById('pdf-container');
-    if (!container || (canvasPreviewRef.current && !isForPdf)) {
-      // Don't regenerate preview if it's already there unless for PDF
+    if (!container || (canvasPreviewRef.current && canvasPreviewRef.current.hasChildNodes() && !isForPdf)) {
+      return null;
     }
     
     if (!container || !report) return null;
@@ -88,7 +88,7 @@ export default function ReportPreviewPage() {
         let { canvas: currentPageCanvas, yPos } = addNewPage();
         let ctx = currentPageCanvas.getContext('2d');
         if (!ctx) {
-            setIsGenerating(false);
+            if(!isForPdf) setIsGenerating(false);
             return null;
         }
 
@@ -158,6 +158,8 @@ export default function ReportPreviewPage() {
         if(!isForPdf) setIsGenerating(false);
     }
   };
+
+  const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || 'report';
 
   const handleSaveAsPdf = async () => {
     setIsSavingPdf(true);
@@ -233,8 +235,6 @@ export default function ReportPreviewPage() {
       </main>
     );
   }
-  
-  const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || 'report';
 
   return (
     <>
@@ -250,7 +250,7 @@ export default function ReportPreviewPage() {
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
           </div>
           <div className="flex gap-2">
-            <Button onClick={generatePreview} disabled={isGenerating || isSavingPdf}>
+            <Button onClick={() => generatePreview(false)} disabled={isGenerating || isSavingPdf}>
               {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
               {isGenerating ? 'Generating...' : 'Generate Preview'}
             </Button>
@@ -288,7 +288,7 @@ export default function ReportPreviewPage() {
                 <div className="w-full">
                     <h2 className="text-2xl font-bold">{report.title}</h2>
                     <p className="text-gray-500 text-sm">
-                    {report.reportCode && <span>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</span>}
+                    {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                     {report.reportCode && report.date && <span className="mx-2">·</span>}
                     {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
                     </p>
@@ -385,7 +385,7 @@ export default function ReportPreviewPage() {
                           Generated on: {new Date().toLocaleString()}
                       </p>
                        <p className="text-sm text-gray-500">
-                          Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}
+                          Report Code: {reportCodeText}
                       </p>
                   </div>
                   <h3 className="font-semibold text-lg">Signatures</h3>
@@ -425,5 +425,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-    
