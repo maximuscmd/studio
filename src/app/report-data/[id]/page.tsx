@@ -449,7 +449,7 @@ export default function ReportPreviewPage() {
                      <div className="pdf-render-item p-4 pb-0">
                         <div className="border-t border-gray-200"></div>
                     </div>
-                    <div className="pdf-render-item p-4 text-center">
+                    <div className="pdf-render-item p-4 text-left">
                         <h3 className="font-semibold text-xl text-gray-900 mt-4">Signature Authorization</h3>
                         <p className="text-sm text-gray-500 mt-1 mb-2">
                             {`Report Code: ${reportCodeText} | Date: ${format(safeDate(report.date), 'PPP')}`}
