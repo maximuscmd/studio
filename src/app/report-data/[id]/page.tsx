@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Loader2, Camera, Download } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Loader2, Camera } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -53,8 +53,6 @@ export default function ReportPreviewPage() {
         const PADDING_PX = 40;
         const CONTENT_WIDTH = A4_WIDTH_PX - (PADDING_PX * 2);
 
-        const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
-        
         let allCanvases: HTMLCanvasElement[] = [];
         
         const addNewPage = () => {
@@ -67,14 +65,27 @@ export default function ReportPreviewPage() {
               ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
           }
           allCanvases.push(newCanvas);
-          return newCanvas;
+          return { canvas: newCanvas, yPos: PADDING_PX };
         };
 
-        addNewPage(); // Start with the first page
-        let yPos = PADDING_PX;
+        let { canvas: currentPageCanvas, yPos } = addNewPage();
+        let lastGroup = '';
+
+        const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
 
         for (const section of sections) {
-            const sectionCanvas = await html2canvas(section, { scale: 2, useCORS: true, allowTaint: true, logging: false, width: section.offsetWidth });
+            const currentGroup = section.getAttribute('data-group') || '';
+            if (currentGroup && currentGroup !== lastGroup) {
+                // If it's a new group and the page isn't empty, force a new page.
+                if (yPos > PADDING_PX) {
+                  let newPageResult = addNewPage();
+                  currentPageCanvas = newPageResult.canvas;
+                  yPos = newPageResult.yPos;
+                }
+                lastGroup = currentGroup;
+            }
+
+            const sectionCanvas = await html2canvas(section, { scale: 2, useCORS: true, allowTaint: true, logging: false });
             const imgData = sectionCanvas.toDataURL('image/png');
             const imgWidth = sectionCanvas.width;
             const imgHeight = sectionCanvas.height;
@@ -82,11 +93,11 @@ export default function ReportPreviewPage() {
             const contentHeight = imgHeight / ratio;
 
             if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX) && yPos > PADDING_PX) {
-                yPos = PADDING_PX;
-                addNewPage();
+                let newPageResult = addNewPage();
+                currentPageCanvas = newPageResult.canvas;
+                yPos = newPageResult.yPos;
             }
             
-            let currentPageCanvas = allCanvases[allCanvases.length - 1];
             let ctx = currentPageCanvas.getContext('2d');
 
             if (ctx) {
@@ -220,7 +231,7 @@ export default function ReportPreviewPage() {
 
       {/* Hidden container for html2canvas to render */}
       <div id="pdf-container" style={{ position: 'fixed', opacity: 0, zIndex: -1, top: '0', left: '0', width: '210mm', fontFamily: 'sans-serif' }} className="bg-white text-black p-10">
-          <div data-section="true">
+          <div data-section="true" data-group="header">
             <header className="flex flex-col items-start text-left space-y-4 pb-4">
                 <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                 <div className="w-full">
@@ -253,7 +264,7 @@ export default function ReportPreviewPage() {
           
           {report.works?.map((work, workIndex) => (
               <React.Fragment key={`work-entry-${workIndex}`}>
-                  <div data-section="true" className="pt-8">
+                  <div data-section="true" data-group="work" className="pt-8">
                     {workIndex > 0 && <hr className="my-6" />}
                     <div>
                     <div className="flex justify-between items-start">
@@ -275,7 +286,7 @@ export default function ReportPreviewPage() {
                   </div>
 
                   {work.activities?.map((activity, activityIndex) => (
-                    <div key={`activity-${activityIndex}`} data-section="true" className="mt-6">
+                    <div key={`activity-${activityIndex}`} data-section="true" data-group="work" className="mt-6">
                       <div className="space-y-2">
                           <div className="flex justify-between items-center py-2">
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -312,7 +323,7 @@ export default function ReportPreviewPage() {
           ))}
 
           {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div data-section="true" className="pt-8">
+              <div data-section="true" data-group="signature" className="pt-8">
                   <div className="flex flex-col items-center text-center space-y-2 mb-8">
                       <h2 className="text-xl font-bold">Signature Authorization Page</h2>
                       <p className="text-sm text-gray-500">
