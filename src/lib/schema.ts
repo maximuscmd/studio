@@ -134,3 +134,23 @@ export type Folder = {
   createdAt: Date;
   parentId?: string | null;
 }
+
+// Schema for financial transaction form validation
+export const transactionSchema = z.object({
+  title: z.string().min(2, { message: "Title must be at least 2 characters." }),
+  amount: z.number().positive({ message: "Amount must be a positive number." }),
+  type: z.enum(['income', 'expense']),
+  date: z.date(),
+  category: z.string().min(1, { message: "Please select a category." }),
+  clientId: z.string().optional(),
+  clientName: z.string().optional(),
+  currency: z.string().min(3, {message: "Currency code is required."}).max(3, {message: "Currency code is required."}),
+});
+
+export type TransactionFormData = z.infer<typeof transactionSchema>;
+
+export type Transaction = TransactionFormData & {
+  id: string;
+  createdAt: Date | any;
+  updatedAt: Date | any;
+};
