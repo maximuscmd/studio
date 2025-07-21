@@ -450,9 +450,9 @@ export default function ReportPreviewPage() {
                 <div ref={pdfSignatureRef} className="p-4">
                   <div className="my-2 border-t border-gray-200"></div>
                   <section className="text-center">
-                    <h3 className="font-semibold text-xl text-gray-900 mt-4">Pengesahan Tanda Tangan</h3>
+                    <h3 className="font-semibold text-xl text-gray-900 mt-4">Signature Authorization</h3>
                     <p className="text-sm text-gray-500 mt-1 mb-6">
-                      Kode Laporan: {reportCodeText} | Tanggal: {format(safeDate(report.date), 'PPP')}
+                      Report Code: {reportCodeText} | Date: {format(safeDate(report.date), 'PPP')}
                     </p>
                     <div className="flex flex-row justify-around items-start">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
