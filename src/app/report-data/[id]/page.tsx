@@ -78,27 +78,29 @@ export default function ReportPreviewPage() {
 
         // 1. Add Client Section
         await addSectionToPdf(pdfClientRef.current);
-        pdf.addPage();
-        currentY = MARGIN_MM;
-
+        
         // 2. Add Work Entry Sections, one by one
         for (const workRef of pdfWorkRefs.current) {
             if (workRef) {
+                // Check if new page is needed before adding the work entry
                 const canvas = await html2canvas(workRef, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
                 const imgData = canvas.toDataURL('image/png');
                 const imgWidth = canvas.width;
                 const imgHeight = canvas.height;
                 const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-                if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+                if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
                     pdf.addPage();
                     currentY = MARGIN_MM;
+                } else if (currentY > MARGIN_MM) {
+                    currentY += 10; // Add some space before the next section if not on a new page
                 }
+
                 pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
                 currentY += scaledHeight;
             }
         }
-
+        
         // 3. Add Signature Section
         if (pdfSignatureRef.current) {
             const signatureCanvas = await html2canvas(pdfSignatureRef.current, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
@@ -107,7 +109,7 @@ export default function ReportPreviewPage() {
             const signatureImgHeight = signatureCanvas.height;
             const signatureScaledHeight = (signatureImgHeight * CONTENT_WIDTH_MM) / signatureImgWidth;
 
-            if (currentY > MARGIN_MM && currentY + signatureScaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+            if (currentY + signatureScaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
                 pdf.addPage();
                 currentY = MARGIN_MM;
             } else {
@@ -289,7 +291,7 @@ export default function ReportPreviewPage() {
                         <React.Fragment key={`activity-${activityIndex}`}>
                             <div className="mt-4 space-y-4">
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center bg-muted p-2 rounded-md">
+                                    <div className="flex justify-between items-center p-2 rounded-md">
                                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                                         <div className="grid grid-cols-3 gap-2 text-xs text-right text-muted-foreground">
                                             <div><p className="font-medium">Start</p><p className="text-foreground">{activity.startTime || 'N/A'}</p></div>
@@ -335,7 +337,7 @@ export default function ReportPreviewPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
                             <div className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center bg-muted rounded-md p-2 border">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
                                     {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {report.works?.[0]?.engineer && (
@@ -348,7 +350,7 @@ export default function ReportPreviewPage() {
                             {(report.approvals || []).map((approval, index) => (
                                 <div key={index} className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Client</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center bg-muted rounded-md p-2 border">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
                                     {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {(approval.name || approval.position) && (
@@ -376,8 +378,8 @@ export default function ReportPreviewPage() {
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-[96px] font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
-                        <h2 className="text-6xl font-bold text-gray-900">{report.title}</h2>
-                        <p className="text-gray-500 text-2xl">
+                        <h2 className="text-[64px] font-bold text-gray-900 leading-none">{report.title}</h2>
+                        <p className="text-gray-500 text-[32px]">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                         {report.reportCode && report.date && <span className="mx-2">·</span>}
                         {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
@@ -387,11 +389,11 @@ export default function ReportPreviewPage() {
                 <div className="my-6 border-t border-gray-200"></div>
                 <section>
                     <div className="space-y-4">
-                        <h3 className="font-semibold text-4xl text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
-                        <div className="text-3xl pl-7">
+                        <h3 className="font-semibold text-[48px] text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
+                        <div className="text-[40px] pl-7">
                             <p className="font-medium text-gray-800">{report.clientName}</p>
                             {report.client && (
-                                <div className="text-gray-600 text-2xl space-y-1 mt-1">
+                                <div className="text-gray-600 text-[32px] space-y-1 mt-1">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
                                 {report.client.email && <div className="flex items-center gap-2"><Mail className="h-3 w-3" /><span>{report.client.email}</span></div>}
                                 {report.client.phone && <div className="flex items-center gap-2"><Phone className="h-3 w-3" /><span>{report.client.phone}</span></div>}
@@ -432,7 +434,7 @@ export default function ReportPreviewPage() {
                         <div key={`pdf-activity-${activityIndex}`} className="pb-4">
                             <div className="mt-4 space-y-4 pb-4">
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center bg-gray-100 p-2 rounded-md">
+                                    <div className="flex justify-between items-center p-2 rounded-md">
                                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
                                         <div className="grid grid-cols-3 gap-2 text-xs text-right text-gray-500">
                                             <div><p className="font-medium">Start</p><p className="text-gray-800">{activity.startTime || 'N/A'}</p></div>
@@ -453,7 +455,7 @@ export default function ReportPreviewPage() {
                                                         {att.type.startsWith('image/') ? (
                                                             <Image src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-full" />
                                                         ) : (
-                                                            <div className="flex flex-col items-center justify-center p-4 h-full bg-gray-100">
+                                                            <div className="flex flex-col items-center justify-center p-4 h-full">
                                                                 <FileText className="w-8 h-8 text-gray-400" />
                                                             </div>
                                                         )}
@@ -485,7 +487,7 @@ export default function ReportPreviewPage() {
                     <div className="flex flex-row justify-around items-start">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Engineer</h4>
-                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center bg-gray-100 rounded-md p-2 border border-gray-200">
+                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border border-gray-200">
                                 {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                             </div>
                             {report.works?.[0]?.engineer && (
@@ -498,7 +500,7 @@ export default function ReportPreviewPage() {
                         {(report.approvals || []).map((approval, index) => (
                             <div key={`pdf-approval-${index}`} className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Client</h4>
-                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center bg-gray-100 rounded-md p-2 border border-gray-200">
+                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border border-gray-200">
                                 {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                             </div>
                             {(approval.name || approval.position) && (
