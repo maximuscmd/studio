@@ -87,7 +87,7 @@ export default function ReportPreviewPage() {
         const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
 
         for (const section of sections) {
-            const sectionCanvas = await html2canvas(section, { scale: 5, useCORS: true, allowTaint: true, logging: false });
+            const sectionCanvas = await html2canvas(section, { scale: 100, useCORS: true, allowTaint: true, logging: false });
             const imgData = sectionCanvas.toDataURL('image/png');
             const imgWidth = sectionCanvas.width;
             const imgHeight = sectionCanvas.height;
@@ -375,3 +375,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
