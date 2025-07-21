@@ -23,6 +23,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { transactionSchema } from '@/lib/schema';
 import { useClients } from '@/contexts/client-context';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
@@ -43,7 +45,7 @@ export default function NewExpensePage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
+  const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
   
   const defaultCurrency = searchParams.get('currency') || 'USD';
 
@@ -187,57 +189,62 @@ export default function NewExpensePage() {
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>Client (Optional)</FormLabel>
-                      <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant="outline"
-                              role="combobox"
-                              className={cn(
-                                "w-full justify-between",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value
-                                ? clients.find(
-                                    (client) => client.name === field.value
-                                  )?.name
-                                : "Select client"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                          <Command>
-                            <CommandInput placeholder="Search client..." />
-                             <CommandList>
-                                <CommandEmpty>No client found.</CommandEmpty>
-                                <CommandGroup>
-                                  {clients.map((client) => (
-                                    <CommandItem
-                                      value={client.name}
-                                      key={client.id}
-                                      onSelect={() => {
-                                        form.setValue("clientName", client.name)
-                                        setIsClientPopoverOpen(false)
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          client.name === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
-                                      />
-                                      {client.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                             </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                       <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
+                          <DialogTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value
+                                  ? clients.find(
+                                      (client) => client.name === field.value
+                                    )?.name
+                                  : "Select client"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </DialogTrigger>
+                          <DialogContent className="p-0">
+                               <Command>
+                                  <DialogHeader className="p-4 pb-0">
+                                      <DialogTitle>Select Client</DialogTitle>
+                                  </DialogHeader>
+                                  <CommandInput placeholder="Search client..." className="h-9" />
+                                  <CommandList>
+                                      <CommandEmpty>No client found.</CommandEmpty>
+                                      <CommandGroup>
+                                          <ScrollArea className="h-72">
+                                          {clients.map((client) => (
+                                              <CommandItem
+                                              value={client.name}
+                                              key={client.id}
+                                              onSelect={() => {
+                                                  form.setValue("clientName", client.name)
+                                                  setIsClientDialogOpen(false)
+                                              }}
+                                              >
+                                              {client.name}
+                                              <Check
+                                                  className={cn(
+                                                  "ml-auto h-4 w-4",
+                                                  client.name === field.value
+                                                      ? "opacity-100"
+                                                      : "opacity-0"
+                                                  )}
+                                              />
+                                              </CommandItem>
+                                          ))}
+                                          </ScrollArea>
+                                      </CommandGroup>
+                                  </CommandList>
+                              </Command>
+                          </DialogContent>
+                       </Dialog>
                       <FormMessage />
                     </FormItem>
                   )}
