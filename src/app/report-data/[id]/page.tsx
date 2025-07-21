@@ -383,19 +383,19 @@ export default function ReportPreviewPage() {
                 <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4">
                     <div className="my-2 border-t border-gray-200 pb-4"></div>
                     <section className="pb-4">
-                        <div className="flex justify-between items-start mb-4">
+                        <div className="flex justify-between items-start mb-4 pb-4">
                             <h3 className="font-semibold text-xl text-gray-900">Work Entry #{workIndex + 1}</h3>
                             {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
                         </div>
                         <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pb-4">
-                            <div className="space-y-1">
+                            <div className="space-y-1 pb-4">
                                 <h4 className="font-semibold flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Engineer</h4>
                                 <div className="pl-6">
                                     <p className="font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
                                     {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
                                 </div>
                             </div>
-                            <div className="space-y-1">
+                            <div className="space-y-1 pb-4">
                                 <h4 className="font-semibold flex items-center gap-2"><HardHat className="h-4 w-4 text-primary" /> Machine Details</h4>
                                 <div className="pl-6">
                                     <p className="font-medium text-gray-800">{work.machineName || 'N/A'}</p>
@@ -405,7 +405,7 @@ export default function ReportPreviewPage() {
                     </section>
                     {work.activities?.map((activity, activityIndex) => (
                         <div key={`pdf-activity-${activityIndex}`} className="pb-4">
-                            <div className="mt-4 space-y-4">
+                            <div className="mt-4 space-y-4 pb-4">
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center bg-gray-100 p-2 rounded-md">
                                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -448,9 +448,12 @@ export default function ReportPreviewPage() {
             {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
                 <div ref={pdfSignatureRef} className="p-4">
-                <div className="my-2 border-t border-gray-200"></div>
-                <section>
-                    <h3 className="font-semibold text-xl text-gray-900 mb-4">Signatures</h3>
+                  <div className="my-2 border-t border-gray-200"></div>
+                  <section className="text-center">
+                    <h3 className="font-semibold text-xl text-gray-900 mt-4">Pengesahan Tanda Tangan</h3>
+                    <p className="text-sm text-gray-500 mt-1 mb-6">
+                      Kode Laporan: {reportCodeText} | Tanggal: {format(safeDate(report.date), 'PPP')}
+                    </p>
                     <div className="flex flex-row justify-around items-start">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Engineer</h4>
@@ -479,7 +482,7 @@ export default function ReportPreviewPage() {
                             </div>
                         ))}
                     </div>
-                </section>
+                  </section>
                 </div>
             )}
           </>
