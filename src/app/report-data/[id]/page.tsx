@@ -68,20 +68,16 @@ export default function ReportPreviewPage() {
           return { canvas: newCanvas, yPos: PADDING_PX };
         };
 
-        let { yPos } = addNewPage();
-        let lastGroup = '';
+        let { canvas: currentPageCanvas, yPos } = addNewPage();
+        let ctx = currentPageCanvas.getContext('2d');
+        if (!ctx) {
+            setIsGenerating(false);
+            return;
+        }
 
         const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
 
         for (const section of sections) {
-            const currentGroup = section.getAttribute('data-group') || '';
-            if (currentGroup && currentGroup !== lastGroup && yPos > PADDING_PX) {
-                // If it's a new group and the page isn't empty, force a new page.
-                let newPageResult = addNewPage();
-                yPos = newPageResult.yPos;
-            }
-            lastGroup = currentGroup;
-
             const sectionCanvas = await html2canvas(section, { scale: 2, useCORS: true, allowTaint: true, logging: false });
             const imgData = sectionCanvas.toDataURL('image/png');
             const imgWidth = sectionCanvas.width;
@@ -91,20 +87,18 @@ export default function ReportPreviewPage() {
 
             if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX)) {
                 let newPageResult = addNewPage();
+                currentPageCanvas = newPageResult.canvas;
+                ctx = currentPageCanvas.getContext('2d')!;
                 yPos = newPageResult.yPos;
             }
             
-            let currentPageCanvas = allCanvases[allCanvases.length - 1];
-            let ctx = currentPageCanvas.getContext('2d');
-
-            if (ctx) {
-                const img = await new Promise<HTMLImageElement>(resolve => {
-                    const i = document.createElement('img');
-                    i.onload = () => resolve(i);
-                    i.src = imgData;
-                });
-                ctx.drawImage(img, PADDING_PX, yPos, CONTENT_WIDTH, contentHeight);
-            }
+            const img = await new Promise<HTMLImageElement>(resolve => {
+                const i = document.createElement('img');
+                i.onload = () => resolve(i);
+                i.src = imgData;
+            });
+            ctx.drawImage(img, PADDING_PX, yPos, CONTENT_WIDTH, contentHeight);
+            
             yPos += contentHeight;
         }
 
@@ -228,7 +222,7 @@ export default function ReportPreviewPage() {
 
       {/* Hidden container for html2canvas to render */}
       <div id="pdf-container" style={{ position: 'fixed', opacity: 0, zIndex: -1, top: '0', left: '0', width: '210mm', fontFamily: 'sans-serif' }} className="bg-white text-black p-10">
-          <div data-section="true" data-group="header">
+          <div data-section="true" className="pb-4">
             <header className="flex flex-col items-start text-left space-y-4 pb-4">
                 <h1 className="text-4xl font-semibold text-gray-800 font-headline">SOLNA</h1>
                 <div className="w-full">
@@ -261,7 +255,7 @@ export default function ReportPreviewPage() {
           
           {report.works?.map((work, workIndex) => (
               <React.Fragment key={`work-entry-${workIndex}`}>
-                  <div data-section="true" data-group="work" className="pt-8">
+                  <div data-section="true" className="pt-8 pb-4">
                     {workIndex > 0 && <hr className="my-6" />}
                     <div>
                     <div className="flex justify-between items-start">
@@ -283,7 +277,7 @@ export default function ReportPreviewPage() {
                   </div>
 
                   {work.activities?.map((activity, activityIndex) => (
-                    <div key={`activity-${activityIndex}`} data-section="true" data-group="work" className="mt-6">
+                    <div key={`activity-${activityIndex}`} data-section="true" className="mt-6 pb-4">
                       <div className="space-y-2">
                           <div className="flex justify-between items-center py-2">
                           <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -299,7 +293,7 @@ export default function ReportPreviewPage() {
                               <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
                               <div className="grid grid-cols-3 gap-4">
                               {activity.attachments.map((att, attIndex) => (
-                                  <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
+                                  <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2 pb-4">
                                   {att.type.startsWith('image/') ? (
                                   <Image crossOrigin="anonymous" src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-auto" />
                                   ) : (
@@ -320,7 +314,7 @@ export default function ReportPreviewPage() {
           ))}
 
           {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-              <div data-section="true" data-group="signature" className="pt-8">
+              <div data-section="true" className="pt-8 pb-4">
                   <div className="flex flex-col items-center text-center space-y-2 mb-8">
                       <h2 className="text-xl font-bold">Signature Authorization Page</h2>
                       <p className="text-sm text-gray-500">
@@ -367,3 +361,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
