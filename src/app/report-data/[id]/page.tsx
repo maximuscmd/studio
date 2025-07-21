@@ -46,10 +46,10 @@ export default function ReportPreviewPage() {
         const pdf = new jsPDF('p', 'mm', 'a4');
         const A4_WIDTH_MM = 210;
         const A4_HEIGHT_MM = 297;
-        const MARGIN_MM = 20;
+        const MARGIN_MM = 15;
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
         
-        const renderScale = 3;
+        const renderScale = 2;
         let currentY = MARGIN_MM;
         
         const addContent = async (element: HTMLElement) => {
@@ -65,19 +65,17 @@ export default function ReportPreviewPage() {
             }
             
             pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight;
+            currentY += scaledHeight + 2; // Add a bit of space after each section
         };
         
         const processNode = async (node: ChildNode) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
-                if (element.classList.contains('pdf-section-break')) {
-                    if (currentY > MARGIN_MM) {
-                       currentY += 10;
-                    }
-                } else if (element.classList.contains('pdf-item')) {
+                // Check if element has a class that signals it should be rendered to PDF
+                if (element.classList.contains('pdf-render-item')) {
                      await addContent(element);
                 } else {
+                    // Otherwise, traverse its children
                     for (const childNode of Array.from(element.childNodes)) {
                         await processNode(childNode);
                     }
@@ -346,10 +344,10 @@ export default function ReportPreviewPage() {
             {report && (
             <>
                 {/* Client Section */}
-                <div className="pdf-item p-4">
+                <div className="pdf-render-item p-4">
                     <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                 </div>
-                <div className="pdf-item p-4 pt-0">
+                <div className="pdf-render-item p-4 pt-0">
                     <h2 className="text-4xl font-bold text-gray-900 leading-none">{report.title}</h2>
                     <p className="text-lg text-gray-500 mt-2">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
@@ -357,52 +355,57 @@ export default function ReportPreviewPage() {
                         {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
                     </p>
                 </div>
-                <div className="pdf-section-break my-6 border-t border-gray-200"></div>
-                <div className="pdf-item p-4">
-                    <h3 className="text-2xl font-semibold text-gray-900">Client</h3>
+                 <div className="pdf-render-item p-4 pb-0">
+                    <div className="border-t border-gray-200"></div>
                 </div>
-                <div className="pdf-item p-4 pt-0">
-                    <p className="text-xl font-medium text-gray-800">{report.clientName}</p>
-                    {report.client && (
-                        <div className="text-base text-gray-600 space-y-1 mt-1">
-                            <p><span className="font-semibold">Address:</span> {report.client.address || 'N/A'}</p>
-                            <p><span className="font-semibold">Email:</span> {report.client.email || 'N/A'}</p>
-                            <p><span className="font-semibold">Phone:</span> {report.client.phone || 'N/A'}</p>
-                        </div>
-                    )}
+                <div className="pdf-render-item p-4">
+                    <h3 className="text-2xl font-semibold text-gray-900">Client</h3>
+                    <div className="text-xl text-gray-800 space-y-1 mt-2">
+                       <p className="font-medium">{report.clientName}</p>
+                       {report.client?.address && <p className="text-lg">{report.client.address}</p>}
+                       {report.client?.email && <p className="text-lg">{report.client.email}</p>}
+                       {report.client?.phone && <p className="text-lg">{report.client.phone}</p>}
+                    </div>
                 </div>
 
                 {/* Work Entries Section */}
                 {report.works?.map((work, workIndex) => (
                     <div key={`pdf-work-${workIndex}`}>
-                        <div className="pdf-section-break my-6 border-t border-gray-200"></div>
-                        <div className="pdf-item p-4 pb-0">
-                             <div className="flex justify-between items-start">
+                        <div className="pdf-render-item p-4 pb-0">
+                            <div className="border-t border-gray-200"></div>
+                        </div>
+                        <div className="pdf-render-item p-4">
+                             <div className="flex justify-between items-start mb-4">
                                 <h3 className="text-xl font-semibold text-gray-900">Work Entry #{workIndex + 1}</h3>
                                 {work.date && <p className="text-sm text-gray-500">Date: {format(safeDate(work.date), 'PPP')}</p>}
                             </div>
-                        </div>
-                        <div className="pdf-item p-4">
-                            <div className="grid grid-cols-2 gap-x-6">
-                                <div className="space-y-1">
-                                    <h4 className="text-lg font-semibold">Engineer</h4>
-                                    <div className="pl-6">
-                                        <p className="text-base font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                        {work.engineer.specialization && <p className="text-sm text-gray-600"><span className="font-semibold">Specialization:</span> {work.engineer.specialization}</p>}
+                            <div className="grid grid-cols-2 gap-x-8">
+                                <div className="space-y-4">
+                                    <div>
+                                        <p className="text-base text-gray-500">Engineer</p>
+                                        <p className="text-lg font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
                                     </div>
+                                    {work.engineer.specialization && (
+                                        <div>
+                                            <p className="text-base text-gray-500">Specialization</p>
+                                            <p className="text-lg font-medium text-gray-800">{work.engineer.specialization}</p>
+                                        </div>
+                                    )}
                                 </div>
-                                <div className="space-y-1">
-                                    <h4 className="text-lg font-semibold">Machine Details</h4>
-                                    <div className="pl-6">
-                                        <p className="text-base font-medium text-gray-800">{work.machineName || 'N/A'}</p>
-                                    </div>
+                                <div className="space-y-4">
+                                     {work.machineName && (
+                                        <div>
+                                            <p className="text-base text-gray-500">Machine Details</p>
+                                            <p className="text-lg font-medium text-gray-800">{work.machineName}</p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
                         {work.activities?.map((activity, activityIndex) => (
-                            <div key={`pdf-activity-${activityIndex}`} className="p-4 pt-2">
-                                <div className="pdf-item">
+                            <div key={`pdf-activity-${activityIndex}`} className="px-4">
+                                <div className="pdf-render-item pt-4">
                                     <div className="flex justify-between items-center rounded-md p-2">
                                         <h4 className="font-semibold text-base">Activity #{activityIndex+1}</h4>
                                         <div className="grid grid-cols-3 gap-2 text-sm text-right text-gray-500">
@@ -412,12 +415,12 @@ export default function ReportPreviewPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="pdf-item mt-1">
+                                <div className="pdf-render-item mt-1">
                                     <div className="p-4 border border-gray-200 rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
                             
                                 {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
-                                    <div key={`pdf-att-chunk-${chunkIndex}`} className="pdf-item mt-4">
+                                    <div key={`pdf-att-chunk-${chunkIndex}`} className="pdf-render-item mt-4">
                                         <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
                                         <div className="grid grid-cols-4 gap-4">
                                             {chunk.map((att, attIndex) => (
@@ -445,17 +448,19 @@ export default function ReportPreviewPage() {
                 {/* Signature Section */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
                      <div>
-                        <div className="pdf-section-break my-6 border-t border-gray-200"></div>
-                        <div className="pdf-item p-4 text-center">
+                         <div className="pdf-render-item p-4 pb-0">
+                            <div className="border-t border-gray-200"></div>
+                        </div>
+                        <div className="pdf-render-item p-4 text-center">
                             <h3 className="font-semibold text-xl text-gray-900 mt-4">Signature Authorization</h3>
                             <p className="text-sm text-gray-500 mt-1 mb-2">
-                            Report Code: {reportCodeText} | Date: {format(safeDate(report.date), 'PPP')}
+                                {`Report Code: ${reportCodeText} | Date: ${format(safeDate(report.date), 'PPP')}`}
                             </p>
                             <p className="text-xs text-gray-400 italic mb-6">
-                            This authorization is automatically generated by the system in realtime based on when this document was created.
+                                This authorization is automatically generated by the system in realtime based on when this document was created.
                             </p>
                         </div>
-                        <div className="pdf-item p-4">
+                        <div className="pdf-render-item p-4">
                             <div className="flex flex-row justify-around items-start">
                                 <div className="flex flex-col items-center text-center text-sm w-1/3">
                                     <h4 className="font-semibold mb-2">Engineer</h4>
