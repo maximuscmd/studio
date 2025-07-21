@@ -97,9 +97,6 @@ export default function ClientPreviewPage() {
             </div>
             <div className="flex-1">
                 <CardTitle className="text-2xl">{client.name}</CardTitle>
-                 <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                    {client.code && <span>Code: {client.code}</span>}
-                </CardDescription>
             </div>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -107,13 +104,13 @@ export default function ClientPreviewPage() {
             <div className="space-y-4">
                 <h3 className="font-semibold flex items-center gap-2"><Building className="w-4 h-4 text-muted-foreground"/> Company Details</h3>
                 <div className="pl-6 text-sm text-muted-foreground space-y-1">
+                    {client.address && <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {client.address}</p>}
                     {client.email && <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {client.email}</p>}
                     {client.phone && 
                         <a href={formatWhatsAppLink(client.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">
                             <Phone className="h-4 w-4" /> {client.phone}
                         </a>
                     }
-                    {client.address && <p className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> {client.address}</p>}
                     {!client.email && !client.phone && !client.address && <p>No company details provided.</p>}
                 </div>
             </div>
