@@ -396,13 +396,7 @@ export default function ReportPreviewPage() {
                     </div>
                     <div className="absolute inset-0 flex items-center justify-center p-8">
                         <h2
-                          className="text-5xl font-bold transform -rotate-12 text-transparent"
-                          style={{
-                            WebkitTextStroke: '2px #d1d5db',
-                            textStroke: '2px #d1d5db',
-                            border: '4px dashed #d1d5db',
-                            padding: '0.5em 1em',
-                          }}
+                          className="text-5xl font-bold transform -rotate-12 text-gray-300 border-4 border-dashed border-gray-300 p-4"
                         >
                             report details and authorization
                         </h2>
