@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,7 @@ import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/schema';
 import { Separator } from '@/components/ui/separator';
+import { useExpenseReports } from '@/contexts/expense-report-context';
 
 const categories = [
   { id: 'cat-01', name: 'Transport' },
@@ -270,6 +271,7 @@ export default function NewExpenseReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { engineers } = useEngineers();
+  const { addReport } = useExpenseReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
@@ -299,8 +301,7 @@ export default function NewExpenseReportPage() {
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
     try {
-      // Here you would typically add the transaction to your state management
-      console.log('New expense report data:', data);
+      await addReport(data);
       toast({
         title: 'Expense Report Added',
         description: `The report "${data.title}" has been successfully added.`,

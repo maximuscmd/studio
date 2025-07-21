@@ -6,54 +6,39 @@ import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Home, PlusCircle, Eye, Pencil, Trash2, Loader2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { useExpenseReports } from '@/contexts/expense-report-context';
+import type { ExpenseReport } from '@/lib/schema';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// --- Job Report Type ---
-type JobReport = {
-    id: string;
-    name: string;
-    totalCost: number;
-    currency: string;
-    status: 'In Progress' | 'Completed' | 'On Hold';
-    date: string;
-};
-
-// --- Initial Data ---
-const initialJobReports: JobReport[] = [
-    { id: 'JOB-001', name: 'Project Alpha', totalCost: 1500, currency: 'USD', status: 'In Progress', date: '2023-10-26' },
-    { id: 'JOB-002', name: 'Project Beta', totalCost: 3200, currency: 'EUR', status: 'Completed', date: '2023-09-15' },
-    { id: 'JOB-003', name: 'Service Gamma', totalCost: 750, currency: 'USD', status: 'Completed', date: '2023-10-20' },
-    { id: 'JOB-004', name: 'Project Delta', totalCost: 5000000, currency: 'IDR', status: 'On Hold', date: '2023-08-01' },
-];
-
-// --- Job Report Card Component ---
-const JobReportCard = ({ report, onDelete }: { report: JobReport, onDelete: (id: string) => void }) => {
+const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
     const [formattedDate, setFormattedDate] = useState('');
 
     useEffect(() => {
         // Format date on the client-side to avoid hydration mismatch
-        setFormattedDate(new Date(report.date).toLocaleDateString());
-    }, [report.date]);
+        setFormattedDate(new Date(report.createdAt).toLocaleDateString());
+    }, [report.createdAt]);
+    
+    const totalCost = report.transactions.reduce((acc, tx) => {
+        return tx.type === 'expense' ? acc + tx.amount : acc - tx.amount;
+    }, 0);
+    
+    const currency = report.transactions.length > 0 ? report.transactions[0].currency : 'IDR';
 
-    const statusVariant = {
-        'In Progress': 'default',
-        'Completed': 'secondary',
-        'On Hold': 'destructive',
-    } as const;
 
     const handleDelete = () => {
-        if (window.confirm(`Are you sure you want to delete "${report.name}"?`)) {
+        if (window.confirm(`Are you sure you want to delete "${report.title}"?`)) {
             setIsDeleting(true);
             // Simulate API call
             setTimeout(() => {
                 onDelete(report.id);
                 toast({
                     title: "Report Deleted",
-                    description: `"${report.name}" has been successfully deleted.`,
+                    description: `"${report.title}" has been successfully deleted.`,
                 });
+                setIsDeleting(false);
             }, 500);
         }
     };
@@ -63,18 +48,17 @@ const JobReportCard = ({ report, onDelete }: { report: JobReport, onDelete: (id:
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle>{report.name}</CardTitle>
-                        <CardDescription>{report.id}</CardDescription>
+                        <CardTitle>{report.title}</CardTitle>
+                        <CardDescription>Report ID: {report.id.substring(0, 8)}</CardDescription>
                     </div>
-                    <Badge variant={statusVariant[report.status as keyof typeof statusVariant] || 'default'}>{report.status}</Badge>
                 </div>
             </CardHeader>
             <CardContent className="flex-grow">
                 <div className="text-2xl font-bold">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: report.currency }).format(report.totalCost)}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(totalCost)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    Last update: {formattedDate || '...'}
+                    Created on: {formattedDate || '...'}
                 </p>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
@@ -99,13 +83,32 @@ const JobReportCard = ({ report, onDelete }: { report: JobReport, onDelete: (id:
     );
 };
 
-// --- Main Page Component ---
 export default function ExpenseReportPage() {
-    const [jobReports, setJobReports] = useState<JobReport[]>(initialJobReports);
+    const { reports, deleteReport, loading } = useExpenseReports();
 
-    const handleDeleteReport = (id: string) => {
-        setJobReports(prev => prev.filter(report => report.id !== id));
-    };
+    const renderLoadingSkeleton = () => (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {[...Array(3)].map((_, i) => (
+          <Card key={i}>
+            <CardHeader>
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-8 w-1/3" />
+              <Skeleton className="h-4 w-full" />
+            </CardContent>
+            <CardFooter>
+                <div className="flex justify-end gap-2 w-full">
+                    <Skeleton className="h-9 w-24" />
+                    <Skeleton className="h-9 w-20" />
+                    <Skeleton className="h-9 w-24" />
+                </div>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+    );
 
     return (
         <main className="flex-1 p-6 md:p-8">
@@ -122,7 +125,7 @@ export default function ExpenseReportPage() {
                  <Button asChild>
                     <Link href="/expense-report/new">
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        New Transaction
+                        New Report
                     </Link>
                 </Button>
             </div>
@@ -132,15 +135,17 @@ export default function ExpenseReportPage() {
                     <CardDescription>Summary of expenses categorized by job or project.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {jobReports.length > 0 ? (
+                    {loading ? (
+                        renderLoadingSkeleton()
+                    ) : reports.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {jobReports.map(report => (
-                                <JobReportCard key={report.id} report={report} onDelete={handleDeleteReport} />
+                            {reports.map(report => (
+                                <ExpenseReportCard key={report.id} report={report} onDelete={deleteReport} />
                             ))}
                         </div>
                     ) : (
                          <div className="text-center py-12">
-                            <p className="text-muted-foreground">No job reports found.</p>
+                            <p className="text-muted-foreground">No expense reports found. Click "New Report" to get started.</p>
                         </div>
                     )}
                 </CardContent>

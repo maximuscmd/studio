@@ -142,7 +142,7 @@ export type Category = {
 
 const transactionSchema = z.object({
   id: z.string().optional(), // for useFieldArray key
-  title: z.string().min(1, 'Title is required'),
+  title: z.string().min(1, 'Description is required'),
   amount: z.number().positive('Amount must be positive'),
   type: z.enum(['income', 'expense']),
   date: z.date(),
@@ -157,3 +157,9 @@ export const expenseReportFormSchema = z.object({
   transactions: z.array(transactionSchema).min(1, 'At least one transaction is required'),
 });
 export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
+
+export type ExpenseReport = ExpenseReportFormValues & {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

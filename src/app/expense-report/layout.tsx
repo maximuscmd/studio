@@ -3,6 +3,7 @@
 
 import { ClientProvider } from '@/contexts/client-context';
 import { EngineerProvider } from '@/contexts/engineer-context';
+import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 
 export default function ExpenseReportLayout({
   children,
@@ -12,7 +13,7 @@ export default function ExpenseReportLayout({
   return (
     <ClientProvider>
       <EngineerProvider>
-        {children}
+        <ExpenseReportProvider>{children}</ExpenseReportProvider>
       </EngineerProvider>
     </ClientProvider>
   );
