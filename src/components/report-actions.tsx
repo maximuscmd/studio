@@ -4,21 +4,11 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, Loader2, Archive, Folder, ChevronRight } from 'lucide-react';
-import type { Report, ReportFormData, Folder as FolderType } from '@/lib/schema';
+import { Trash2, Loader2, Archive, Folder } from 'lucide-react';
+import type { Report, ReportFormData } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
-import { useFolders } from '@/contexts/folder-context';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-} from "@/components/ui/dropdown-menu";
+import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
+
 
 interface ReportActionsProps {
   selectedReports: Report[];
@@ -29,11 +19,11 @@ interface ReportActionsProps {
 export function ReportActions({ selectedReports, onActionComplete, context = 'active' }: ReportActionsProps) {
   const { toast } = useToast();
   const { deleteReports, updateReport, setReportArchived } = useReports();
-  const { folders, loading: foldersLoading } = useFolders();
 
   const [isDeleting, setIsDeleting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
 
   const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
@@ -78,6 +68,7 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
   };
 
   const handleMoveToFolder = async (folderId: string | null) => {
+    setIsMoveDialogOpen(false);
     setIsMoving(true);
     try {
         const movePromises = selectedReports.map(report => {
@@ -102,82 +93,41 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
         setIsMoving(false);
     }
   };
-  
-  const renderFolderMenuItems = (parentId: string | null = null) => {
-    const currentLevelFolders = folders.filter(f => f.parentId === parentId);
-    
-    return currentLevelFolders.map((folder) => {
-      const subFolders = folders.filter(f => f.parentId === folder.id);
-      if (subFolders.length > 0) {
-        return (
-          <DropdownMenuSub key={folder.id}>
-            <DropdownMenuSubTrigger>
-              <Folder className="mr-2 h-4 w-4" />
-              <span>{folder.name}</span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuItem onSelect={() => handleMoveToFolder(folder.id)}>
-                <Folder className="mr-2 h-4 w-4" />
-                (Root of {folder.name})
-              </DropdownMenuItem>
-              {renderFolderMenuItems(folder.id)}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        );
-      }
-      return (
-        <DropdownMenuItem key={folder.id} onSelect={() => handleMoveToFolder(folder.id)}>
-          <Folder className="mr-2 h-4 w-4" />
-          {folder.name}
-        </DropdownMenuItem>
-      );
-    });
-  };
 
   return (
-    <div className="flex items-center gap-2">
-       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={isMoving || selectedReports.length === 0}>
-             {isMoving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
-             Move ({selectedReports.length})
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Move to Folder</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {foldersLoading ? (
-             <DropdownMenuItem disabled>Loading folders...</DropdownMenuItem>
-          ) : (
-            <>
-              <DropdownMenuItem onSelect={() => handleMoveToFolder(null)}>(Unfiled)</DropdownMenuItem>
-              {renderFolderMenuItems(null)}
-            </>
-          )}
-        </DropdownMenuContent>
-       </DropdownMenu>
+    <>
+      <MoveToFolderDialog
+        isOpen={isMoveDialogOpen}
+        onClose={() => setIsMoveDialogOpen(false)}
+        onMove={handleMoveToFolder}
+        isMoving={isMoving}
+      />
+      <div className="flex items-center gap-2">
+         <Button variant="outline" onClick={() => setIsMoveDialogOpen(true)} disabled={isMoving || selectedReports.length === 0}>
+           {isMoving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
+           Move ({selectedReports.length})
+         </Button>
 
-       {context === 'active' && (
-         <Button variant="outline" onClick={handleArchiveSelected} disabled={isArchiving || selectedReports.length === 0}>
-          {isArchiving ? (
+         {context === 'active' && (
+           <Button variant="outline" onClick={handleArchiveSelected} disabled={isArchiving || selectedReports.length === 0}>
+            {isArchiving ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Archive className="mr-2 h-4 w-4" />
+            )}
+            Archive ({selectedReports.length})
+          </Button>
+         )}
+
+        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedReports.length === 0}>
+          {isDeleting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
-            <Archive className="mr-2 h-4 w-4" />
+            <Trash2 className="mr-2 h-4 w-4" />
           )}
-          Archive ({selectedReports.length})
+          Delete ({selectedReports.length})
         </Button>
-       )}
-
-      <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedReports.length === 0}>
-        {isDeleting ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-          <Trash2 className="mr-2 h-4 w-4" />
-        )}
-        Delete ({selectedReports.length})
-      </Button>
-    </div>
+      </div>
+    </>
   );
 }
-
-    
