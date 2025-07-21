@@ -52,7 +52,6 @@ export default function ReportPreviewPage() {
         const A4_WIDTH_MM = 210;
         const A4_HEIGHT_MM = 297;
         const MARGIN_MM = 20;
-        const SECTION_GAP_MM = 10;
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - (MARGIN_MM * 2);
         
         const renderScale = 3;
@@ -76,21 +75,24 @@ export default function ReportPreviewPage() {
             pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
             currentY += scaledHeight;
 
-            if (addGap) {
-              currentY += SECTION_GAP_MM;
-            }
         };
 
         // 1. Add Client Section
         await addSectionToPdf(pdfClientRef.current, true);
 
         // 2. Add Work Entry Sections, one by one
+        pdf.addPage();
+        currentY = MARGIN_MM;
         for (const workRef of pdfWorkRefs.current) {
             await addSectionToPdf(workRef, true);
         }
 
         // 3. Add Signature Section
-        await addSectionToPdf(pdfSignatureRef.current, false);
+        if (pdfSignatureRef.current) {
+           pdf.addPage();
+           currentY = MARGIN_MM;
+           await addSectionToPdf(pdfSignatureRef.current, false);
+        }
         
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
@@ -349,10 +351,10 @@ export default function ReportPreviewPage() {
             {/* Section 1: Client Info */}
             <div ref={pdfClientRef} className="p-4">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
-                    <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                    <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
-                        <h2 className="text-2xl font-bold text-gray-900">{report.title}</h2>
-                        <p className="text-gray-500 text-sm">
+                        <h2 className="text-4xl font-bold text-gray-900">{report.title}</h2>
+                        <p className="text-gray-500 text-lg">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                         {report.reportCode && report.date && <span className="mx-2">·</span>}
                         {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
@@ -362,11 +364,11 @@ export default function ReportPreviewPage() {
                 <div className="my-6 border-t border-gray-200"></div>
                 <section>
                     <div className="space-y-4">
-                        <h3 className="font-semibold text-lg text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
-                        <div className="text-sm pl-7">
+                        <h3 className="font-semibold text-2xl text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
+                        <div className="text-xl pl-7">
                             <p className="font-medium text-gray-800">{report.clientName}</p>
                             {report.client && (
-                                <div className="text-gray-600 text-xs space-y-1 mt-1">
+                                <div className="text-gray-600 text-base space-y-1 mt-1">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
                                 {report.client.email && <div className="flex items-center gap-2"><Mail className="h-3 w-3" /><span>{report.client.email}</span></div>}
                                 {report.client.phone && <div className="flex items-center gap-2"><Phone className="h-3 w-3" /><span>{report.client.phone}</span></div>}
