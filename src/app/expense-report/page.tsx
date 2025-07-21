@@ -3,8 +3,8 @@
 
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, PlusCircle } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Home, PlusCircle, Eye, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 // --- Job Report Card Component ---
@@ -23,7 +23,7 @@ const JobReportCard = ({ report }: { report: (typeof jobReports)[0] }) => {
     } as const;
 
     return (
-        <Card className="hover:shadow-lg transition-shadow">
+        <Card className="flex flex-col hover:shadow-lg transition-shadow">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -33,7 +33,7 @@ const JobReportCard = ({ report }: { report: (typeof jobReports)[0] }) => {
                     <Badge variant={statusVariant[report.status as keyof typeof statusVariant] || 'default'}>{report.status}</Badge>
                 </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex-grow">
                 <div className="text-2xl font-bold">
                     {new Intl.NumberFormat('en-US', { style: 'currency', currency: report.currency }).format(report.totalCost)}
                 </div>
@@ -41,6 +41,20 @@ const JobReportCard = ({ report }: { report: (typeof jobReports)[0] }) => {
                     Last update: {new Date(report.date).toLocaleDateString()}
                 </p>
             </CardContent>
+            <CardFooter className="flex justify-end gap-2">
+                <Button variant="outline" size="sm">
+                    <Eye className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Preview</span>
+                </Button>
+                <Button variant="secondary" size="sm">
+                    <Pencil className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Edit</span>
+                </Button>
+                <Button variant="destructive" size="sm">
+                    <Trash2 className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Delete</span>
+                </Button>
+            </CardFooter>
         </Card>
     );
 };
