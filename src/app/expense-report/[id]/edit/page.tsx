@@ -22,6 +22,7 @@ import { useTransactions } from '@/contexts/transaction-context';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { useClients } from '@/contexts/client-context';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DialogHeader } from '@/components/ui/dialog';
 
 const categories = [
   { value: 'Salary', label: 'Salary' },
@@ -132,6 +133,10 @@ export default function EditTransactionPage() {
   return (
     <>
     <CommandDialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
+        <DialogHeader>
+          <CardTitle>Select Client</CardTitle>
+          <CardDescription>Search for and select a client for this transaction.</CardDescription>
+        </DialogHeader>
         <CommandInput placeholder="Search for a client..." />
         <CommandList>
             <CommandEmpty>No client found.</CommandEmpty>
@@ -155,6 +160,10 @@ export default function EditTransactionPage() {
     </CommandDialog>
 
     <CommandDialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+         <DialogHeader>
+          <CardTitle>Select Category</CardTitle>
+          <CardDescription>Search for and select a category for this transaction.</CardDescription>
+        </DialogHeader>
         <CommandInput placeholder="Search for a category..." />
         <CommandList>
             <CommandEmpty>No category found.</CommandEmpty>

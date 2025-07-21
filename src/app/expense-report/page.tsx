@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { type Transaction } from '@/lib/schema';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { DialogHeader } from '@/components/ui/dialog';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -160,6 +161,10 @@ export default function ExpenseReportPage() {
     return (
         <>
          <CommandDialog open={isCurrencyDialogOpen} onOpenChange={setIsCurrencyDialogOpen}>
+            <DialogHeader>
+                <CardTitle>Select Currency</CardTitle>
+                <CardDescription>Search for and select a currency.</CardDescription>
+            </DialogHeader>
             <CommandInput 
                 placeholder="Search for a currency..." 
                 value={currencySearchValue}
@@ -308,4 +313,5 @@ export default function ExpenseReportPage() {
         </>
     );
 }
+
 
