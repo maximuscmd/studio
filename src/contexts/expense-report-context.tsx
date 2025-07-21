@@ -14,7 +14,9 @@ interface ExpenseReportContextType {
   reports: ExpenseReport[];
   loading: boolean;
   addReport: (newReport: ExpenseReportFormValues) => Promise<void>;
+  updateReport: (reportId: string, updatedReport: ExpenseReportFormValues) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
+  getReportById: (reportId: string) => ExpenseReport | undefined;
 }
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
@@ -89,6 +91,28 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast, fetchReportsFromIndexedDB]);
 
+  const updateReport = useCallback(async (reportId: string, reportData: ExpenseReportFormValues) => {
+    try {
+        const existingReport: ExpenseReport | undefined = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
+        if (!existingReport) {
+            throw new Error('Report not found');
+        }
+        
+        const updatedReport: ExpenseReport = {
+            ...existingReport,
+            ...reportData,
+            updatedAt: new Date(),
+        };
+
+        await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+        await fetchReportsFromIndexedDB();
+    } catch (error) {
+        console.error("Error updating expense report: ", error);
+        toast({ title: "Error", description: "Failed to update expense report.", variant: "destructive" });
+        throw error;
+    }
+  }, [toast, fetchReportsFromIndexedDB]);
+
   const deleteReport = useCallback(async (reportId: string) => {
     try {
       await del(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
@@ -99,9 +123,13 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       throw error;
     }
   }, [toast, fetchReportsFromIndexedDB]);
+  
+  const getReportById = useCallback((reportId: string) => {
+    return reports.find(r => r.id === reportId);
+  }, [reports]);
 
   return (
-    <ExpenseReportContext.Provider value={{ reports, loading, addReport, deleteReport }}>
+    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById }}>
       {children}
     </ExpenseReportContext.Provider>
   );

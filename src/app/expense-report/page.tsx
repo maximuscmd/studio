@@ -66,7 +66,7 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
                     </Link>
                 </Button>
                 <Button variant="secondary" size="sm" asChild>
-                    <Link href={`/expense-report`}>
+                    <Link href={`/expense-report/${report.id}/edit`}>
                       <Pencil className="h-4 w-4 md:mr-2" />
                       <span className="hidden md:inline">Edit</span>
                     </Link>
