@@ -56,16 +56,21 @@ export default function ReportPreviewPage() {
         const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
         
         let allCanvases: HTMLCanvasElement[] = [];
-        let currentPageCanvas = document.createElement('canvas');
-        currentPageCanvas.width = A4_WIDTH_PX;
-        currentPageCanvas.height = A4_HEIGHT_PX;
-        let ctx = currentPageCanvas.getContext('2d');
-        if (ctx) {
-            ctx.fillStyle = 'white';
-            ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
-        }
-        allCanvases.push(currentPageCanvas);
+        
+        const addNewPage = () => {
+          const newCanvas = document.createElement('canvas');
+          newCanvas.width = A4_WIDTH_PX;
+          newCanvas.height = A4_HEIGHT_PX;
+          const ctx = newCanvas.getContext('2d');
+          if (ctx) {
+              ctx.fillStyle = 'white';
+              ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
+          }
+          allCanvases.push(newCanvas);
+          return newCanvas;
+        };
 
+        addNewPage(); // Start with the first page
         let yPos = PADDING_PX;
 
         for (const section of sections) {
@@ -76,20 +81,14 @@ export default function ReportPreviewPage() {
             const ratio = imgWidth / CONTENT_WIDTH;
             const contentHeight = imgHeight / ratio;
 
-            if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX)) {
+            if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX) && yPos > PADDING_PX) {
                 yPos = PADDING_PX;
-                currentPageCanvas = document.createElement('canvas');
-                currentPageCanvas.width = A4_WIDTH_PX;
-                currentPageCanvas.height = A4_HEIGHT_PX;
-                ctx = currentPageCanvas.getContext('2d');
-                if (ctx) {
-                    ctx.fillStyle = 'white';
-                    ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
-                }
-                allCanvases.push(currentPageCanvas);
+                addNewPage();
             }
             
-            ctx = allCanvases[allCanvases.length - 1].getContext('2d');
+            let currentPageCanvas = allCanvases[allCanvases.length - 1];
+            let ctx = currentPageCanvas.getContext('2d');
+
             if (ctx) {
                 const img = await new Promise<HTMLImageElement>(resolve => {
                     const i = document.createElement('img');
