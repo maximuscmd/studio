@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -31,6 +31,12 @@ const initialJobReports: JobReport[] = [
 const JobReportCard = ({ report, onDelete }: { report: JobReport, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
+    const [formattedDate, setFormattedDate] = useState('');
+
+    useEffect(() => {
+        // Format date on the client-side to avoid hydration mismatch
+        setFormattedDate(new Date(report.date).toLocaleDateString());
+    }, [report.date]);
 
     const statusVariant = {
         'In Progress': 'default',
@@ -68,7 +74,7 @@ const JobReportCard = ({ report, onDelete }: { report: JobReport, onDelete: (id:
                     {new Intl.NumberFormat('en-US', { style: 'currency', currency: report.currency }).format(report.totalCost)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    Last update: {new Date(report.date).toLocaleDateString()}
+                    Last update: {formattedDate || '...'}
                 </p>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
