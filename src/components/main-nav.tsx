@@ -13,6 +13,7 @@ export function MainNav() {
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data', label: 'Report Data' },
+    { href: '/gallery', label: 'Gallery' },
   ];
 
   return (
@@ -22,7 +23,20 @@ export function MainNav() {
           <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
         </Link>
       </div>
-
+      <nav className="hidden md:flex items-center gap-4 text-sm">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'text-muted-foreground transition-colors hover:text-foreground',
+                pathname?.startsWith(link.href) && 'text-foreground font-medium'
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+      </nav>
        <div className="md:hidden">
           {/* Mobile menu could be added here in the future */}
        </div>

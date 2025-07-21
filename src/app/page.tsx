@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -23,6 +23,12 @@ export default function Home() {
       href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
+     {
+      title: "Gallery",
+      description: "View the image gallery.",
+      href: "/gallery",
+      icon: <ImageIcon className="w-8 h-8 text-primary" />,
+    },
   ];
 
   return (
@@ -30,7 +36,7 @@ export default function Home() {
       <div className="flex items-center mb-8 gap-3">
         <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
       </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (
           <Link 
             href={feature.href} 
