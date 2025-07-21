@@ -27,6 +27,7 @@ export default function ExpenseReportPage() {
     const [currency, setCurrency] = useState('USD');
     const [currencyList, setCurrencyList] = useState<string[]>([]);
     const [isCurrencyDialogOpen, setIsCurrencyDialogOpen] = useState(false);
+    const [currencySearchValue, setCurrencySearchValue] = useState('');
 
     useEffect(() => {
         // Intl.supportedValuesOf is a client-side API
@@ -42,6 +43,12 @@ export default function ExpenseReportPage() {
              setCurrencyList(['USD', 'EUR', 'JPY', 'IDR', 'GBP']);
         }
     }, []);
+
+    useEffect(() => {
+        if (isCurrencyDialogOpen) {
+            setCurrencySearchValue(currency);
+        }
+    }, [isCurrencyDialogOpen, currency]);
 
     const filteredTransactions = transactions.filter(t => t.currency === currency);
 
@@ -69,7 +76,7 @@ export default function ExpenseReportPage() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="p-0">
-                         <Command>
+                         <Command value={currencySearchValue} onValueChange={setCurrencySearchValue}>
                             <DialogHeader className="p-4 pb-0">
                                 <DialogTitle>Select Currency</DialogTitle>
                             </DialogHeader>
