@@ -52,22 +52,6 @@ export default function ReportPreviewPage() {
         const renderScale = 2;
         let currentY = MARGIN_MM;
 
-        const addContent = async (element: HTMLElement) => {
-            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
-            const imgData = canvas.toDataURL('image/png');
-            const imgWidth = canvas.width;
-            const imgHeight = canvas.height;
-            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-
-            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
-                pdf.addPage();
-                currentY = MARGIN_MM;
-            }
-            
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight + 1;
-        };
-
         const processNode = async (node: ChildNode) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
@@ -87,8 +71,10 @@ export default function ReportPreviewPage() {
                     const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
                     
                     if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
-                        pdf.addPage();
-                        currentY = MARGIN_MM;
+                       if (scaledHeight <= A4_HEIGHT_MM - (MARGIN_MM * 2)) {
+                         pdf.addPage();
+                         currentY = MARGIN_MM;
+                       }
                     }
                     
                     pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
@@ -227,7 +213,9 @@ export default function ReportPreviewPage() {
                     <div className="w-full">
                         <h2 className="text-2xl font-bold text-foreground">{report.title}</h2>
                         <p className="text-muted-foreground text-sm">
-                          {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
+                            {reportCodeText && <span>{reportCodeText}</span>}
+                            <br />
+                            {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
                         </p>
                     </div>
                 </header>
@@ -323,7 +311,7 @@ export default function ReportPreviewPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
                             <div className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2">
                                     {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {report.works?.[0]?.engineer && (
@@ -336,7 +324,7 @@ export default function ReportPreviewPage() {
                             {(report.approvals || []).map((approval, index) => (
                                 <div key={index} className="flex flex-col items-center text-center text-sm">
                                 <h4 className="font-semibold mb-2">Client</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2">
                                     {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-muted-foreground">No Signature</span>}
                                 </div>
                                 {(approval.name || approval.position) && (
@@ -366,8 +354,9 @@ export default function ReportPreviewPage() {
                 </div>
                 <div className="pdf-render-item p-4 pt-0">
                     <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                    <p className="text-lg mt-2 text-black">
-                        {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
+                    <p className="text-lg mt-2 text-black">{reportCodeText}</p>
+                    <p className="text-lg text-black">
+                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
                     </p>
                 </div>
                  <div className="pdf-render-item p-4 pb-0">
@@ -375,11 +364,11 @@ export default function ReportPreviewPage() {
                 </div>
                 <div className="pdf-render-item p-4">
                     <h3 className="text-2xl font-semibold text-black">Client:</h3>
-                    <div className="text-xl space-y-1 mt-2">
+                    <div className="text-lg space-y-1 mt-2">
                        <p className="font-medium text-black">{report.clientName}</p>
-                       <p className="text-lg text-black">Address: {report.client?.address || 'N/A'}</p>
-                       <p className="text-lg text-black">Email: {report.client?.email || 'N/A'}</p>
-                       <p className="text-lg text-black">Phone: {report.client?.phone || 'N/A'}</p>
+                       <p className="text-black">{report.client?.address || 'N/A'}</p>
+                       <p className="text-black">{report.client?.email || 'N/A'}</p>
+                       <p className="text-black">{report.client?.phone || 'N/A'}</p>
                     </div>
                 </div>
 
@@ -456,12 +445,9 @@ export default function ReportPreviewPage() {
             
                 {/* Signature Section */}
                  <div data-pdf-page-break-before="true">
-                     <div className="pdf-render-item p-4 pb-0">
-                        <div className="border-t"></div>
-                    </div>
                     <div className="pdf-render-item p-4 text-left">
                         <h3 className="text-xl font-semibold text-black mt-4">Signature Authorization</h3>
-                        <div className="text-sm text-black mt-1 mb-2">
+                        <div className="text-sm mt-1 mb-2">
                             <p className="text-black">Report Code: {reportCodeText}</p>
                             <p className="text-black">Date: {format(safeDate(report.date), 'PPP')}</p>
                         </div>
