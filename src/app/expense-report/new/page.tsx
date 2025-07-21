@@ -228,15 +228,15 @@ export default function NewExpensePage() {
                                                   setIsClientDialogOpen(false)
                                               }}
                                               >
-                                              {client.name}
                                               <Check
                                                   className={cn(
-                                                  "ml-auto h-4 w-4",
+                                                  "mr-2 h-4 w-4",
                                                   client.name === field.value
                                                       ? "opacity-100"
                                                       : "opacity-0"
                                                   )}
                                               />
+                                              {client.name}
                                               </CommandItem>
                                           ))}
                                           </ScrollArea>
@@ -293,15 +293,15 @@ export default function NewExpensePage() {
                                                   setIsCategoryDialogOpen(false)
                                               }}
                                               >
-                                              {cat.label}
                                               <Check
                                                   className={cn(
-                                                  "ml-auto h-4 w-4",
+                                                  "mr-2 h-4 w-4",
                                                   cat.value === field.value
                                                       ? "opacity-100"
                                                       : "opacity-0"
                                                   )}
                                               />
+                                              {cat.label}
                                               </CommandItem>
                                           ))}
                                       </CommandGroup>
