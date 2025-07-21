@@ -171,6 +171,7 @@ export default function NewTransactionPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4 rounded-md border p-4">
+                <h3 className="text-lg font-medium">Transaction Details</h3>
                 <FormField
                   control={form.control}
                   name="title"
