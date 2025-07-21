@@ -7,11 +7,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report, type Attachment } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Loader2, Camera } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Loader2, Camera, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
 
 // Helper function to chunk an array
@@ -28,6 +29,7 @@ export default function ReportPreviewPage() {
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
   const canvasPreviewRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -49,12 +51,18 @@ export default function ReportPreviewPage() {
     }
   };
 
-  const generatePreview = async () => {
+  const generatePreview = async (isForPdf = false) => {
     const container = document.getElementById('pdf-container');
-    if (!container || !canvasPreviewRef.current || !report) return;
+    if (!container || (canvasPreviewRef.current && !isForPdf)) {
+      // Don't regenerate preview if it's already there unless for PDF
+    }
+    
+    if (!container || !report) return null;
 
-    setIsGenerating(true);
-    if(canvasPreviewRef.current) canvasPreviewRef.current.innerHTML = ''; // Clear previous preview
+    if(!isForPdf) {
+      setIsGenerating(true);
+      if(canvasPreviewRef.current) canvasPreviewRef.current.innerHTML = ''; // Clear previous preview
+    }
 
     try {
         const A4_WIDTH_PX = 595;
@@ -81,7 +89,7 @@ export default function ReportPreviewPage() {
         let ctx = currentPageCanvas.getContext('2d');
         if (!ctx) {
             setIsGenerating(false);
-            return;
+            return null;
         }
 
         const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
@@ -127,24 +135,62 @@ export default function ReportPreviewPage() {
                 ctx.fillText(footerText, A4_WIDTH_PX / 2, A4_HEIGHT_PX - 15);
                 ctx.restore();
             }
-            canvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
-            canvas.style.marginBottom = '1rem';
-            canvas.style.width = '100%';
-            canvas.style.height = 'auto';
-            canvasPreviewRef.current?.appendChild(canvas);
+            if (!isForPdf && canvasPreviewRef.current) {
+              canvas.style.boxShadow = '0 0 10px rgba(0,0,0,0.1)';
+              canvas.style.marginBottom = '1rem';
+              canvas.style.width = '100%';
+              canvas.style.height = 'auto';
+              canvasPreviewRef.current.appendChild(canvas);
+            }
         });
+        
+        return allCanvases;
 
     } catch (error) {
-        console.error("Error generating preview: ", error);
+        console.error("Error generating content: ", error);
         toast({
-            title: "Preview Error",
-            description: "An unexpected error occurred while generating the preview.",
+            title: isForPdf ? "PDF Error" : "Preview Error",
+            description: "An unexpected error occurred while generating the content.",
             variant: "destructive"
         });
+        return null;
     } finally {
-        setIsGenerating(false);
+        if(!isForPdf) setIsGenerating(false);
     }
   };
+
+  const handleSaveAsPdf = async () => {
+    setIsSavingPdf(true);
+    try {
+      const canvases = await generatePreview(true);
+      if (!canvases || canvases.length === 0) {
+        toast({ title: "Error", description: "Could not generate PDF content.", variant: "destructive" });
+        return;
+      }
+      
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+
+      canvases.forEach((canvas, index) => {
+        if (index > 0) {
+          pdf.addPage();
+        }
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      });
+      
+      const fileName = `${reportCodeText.replace(/\//g, '-') || 'report'}.pdf`;
+      pdf.save(fileName);
+
+    } catch (error) {
+      console.error("Error saving PDF:", error);
+      toast({ title: "Error", description: "Failed to save the report as PDF.", variant: "destructive" });
+    } finally {
+      setIsSavingPdf(false);
+    }
+  }
+
 
   const renderLoadingSkeleton = () => (
       <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background">
@@ -188,7 +234,7 @@ export default function ReportPreviewPage() {
     );
   }
   
-  const reportCodeText = report?.client?.code ? `${report.client.code}-${report.reportCode}` : report?.reportCode || 'report';
+  const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || 'report';
 
   return (
     <>
@@ -204,9 +250,13 @@ export default function ReportPreviewPage() {
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
           </div>
           <div className="flex gap-2">
-            <Button onClick={generatePreview} disabled={isGenerating}>
+            <Button onClick={generatePreview} disabled={isGenerating || isSavingPdf}>
               {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
               {isGenerating ? 'Generating...' : 'Generate Preview'}
+            </Button>
+             <Button onClick={handleSaveAsPdf} disabled={isSavingPdf || isGenerating}>
+              {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+              {isSavingPdf ? 'Saving...' : 'Save as PDF'}
             </Button>
             <Button asChild>
               <Link href={`/report-data/${report.id}/edit`}>
@@ -217,7 +267,7 @@ export default function ReportPreviewPage() {
           </div>
         </header>
 
-        {isGenerating && (
+        {(isGenerating) && (
           <div className="flex flex-col items-center justify-center py-16">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
             <p className="text-muted-foreground">Generating page preview, please wait...</p>
@@ -375,3 +425,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
