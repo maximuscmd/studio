@@ -24,8 +24,8 @@ export default function Home() {
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
      {
-      title: "Kumpulan Umum",
-      description: "Lihat koleksi umum.",
+      title: "General Collection",
+      description: "View the general collection.",
       href: "/gallery",
       icon: <ImageIcon className="w-8 h-8 text-primary" />,
     },

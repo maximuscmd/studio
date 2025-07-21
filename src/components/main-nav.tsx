@@ -13,7 +13,7 @@ export function MainNav() {
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data', label: 'Report Data' },
-    { href: '/gallery', label: 'Kumpulan Umum' },
+    { href: '/gallery', label: 'General Collection' },
   ];
 
   return (
