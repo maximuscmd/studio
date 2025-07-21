@@ -99,7 +99,7 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
           name={`transactions.${index}.title`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>Description</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Lunch with Client" {...field} />
               </FormControl>
