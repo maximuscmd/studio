@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, Loader2, Archive, Folder } from 'lucide-react';
-import type { Report, ReportFormData } from '@/lib/schema';
+import { Trash2, Loader2, Archive, Folder, ChevronRight } from 'lucide-react';
+import type { Report, ReportFormData, Folder as FolderType } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
 import { useFolders } from '@/contexts/folder-context';
 import {
@@ -15,14 +15,18 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 
 interface ReportActionsProps {
   selectedReports: Report[];
   onActionComplete: () => void;
+  context?: 'active' | 'archived';
 }
 
-export function ReportActions({ selectedReports, onActionComplete }: ReportActionsProps) {
+export function ReportActions({ selectedReports, onActionComplete, context = 'active' }: ReportActionsProps) {
   const { toast } = useToast();
   const { deleteReports, updateReport, setReportArchived } = useReports();
   const { folders, loading: foldersLoading } = useFolders();
@@ -79,7 +83,7 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
         const movePromises = selectedReports.map(report => {
             const updatedReport = {
                 ...report,
-                isArchived: true,
+                isArchived: true, // Always ensure it's archived when moved
                 folderId: folderId ?? undefined,
             };
             const { id, createdAt, updatedAt, ...reportFormData } = updatedReport;
@@ -88,7 +92,7 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
         await Promise.all(movePromises);
         toast({
             title: 'Reports Moved',
-            description: `${selectedReports.length} report(s) have been moved to the selected folder.`,
+            description: `${selectedReports.length} report(s) have been moved.`,
         });
         onActionComplete();
     } catch (error) {
@@ -98,7 +102,37 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
         setIsMoving(false);
     }
   };
-
+  
+  const renderFolderMenuItems = (parentId: string | null = null) => {
+    const currentLevelFolders = folders.filter(f => f.parentId === parentId);
+    
+    return currentLevelFolders.map((folder) => {
+      const subFolders = folders.filter(f => f.parentId === folder.id);
+      if (subFolders.length > 0) {
+        return (
+          <DropdownMenuSub key={folder.id}>
+            <DropdownMenuSubTrigger>
+              <Folder className="mr-2 h-4 w-4" />
+              <span>{folder.name}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onSelect={() => handleMoveToFolder(folder.id)}>
+                <Folder className="mr-2 h-4 w-4" />
+                (Root of {folder.name})
+              </DropdownMenuItem>
+              {renderFolderMenuItems(folder.id)}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        );
+      }
+      return (
+        <DropdownMenuItem key={folder.id} onSelect={() => handleMoveToFolder(folder.id)}>
+          <Folder className="mr-2 h-4 w-4" />
+          {folder.name}
+        </DropdownMenuItem>
+      );
+    });
+  };
 
   return (
     <div className="flex items-center gap-2">
@@ -109,7 +143,7 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
              Move ({selectedReports.length})
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent>
+        <DropdownMenuContent align="end">
           <DropdownMenuLabel>Move to Folder</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {foldersLoading ? (
@@ -117,24 +151,22 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
           ) : (
             <>
               <DropdownMenuItem onSelect={() => handleMoveToFolder(null)}>(Unfiled)</DropdownMenuItem>
-              {folders.map((folder) => (
-                <DropdownMenuItem key={folder.id} onSelect={() => handleMoveToFolder(folder.id)}>
-                  {folder.name}
-                </DropdownMenuItem>
-              ))}
+              {renderFolderMenuItems(null)}
             </>
           )}
         </DropdownMenuContent>
        </DropdownMenu>
 
-       <Button variant="outline" onClick={handleArchiveSelected} disabled={isArchiving || selectedReports.length === 0}>
-        {isArchiving ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-          <Archive className="mr-2 h-4 w-4" />
-        )}
-        Archive ({selectedReports.length})
-      </Button>
+       {context === 'active' && (
+         <Button variant="outline" onClick={handleArchiveSelected} disabled={isArchiving || selectedReports.length === 0}>
+          {isArchiving ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Archive className="mr-2 h-4 w-4" />
+          )}
+          Archive ({selectedReports.length})
+        </Button>
+       )}
 
       <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedReports.length === 0}>
         {isDeleting ? (
@@ -147,3 +179,5 @@ export function ReportActions({ selectedReports, onActionComplete }: ReportActio
     </div>
   );
 }
+
+    

@@ -14,12 +14,8 @@ import type { Report } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useFolders } from '@/contexts/folder-context';
 import { FolderDialog } from '@/components/folder-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Checkbox } from '@/components/ui/checkbox';
+import { ReportActions } from '@/components/report-actions';
 
 const safeFormatDate = (date: any) => {
     try {
@@ -31,9 +27,8 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-const ArchivedReportCard = ({ report }: { report: Report }) => {
-    const { deleteReport, setReportArchived, updateReport } = useReports();
-    const { folders } = useFolders();
+const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report: Report; isSelected: boolean; onSelectionChange: (id: string, checked: boolean) => void; }) => {
+    const { deleteReport, setReportArchived } = useReports();
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
     const [isRestoring, setIsRestoring] = useState(false);
@@ -61,26 +56,20 @@ const ArchivedReportCard = ({ report }: { report: Report }) => {
            toast({ title: 'Error', description: 'Failed to restore report.', variant: 'destructive' });
         }
     }
-
-    const handleMoveToFolder = async (folderId: string) => {
-      try {
-        const updatedReport = { ...report, folderId: folderId };
-        // The updateReport function expects ReportFormData, so we need to ensure the type matches
-        // by removing properties not in ReportFormData.
-        const { id, createdAt, updatedAt, isArchived, ...reportFormData } = updatedReport;
-        await updateReport(id, reportFormData);
-        toast({ title: 'Report Moved', description: `Report has been moved to the selected folder.` });
-      } catch (error) {
-        console.error("Error moving report: ", error);
-        toast({ title: 'Error', description: 'Failed to move report.', variant: 'destructive' });
-      }
-    };
     
     const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
     
     return (
-        <Card className="flex flex-col relative bg-muted/40 hover:bg-muted/60 transition-colors">
-          <CardHeader>
+        <Card className={`flex flex-col relative bg-muted/40 hover:bg-muted/60 transition-colors ${isSelected ? 'ring-2 ring-primary' : ''}`}>
+          <div className="absolute top-3 left-3 z-10">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={(checked) => onSelectionChange(report.id, !!checked)}
+              aria-label={`Select report ${report.title}`}
+              className="bg-background"
+            />
+          </div>
+          <CardHeader className="pt-8">
             <Link href={`/report-data/${report.id}`} className="hover:underline">
               <CardTitle>{report.title || 'Report'}</CardTitle>
             </Link>
@@ -112,21 +101,6 @@ const ArchivedReportCard = ({ report }: { report: Report }) => {
             )}
           </CardContent>
            <CardFooter className="flex flex-wrap justify-end gap-2 !p-3 !pt-0 mt-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={folders.length === 0}>
-                    <Folder className="h-4 w-4 md:mr-2" />
-                    <span className="hidden md:inline">Move</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  {folders.map((folder) => (
-                    <DropdownMenuItem key={folder.id} onSelect={() => handleMoveToFolder(folder.id)}>
-                      {folder.name}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/report-data/${report.id}`}>
                     <Eye className="h-4 w-4 md:mr-2" />
@@ -199,8 +173,22 @@ export default function ReportArchivePage() {
   const { reports, loading: reportsLoading } = useReports();
   const { folders, loading: foldersLoading } = useFolders();
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
-
+  const [selectedReports, setSelectedReports] = useState<Report[]>([]);
+  
   const loading = reportsLoading || foldersLoading;
+
+  const handleSelectionChange = (reportId: string, checked: boolean) => {
+    setSelectedReports(prev => {
+        if (checked) {
+            const reportToAdd = reports.find(r => r.id === reportId);
+            return reportToAdd ? [...prev, reportToAdd] : prev;
+        } else {
+            return prev.filter(r => r.id !== reportId);
+        }
+    });
+  };
+
+  const clearSelection = () => setSelectedReports([]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -225,6 +213,7 @@ export default function ReportArchivePage() {
   const archivedReports = reports.filter(r => r.isArchived);
   const reportsNotInFolders = archivedReports.filter(r => !r.folderId);
   const rootFolders = folders.filter(f => !f.parentId);
+  const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
   return (
     <>
@@ -285,8 +274,19 @@ export default function ReportArchivePage() {
 
         <Card>
           <CardHeader>
-              <CardTitle>Unfiled Reports</CardTitle>
-              <CardDescription>These reports are archived and not in any folder. You can restore, delete, or move them into a folder.</CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Unfiled Reports</CardTitle>
+                <CardDescription>These reports are archived and not in any folder. You can restore, delete, or move them into a folder.</CardDescription>
+              </div>
+              {selectedReports.length > 0 && (
+                <ReportActions 
+                  selectedReports={selectedReports}
+                  onActionComplete={clearSelection}
+                  context="archived"
+                />
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             {loading && reports.length === 0 ? (
@@ -300,7 +300,12 @@ export default function ReportArchivePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {reportsNotInFolders.map((report) => (
-                    <ArchivedReportCard key={report.id} report={report} />
+                    <ArchivedReportCard 
+                      key={report.id} 
+                      report={report} 
+                      isSelected={selectedReportIds.has(report.id)}
+                      onSelectionChange={handleSelectionChange}
+                    />
                 ))}
               </div>
             )}
@@ -311,3 +316,5 @@ export default function ReportArchivePage() {
     </>
   );
 }
+
+    
