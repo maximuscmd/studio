@@ -373,7 +373,7 @@ export default function ReportPreviewPage() {
                 <div className="relative h-[1123px] w-[794px] p-4 flex flex-col pdf-render-item">
                     <div className="absolute inset-0 flex items-center justify-center z-0">
                         <h2 className="text-8xl font-bold transform -rotate-12 text-gray-200 break-words text-center leading-none">
-                            report details and authorization
+                            Report details and Authorization
                         </h2>
                     </div>
 
