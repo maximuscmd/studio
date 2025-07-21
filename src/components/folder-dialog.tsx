@@ -20,6 +20,7 @@ import { useFolders } from '@/contexts/folder-context';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { folderSchema } from '@/lib/schema';
+import { useRouter } from 'next/navigation';
 
 interface FolderDialogProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ type FolderFormValues = z.infer<typeof folderSchema>;
 export function FolderDialog({ isOpen, onClose }: FolderDialogProps) {
   const { addFolder } = useFolders();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
 
   const form = useForm<FolderFormValues>({
     resolver: zodResolver(folderSchema),
@@ -45,6 +47,7 @@ export function FolderDialog({ isOpen, onClose }: FolderDialogProps) {
       await addFolder(data.name);
       form.reset();
       onClose();
+      router.push('/report-data/archive'); // Navigate to root archive page
     } catch (error) {
       console.error(error);
     } finally {
