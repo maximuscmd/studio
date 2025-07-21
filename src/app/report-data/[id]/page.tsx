@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -51,7 +51,7 @@ export default function ReportPreviewPage() {
         
         const renderScale = 2;
         let currentY = MARGIN_MM;
-        
+
         const addContent = async (element: HTMLElement) => {
             const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
             const imgData = canvas.toDataURL('image/png');
@@ -65,19 +65,35 @@ export default function ReportPreviewPage() {
             }
             
             pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight + 2; // Add a bit of space after each section
+            currentY += scaledHeight + 1;
         };
-        
+
         const processNode = async (node: ChildNode) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
-                if (element.hasAttribute('data-pdf-page-break-before')) {
-                    pdf.addPage();
-                    currentY = MARGIN_MM;
-                }
                 
+                if (element.hasAttribute('data-pdf-page-break-before')) {
+                    if (currentY > MARGIN_MM) { // Only add a new page if it's not the first page
+                        pdf.addPage();
+                        currentY = MARGIN_MM;
+                    }
+                }
+
                 if (element.classList.contains('pdf-render-item')) {
-                     await addContent(element);
+                    const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
+                    const imgData = canvas.toDataURL('image/png');
+                    const imgWidth = canvas.width;
+                    const imgHeight = canvas.height;
+                    const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+                    
+                    if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+                        pdf.addPage();
+                        currentY = MARGIN_MM;
+                    }
+                    
+                    pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+                    currentY += scaledHeight + 0; // No extra space, let the element's margin/padding control it.
+                
                 } else {
                     for (const childNode of Array.from(element.childNodes)) {
                         await processNode(childNode);
@@ -340,7 +356,7 @@ export default function ReportPreviewPage() {
       </main>
       
       {/* Hidden container for PDF rendering */}
-      <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white text-black font-sans">
+      <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans">
         <div ref={pdfContainerRef}>
             {report && (
             <>
@@ -349,8 +365,8 @@ export default function ReportPreviewPage() {
                     <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                 </div>
                 <div className="pdf-render-item p-4 pt-0">
-                    <h2 className="text-4xl font-bold leading-none">{report.title}</h2>
-                    <p className="text-lg mt-2">
+                    <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
+                    <p className="text-lg mt-2 text-black">
                         {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
                     </p>
                 </div>
@@ -358,12 +374,12 @@ export default function ReportPreviewPage() {
                     <div className="border-t"></div>
                 </div>
                 <div className="pdf-render-item p-4">
-                    <h3 className="text-2xl font-semibold">Client:</h3>
+                    <h3 className="text-2xl font-semibold text-black">Client:</h3>
                     <div className="text-xl space-y-1 mt-2">
-                       <p className="font-medium">{report.clientName}</p>
-                       <p className="text-lg">Address: {report.client?.address || 'N/A'}</p>
-                       <p className="text-lg">Email: {report.client?.email || 'N/A'}</p>
-                       <p className="text-lg">Phone: {report.client?.phone || 'N/A'}</p>
+                       <p className="font-medium text-black">{report.clientName}</p>
+                       <p className="text-lg text-black">Address: {report.client?.address || 'N/A'}</p>
+                       <p className="text-lg text-black">Email: {report.client?.email || 'N/A'}</p>
+                       <p className="text-lg text-black">Phone: {report.client?.phone || 'N/A'}</p>
                     </div>
                 </div>
 
@@ -376,28 +392,22 @@ export default function ReportPreviewPage() {
                         <div className="p-4">
                             <div className="pdf-render-item pb-4">
                                 <div className="flex justify-between items-start">
-                                    <h3 className="text-xl font-semibold">Work Entry #{workIndex + 1}</h3>
-                                    {work.date && <p className="text-sm">Date: {format(safeDate(work.date), 'PPP')}</p>}
+                                    <h3 className="text-xl font-semibold text-black">Work Entry #{workIndex + 1}</h3>
+                                    {work.date && <p className="text-sm text-black">Date: {format(safeDate(work.date), 'PPP')}</p>}
                                 </div>
                             </div>
-                            <div className="pdf-render-item grid grid-cols-2 gap-x-8">
+                             <div className="pdf-render-item grid grid-cols-2 gap-x-8">
                                 <div>
-                                    <p className="text-base">Engineer</p>
-                                    <p className="text-lg font-medium">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && (
-                                        <div className="mt-2">
-                                            <p className="text-base">Specialization</p>
-                                            <p className="text-lg font-medium">{work.engineer.specialization}</p>
-                                        </div>
-                                    )}
+                                    <p className="text-base text-black">Engineer</p>
+                                    <p className="text-lg font-medium text-black">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                    <div className="mt-2">
+                                        <p className="text-base text-black">Specialization</p>
+                                        <p className="text-lg font-medium text-black">{work.engineer.specialization || 'N/A'}</p>
+                                    </div>
                                 </div>
                                 <div>
-                                    {work.machineName && (
-                                        <>
-                                            <p className="text-base">Machine Details</p>
-                                            <p className="text-lg font-medium">{work.machineName}</p>
-                                        </>
-                                    )}
+                                    <p className="text-base text-black">Machine Details</p>
+                                    <p className="text-lg font-medium text-black">{work.machineName || 'N/A'}</p>
                                 </div>
                             </div>
                         </div>
@@ -406,8 +416,8 @@ export default function ReportPreviewPage() {
                             <div key={`pdf-activity-${activityIndex}`} className="px-4">
                                 <div className="pdf-render-item pt-4">
                                     <div className="flex justify-between items-center rounded-md p-2">
-                                        <h4 className="font-semibold text-base">Activity #{activityIndex+1}</h4>
-                                        <div className="grid grid-cols-3 gap-2 text-sm text-right">
+                                        <h4 className="font-semibold text-base text-black">Activity #{activityIndex+1}</h4>
+                                        <div className="grid grid-cols-3 gap-2 text-sm text-right text-black">
                                             <div><p className="font-medium">Start</p><p>{activity.startTime || 'N/A'}</p></div>
                                             <div><p className="font-medium">End</p><p>{activity.endTime || 'N/A'}</p></div>
                                             <div><p className="font-medium">Total</p><p>{activity.totalTime || 'N/A'}</p></div>
@@ -415,12 +425,12 @@ export default function ReportPreviewPage() {
                                     </div>
                                 </div>
                                 <div className="pdf-render-item mt-1">
-                                    <div className="p-4 border rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
+                                    <div className="p-4 border rounded-md text-sm min-h-[100px] text-black"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
                             
                                 {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
                                     <div key={`pdf-att-chunk-${chunkIndex}`} className="pdf-render-item mt-4">
-                                        <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
+                                        <h5 className="font-semibold text-sm mb-2 text-black">Attachments:</h5>
                                         <div className="grid grid-cols-4 gap-4">
                                             {chunk.map((att, attIndex) => (
                                                 <div key={`pdf-att-${chunkIndex}-${attIndex}`} className="flex flex-col gap-2">
@@ -433,7 +443,7 @@ export default function ReportPreviewPage() {
                                                             </div>
                                                         )}
                                                     </div>
-                                                    {att.comment && <div className="text-xs text-center whitespace-pre-wrap">{att.comment}</div>}
+                                                    {att.comment && <div className="text-xs text-center whitespace-pre-wrap text-black">{att.comment}</div>}
                                                 </div>
                                             ))}
                                         </div>
@@ -452,8 +462,8 @@ export default function ReportPreviewPage() {
                     <div className="pdf-render-item p-4 text-left">
                         <h3 className="text-xl font-semibold text-black mt-4">Signature Authorization</h3>
                         <div className="text-sm text-black mt-1 mb-2">
-                          <p>{`Report Code: ${reportCodeText}`}</p>
-                          <p>{`Date: ${format(safeDate(report.date), 'PPP')}`}</p>
+                          <p>Report Code: {reportCodeText}</p>
+                          <p>Date: {format(safeDate(report.date), 'PPP')}</p>
                         </div>
                         <p className="text-xs text-black italic mb-6">
                             This authorization is automatically generated by the system in realtime based on when this document was created.
@@ -462,27 +472,27 @@ export default function ReportPreviewPage() {
                     <div className="pdf-render-item p-4">
                         <div className="flex flex-row justify-around items-start">
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                <h4 className="font-semibold mb-2">Engineer</h4>
+                                <h4 className="font-semibold mb-2 text-black">Engineer</h4>
                                 <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
-                                    {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs">No Signature</span>}
+                                    {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-black">No Signature</span>}
                                 </div>
                                 {report.works?.[0]?.engineer && (
                                     <div className="pt-2 text-center mt-2">
-                                        <p className="font-medium leading-none">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                        <p className="text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                        <p className="font-medium leading-none text-black">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                        <p className="text-xs text-black">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                     </div>
                                 )}
                             </div>
                             {(report.approvals || []).map((approval, index) => (
                                 <div key={`pdf-approval-${index}`} className="flex flex-col items-center text-center text-sm w-1/3">
-                                <h4 className="font-semibold mb-2">Client</h4>
+                                <h4 className="font-semibold mb-2 text-black">Client</h4>
                                 <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
-                                    {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs">No Signature</span>}
+                                    {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-black">No Signature</span>}
                                 </div>
                                 {(approval.name || approval.position) && (
                                     <div className="pt-2 text-center mt-2">
-                                        <p className="font-medium leading-none">{approval.name || ' '}</p>
-                                        <p className="text-xs">{approval.position || ' '}</p>
+                                        <p className="font-medium leading-none text-black">{approval.name || ' '}</p>
+                                        <p className="text-xs text-black">{approval.position || ' '}</p>
                                     </div>
                                 )}
                                 </div>
