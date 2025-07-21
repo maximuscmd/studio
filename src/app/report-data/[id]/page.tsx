@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -12,8 +12,8 @@ import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ReportPreviewPage() {
@@ -47,13 +47,14 @@ export default function ReportPreviewPage() {
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
 
     try {
-        const A4_WIDTH_PX = 794;
-        const A4_HEIGHT_PX = 1123;
-        const PADDING_PX = 40;
-        const FOOTER_HEIGHT_PX = 40;
-        const CONTENT_HEIGHT_PX = A4_HEIGHT_PX - (PADDING_PX * 2) - FOOTER_HEIGHT_PX;
-        
-        const pdf = new jsPDF('p', 'px', 'a4');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const A4_WIDTH_MM = 210;
+        const A4_HEIGHT_MM = 297;
+        const MARGIN_MM = 20;
+
+        const CONTENT_WIDTH_MM = A4_WIDTH_MM - (MARGIN_MM * 2);
+        const CONTENT_HEIGHT_MM = A4_HEIGHT_MM - (MARGIN_MM * 2);
+
         const renderScale = 3;
 
         const addSectionToPdf = async (element: HTMLElement, yPosition: number): Promise<{ newY: number, addedPage: boolean }> => {
@@ -61,31 +62,30 @@ export default function ReportPreviewPage() {
             const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: null, logging: false, useCORS: true });
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
-            const scaledWidth = A4_WIDTH_PX - (PADDING_PX * 2);
-            const scaledHeight = (imgHeight * scaledWidth) / imgWidth;
+            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-            if (yPosition + scaledHeight > CONTENT_HEIGHT_PX + PADDING_PX) {
+            if (yPosition + scaledHeight > CONTENT_HEIGHT_MM + MARGIN_MM) {
                 pdf.addPage();
-                yPosition = PADDING_PX;
+                yPosition = MARGIN_MM;
                 pageAdded = true;
             }
 
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', PADDING_PX, yPosition, scaledWidth, scaledHeight);
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_MM, yPosition, CONTENT_WIDTH_MM, scaledHeight);
             return { newY: yPosition + scaledHeight, addedPage: pageAdded };
         };
 
         // --- Section 1: Client Info (Always on Page 1) ---
         if (pdfClientRef.current) {
-            await addSectionToPdf(pdfClientRef.current, PADDING_PX);
+            await addSectionToPdf(pdfClientRef.current, MARGIN_MM);
         }
 
         // --- Section 2: Work Entries (Starts on a new page) ---
         pdf.addPage();
-        let currentY = PADDING_PX;
+        let currentY = MARGIN_MM;
 
         for (const workRef of pdfWorkRefs.current) {
             if (workRef) {
-                const { newY, addedPage } = await addSectionToPdf(workRef, currentY);
+                const { newY } = await addSectionToPdf(workRef, currentY);
                 currentY = newY;
             }
         }
@@ -93,9 +93,9 @@ export default function ReportPreviewPage() {
         // --- Section 3: Signatures (Starts on a new page) ---
         if (pdfSignatureRef.current) {
              pdf.addPage();
-             await addSectionToPdf(pdfSignatureRef.current, PADDING_PX);
+             await addSectionToPdf(pdfSignatureRef.current, MARGIN_MM);
         }
-
+        
         // --- Add Footer and Page Numbers ---
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
@@ -105,16 +105,15 @@ export default function ReportPreviewPage() {
             
             // Report Code
             const codeText = `Report Code: ${reportCodeText}`;
-            pdf.text(codeText, PADDING_PX, A4_HEIGHT_PX - PADDING_PX + 10);
+            pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
             
             // Page Number
             const pageText = `Page ${i} of ${totalPages}`;
             const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-            pdf.text(pageText, A4_WIDTH_PX - PADDING_PX - pageTextWidth, A4_HEIGHT_PX - PADDING_PX + 10);
+            pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
         }
 
-
-        const fileName = `${reportCodeText.replace(/\//g, '-')}.pdf`;
+        const fileName = `${reportCodeText.replace(/\//g, '-') || 'report'}.pdf`;
         pdf.save(fileName);
 
         toast({ title: 'PDF Saved', description: `Successfully saved as ${fileName}` });
@@ -125,9 +124,8 @@ export default function ReportPreviewPage() {
     } finally {
         setIsSavingPdf(false);
     }
-};
-
-
+  };
+  
   const safeDate = (d: any) => {
     try {
       const date = d instanceof Date ? d : new Date(d);
@@ -355,7 +353,7 @@ export default function ReportPreviewPage() {
         {report && (
           <>
             {/* Section 1: Client Info */}
-            <div ref={pdfClientRef} className="p-10 pb-6">
+            <div ref={pdfClientRef} className="p-4 pb-2">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
@@ -388,7 +386,7 @@ export default function ReportPreviewPage() {
 
             {/* Section 2: Work Entries */}
             {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-10 pb-6">
+                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4 pb-2">
                     <div className="my-2 border-t border-gray-200"></div>
                     <section>
                     <div className="flex justify-between items-start mb-4">
@@ -454,7 +452,7 @@ export default function ReportPreviewPage() {
             
             {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div ref={pdfSignatureRef} className="p-10 pb-6">
+                <div ref={pdfSignatureRef} className="p-4 pb-2">
                 <div className="my-2 border-t border-gray-200"></div>
                 <section>
                     <h3 className="font-semibold text-xl text-gray-900 mb-4">Signatures</h3>
