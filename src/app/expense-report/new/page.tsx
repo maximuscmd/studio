@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,10 +39,13 @@ const categories = [
 
 export default function NewExpensePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { clients } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
+  
+  const defaultCurrency = searchParams.get('currency') || 'USD';
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -53,6 +56,7 @@ export default function NewExpensePage() {
       category: '',
       description: '',
       clientName: '',
+      currency: defaultCurrency,
     },
   });
 
@@ -63,7 +67,7 @@ export default function NewExpensePage() {
     
     toast({
       title: 'Transaction Added',
-      description: `A new ${data.type} of $${data.amount} has been recorded.`,
+      description: `A new ${data.type} of ${data.currency} ${data.amount} has been recorded.`,
     });
 
     // Simulate async operation
@@ -168,7 +172,7 @@ export default function NewExpensePage() {
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount</FormLabel>
+                      <FormLabel>Amount ({form.watch('currency')})</FormLabel>
                       <FormControl>
                         <Input type="number" step="0.01" placeholder="0.00" {...field} />
                       </FormControl>
