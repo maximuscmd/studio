@@ -370,35 +370,36 @@ export default function ReportPreviewPage() {
         <div ref={pdfContainerRef}>
             {report && (
             <>
-                {/* Client Section */}
-                 <div className="pdf-render-item p-4">
-                     <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
-                 </div>
-                 <div className="pdf-render-item p-4 pt-0">
-                     <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                      <div className="text-lg text-black leading-tight">
-                         <div>{reportCodeText}</div>
-                         <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
-                     </div>
-                 </div>
-                  <div className="pdf-render-item p-4 pb-0">
-                     <div className="border-t"></div>
-                 </div>
-                 <div className="pdf-render-item p-4">
-                     <h3 className="text-2xl font-semibold text-black">Client:</h3>
-                     <div className="space-y-1 mt-2">
-                        <p className="text-xl font-medium text-black">{report.clientName}</p>
-                        <p className="text-xl font-medium text-black">{report.client?.address || 'N/A'}</p>
-                        <p className="text-xl font-medium text-black">{report.client?.email || 'N/A'}</p>
-                        <p className="text-xl font-medium text-black">{report.client?.phone || 'N/A'}</p>
-                     </div>
-                 </div>
-
-                <div className="pdf-render-item p-8 my-16">
-                    <div className="flex items-center justify-center">
-                        <h2 className="text-5xl font-bold transform -rotate-12 text-gray-200">
+                <div className="relative h-[1123px] w-[794px] p-4 flex flex-col pdf-render-item">
+                    <div className="absolute inset-0 flex items-center justify-center z-0">
+                        <h2 className="text-8xl font-bold transform -rotate-12 text-gray-200 break-words text-center leading-none">
                             report details and authorization
                         </h2>
+                    </div>
+
+                    <div className="relative z-10">
+                        <div className="p-4">
+                             <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
+                        </div>
+                        <div className="p-4 pt-0">
+                             <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
+                              <div className="text-lg text-black leading-tight">
+                                 <div>{reportCodeText}</div>
+                                 <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
+                             </div>
+                        </div>
+                        <div className="p-4 pb-0">
+                             <div className="border-t"></div>
+                        </div>
+                        <div className="p-4">
+                             <h3 className="text-2xl font-semibold text-black">Client:</h3>
+                             <div className="space-y-1 mt-2">
+                                <p className="text-xl font-medium text-black">{report.clientName}</p>
+                                <p className="text-xl font-medium text-black">{report.client?.address || 'N/A'}</p>
+                                <p className="text-xl font-medium text-black">{report.client?.email || 'N/A'}</p>
+                                <p className="text-xl font-medium text-black">{report.client?.phone || 'N/A'}</p>
+                             </div>
+                        </div>
                     </div>
                 </div>
 
