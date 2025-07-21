@@ -51,55 +51,44 @@ export default function ReportPreviewPage() {
         const A4_WIDTH_MM = 210;
         const A4_HEIGHT_MM = 297;
         const MARGIN_MM = 20;
-        const SECTION_GAP_MM = 10; // 1cm gap between sections
+        const SECTION_GAP_MM = 10;
 
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - (MARGIN_MM * 2);
         const CONTENT_HEIGHT_MM = A4_HEIGHT_MM - (MARGIN_MM * 2);
-
+        
         const renderScale = 3;
+        let currentY = MARGIN_MM;
+        let pageNumber = 1;
 
-        const addSectionToPdf = async (element: HTMLElement, yPosition: number): Promise<number> => {
+        const addSectionToPdf = async (element: HTMLElement | null, addGap: boolean = true): Promise<void> => {
+            if (!element) return;
+            
             const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: null, logging: false, useCORS: true });
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-            let finalYPosition = yPosition;
-            if (yPosition + scaledHeight > CONTENT_HEIGHT_MM + MARGIN_MM) {
+            if (currentY + scaledHeight > CONTENT_HEIGHT_MM + MARGIN_MM) {
                 pdf.addPage();
-                finalYPosition = MARGIN_MM;
+                pageNumber++;
+                currentY = MARGIN_MM;
             }
 
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_MM, finalYPosition, CONTENT_WIDTH_MM, scaledHeight);
-            return finalYPosition + scaledHeight;
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+            currentY += scaledHeight;
+            if (addGap) {
+              currentY += SECTION_GAP_MM;
+            }
         };
 
-        // --- Section 1: Client Info (Always on Page 1) ---
-        if (pdfClientRef.current) {
-            await addSectionToPdf(pdfClientRef.current, MARGIN_MM);
-        }
-
-        // --- Section 2: Work Entries (Starts on a new page) ---
-        pdf.addPage();
-        let currentY = MARGIN_MM;
+        // --- Render Sections Sequentially ---
+        await addSectionToPdf(pdfClientRef.current, true);
 
         for (const workRef of pdfWorkRefs.current) {
-            if (workRef) {
-                const elementHeight = (await html2canvas(workRef, { scale: renderScale })).height * CONTENT_WIDTH_MM / (await html2canvas(workRef, { scale: renderScale })).width;
-                if (currentY + elementHeight > CONTENT_HEIGHT_MM + MARGIN_MM) {
-                    pdf.addPage();
-                    currentY = MARGIN_MM;
-                }
-                const newY = await addSectionToPdf(workRef, currentY);
-                currentY = newY + SECTION_GAP_MM;
-            }
+            await addSectionToPdf(workRef, true);
         }
 
-        // --- Section 3: Signatures (Starts on a new page) ---
-        if (pdfSignatureRef.current) {
-             pdf.addPage();
-             await addSectionToPdf(pdfSignatureRef.current, MARGIN_MM);
-        }
+        await addSectionToPdf(pdfSignatureRef.current, false);
         
         // --- Add Footer and Page Numbers ---
         const totalPages = pdf.getNumberOfPages();
@@ -108,11 +97,9 @@ export default function ReportPreviewPage() {
             pdf.setFontSize(8);
             pdf.setTextColor(150);
             
-            // Report Code
             const codeText = `Report Code: ${reportCodeText}`;
             pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
             
-            // Page Number
             const pageText = `Page ${i} of ${totalPages}`;
             const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
             pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
@@ -498,5 +485,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-    
