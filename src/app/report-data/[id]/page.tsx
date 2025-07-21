@@ -82,6 +82,15 @@ export default function ReportPreviewPage() {
                 }
 
                 if (element.classList.contains('pdf-render-item')) {
+                    const elementHeight = (element.offsetHeight / 96) * 25.4 * renderScale;
+                    const scaledHeight = (elementHeight * CONTENT_WIDTH_MM) / ((element.offsetWidth) * renderScale);
+                    
+                    if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+                       if (scaledHeight < (A4_HEIGHT_MM - MARGIN_MM * 2)) {
+                           pdf.addPage();
+                           currentY = MARGIN_MM;
+                       }
+                    }
                     await addContent(element);
                 
                 } else {
@@ -359,7 +368,7 @@ export default function ReportPreviewPage() {
                 </div>
                 <div className="pdf-render-item p-4 pt-0">
                     <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                    <div className="space-y-0.5 mt-1">
+                    <div className="mt-1">
                       <p className="text-lg text-black">{reportCodeText}</p>
                       <p className="text-lg text-black">
                           {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
