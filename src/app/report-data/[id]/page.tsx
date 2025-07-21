@@ -68,22 +68,19 @@ export default function ReportPreviewPage() {
           return { canvas: newCanvas, yPos: PADDING_PX };
         };
 
-        let { canvas: currentPageCanvas, yPos } = addNewPage();
+        let { yPos } = addNewPage();
         let lastGroup = '';
 
         const sections = Array.from(container.querySelectorAll('[data-section="true"]')) as HTMLElement[];
 
         for (const section of sections) {
             const currentGroup = section.getAttribute('data-group') || '';
-            if (currentGroup && currentGroup !== lastGroup) {
+            if (currentGroup && currentGroup !== lastGroup && yPos > PADDING_PX) {
                 // If it's a new group and the page isn't empty, force a new page.
-                if (yPos > PADDING_PX) {
-                  let newPageResult = addNewPage();
-                  currentPageCanvas = newPageResult.canvas;
-                  yPos = newPageResult.yPos;
-                }
-                lastGroup = currentGroup;
+                let newPageResult = addNewPage();
+                yPos = newPageResult.yPos;
             }
+            lastGroup = currentGroup;
 
             const sectionCanvas = await html2canvas(section, { scale: 2, useCORS: true, allowTaint: true, logging: false });
             const imgData = sectionCanvas.toDataURL('image/png');
@@ -92,13 +89,13 @@ export default function ReportPreviewPage() {
             const ratio = imgWidth / CONTENT_WIDTH;
             const contentHeight = imgHeight / ratio;
 
-            if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX) && yPos > PADDING_PX) {
+            if (yPos + contentHeight > (A4_HEIGHT_PX - PADDING_PX)) {
                 let newPageResult = addNewPage();
-                currentPageCanvas = newPageResult.canvas;
                 yPos = newPageResult.yPos;
             }
             
-            let ctx = allCanvases[allCanvases.length - 1].getContext('2d');
+            let currentPageCanvas = allCanvases[allCanvases.length - 1];
+            let ctx = currentPageCanvas.getContext('2d');
 
             if (ctx) {
                 const img = await new Promise<HTMLImageElement>(resolve => {
