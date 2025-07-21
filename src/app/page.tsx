@@ -42,7 +42,7 @@ export default function Home() {
                 <div className="bg-primary/10 p-3 rounded-full">
                   {feature.icon}
                 </div>
-                <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
+                <CardTitle className="font-headline text-xl text-primary">{feature.title}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">{feature.description}</p>
