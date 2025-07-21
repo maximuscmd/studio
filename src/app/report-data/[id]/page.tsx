@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Building, Calendar, Mail, Phone, MapPin, Briefcase, HardHat, Clock, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Calendar, Mail, Phone, MapPin, Briefcase, HardHat, Clock, Save, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -210,7 +210,7 @@ export default function ReportPreviewPage() {
                         <p className="text-muted-foreground text-sm">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                         {report.reportCode && report.date && <span className="mx-2">·</span>}
-                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                        {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
                         </p>
                     </div>
                 </header>
@@ -223,9 +223,9 @@ export default function ReportPreviewPage() {
                             {report.client && (
                                 <div className="text-muted-foreground text-xs space-y-1 mt-1">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
-                                {report.client.email && <span>{report.client.email}</span>}
-                                {report.client.phone && <span>{report.client.phone}</span>}
-                                {report.client.address && <span>{report.client.address}</span>}
+                                {report.client.email && <span>Email: {report.client.email}</span>}
+                                {report.client.phone && <span>Phone: {report.client.phone}</span>}
+                                {report.client.address && <span>Address: {report.client.address}</span>}
                                 </div>
                             )}
                         </div>
@@ -238,14 +238,14 @@ export default function ReportPreviewPage() {
                         <section>
                         <div className="flex justify-between items-start mb-4">
                             <h3 className="font-semibold text-xl text-foreground">Work Entry #{workIndex + 1}</h3>
-                            {work.date && <p className="text-sm text-muted-foreground">{format(safeDate(work.date), 'PPP')}</p>}
+                            {work.date && <p className="text-sm text-muted-foreground">Date: {format(safeDate(work.date), 'PPP')}</p>}
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm mb-4">
                             <div className="space-y-1">
                                 <h4 className="font-semibold">Engineer</h4>
                                 <div className="pl-6">
                                     <p className="font-medium text-foreground">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && <p className="text-muted-foreground text-xs">{work.engineer.specialization}</p>}
+                                    {work.engineer.specialization && <p className="text-muted-foreground text-xs">Specialization: {work.engineer.specialization}</p>}
                                 </div>
                             </div>
                             <div className="space-y-1">
@@ -282,7 +282,7 @@ export default function ReportPreviewPage() {
                                                         {att.type.startsWith('image/') ? (
                                                             <Image src={att.url} alt={att.comment || att.name} width={150} height={150} className="object-cover w-full h-full" />
                                                         ) : (
-                                                            <div className="flex flex-col items-center justify-center p-4 h-full bg-muted">
+                                                            <div className="flex flex-col items-center justify-center p-4 h-full">
                                                                 <FileText className="w-8 h-8 text-muted-foreground" />
                                                             </div>
                                                         )}
@@ -350,7 +350,7 @@ export default function ReportPreviewPage() {
                         <p className="text-gray-500 text-[32px]">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                         {report.reportCode && report.date && <span className="mx-2">·</span>}
-                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                        {report.date && <span>Date: {format(safeDate(report.date), 'PPP')}</span>}
                         </p>
                     </div>
                 </header>
@@ -363,9 +363,9 @@ export default function ReportPreviewPage() {
                             {report.client && (
                                 <div className="text-gray-600 text-[32px] space-y-1 mt-1">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
-                                {report.client.email && <span>{report.client.email}</span>}
-                                {report.client.phone && <span>{report.client.phone}</span>}
-                                {report.client.address && <span>{report.client.address}</span>}
+                                {report.client.email && <span>Email: {report.client.email}</span>}
+                                {report.client.phone && <span>Phone: {report.client.phone}</span>}
+                                {report.client.address && <span>Address: {report.client.address}</span>}
                                 </div>
                             )}
                         </div>
@@ -379,14 +379,14 @@ export default function ReportPreviewPage() {
                     <section className="pb-4">
                         <div className="flex justify-between items-start mb-4 pb-4">
                             <h3 className="font-semibold text-xl text-gray-900">Work Entry #{workIndex + 1}</h3>
-                            {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
+                            {work.date && <p className="text-sm text-gray-500">Date: {format(safeDate(work.date), 'PPP')}</p>}
                         </div>
                         <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm mb-4 pb-4">
                             <div className="space-y-1 pb-4">
                                 <h4 className="font-semibold">Engineer</h4>
                                 <div className="pl-6">
                                     <p className="font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    {work.engineer.specialization && <p className="text-gray-600 text-xs">{work.engineer.specialization}</p>}
+                                    {work.engineer.specialization && <p className="text-gray-600 text-xs">Specialization: {work.engineer.specialization}</p>}
                                 </div>
                             </div>
                             <div className="space-y-1 pb-4">
@@ -453,7 +453,7 @@ export default function ReportPreviewPage() {
                     <div className="flex flex-row justify-around items-start">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Engineer</h4>
-                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border border-gray-200">
+                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
                                 {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                             </div>
                             {report.works?.[0]?.engineer && (
@@ -466,7 +466,7 @@ export default function ReportPreviewPage() {
                         {(report.approvals || []).map((approval, index) => (
                             <div key={`pdf-approval-${index}`} className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Client</h4>
-                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border border-gray-200">
+                            <div className="relative w-48 h-24 mx-auto flex items-center justify-center rounded-md p-2 border">
                                 {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                             </div>
                             {(approval.name || approval.position) && (

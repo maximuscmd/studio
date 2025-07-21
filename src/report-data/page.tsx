@@ -120,10 +120,6 @@ const ReportCard = ({ report }: { report: Report }) => {
                  {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 md:mr-2" />}
                  <span className="hidden md:inline">Archive</span>
               </Button>
-              <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 md:mr-2" />}
-                <span className="hidden md:inline">Delete</span>
-              </Button>
            </CardFooter>
         </Card>
     );
@@ -178,6 +174,7 @@ export default function ReportDataPage() {
             <div className="flex items-center gap-2">
                <Button asChild variant="outline">
                   <Link href="/report-data/archive">
+                      <Archive className="mr-2 h-4 w-4" />
                       Archive
                   </Link>
               </Button>
