@@ -98,7 +98,7 @@ export default function ReportPreviewPage() {
                 yPos = newPageResult.yPos;
             }
             
-            let ctx = currentPageCanvas.getContext('2d');
+            let ctx = allCanvases[allCanvases.length - 1].getContext('2d');
 
             if (ctx) {
                 const img = await new Promise<HTMLImageElement>(resolve => {
@@ -300,7 +300,7 @@ export default function ReportPreviewPage() {
                           {activity.attachments && activity.attachments.length > 0 && (
                           <div className="pt-2">
                               <h5 className="font-semibold text-xs mb-2">Attachments:</h5>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                              <div className="grid grid-cols-3 gap-4">
                               {activity.attachments.map((att, attIndex) => (
                                   <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
                                   {att.type.startsWith('image/') ? (
