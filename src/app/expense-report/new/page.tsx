@@ -217,6 +217,44 @@ export default function NewTransactionPage() {
                   </FormItem>
                 )}
               />
+
+              <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
+                <DialogTrigger asChild>
+                      <FormItem>
+                        <FormLabel>Client (Optional)</FormLabel>
+                        <Button variant="outline" className="w-full justify-start font-normal">
+                            {selectedClient ? selectedClient.name : "Select Client"}
+                        </Button>
+                    </FormItem>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Select Client</DialogTitle>
+                    </DialogHeader>
+                    <Command>
+                        <CommandInput placeholder="Search client..." />
+                        <CommandList>
+                            <CommandEmpty>No client found.</CommandEmpty>
+                            <CommandGroup>
+                                {clients.map((client) => (
+                                <CommandItem
+                                    key={client.id}
+                                    value={client.name}
+                                    onSelect={() => {
+                                        setValue('clientId', client.id);
+                                        setOpenClientDialog(false);
+                                    }}
+                                >
+                                    <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
+                                    {client.name}
+                                </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </DialogContent>
+              </Dialog>
+             
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
@@ -242,45 +280,6 @@ export default function NewTransactionPage() {
                     </FormItem>
                   )}
                 />
-                 <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
-                    <DialogTrigger asChild>
-                         <FormItem>
-                            <FormLabel>Client (Optional)</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal">
-                                {selectedClient ? selectedClient.name : "Select Client"}
-                            </Button>
-                        </FormItem>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Select Client</DialogTitle>
-                        </DialogHeader>
-                        <Command>
-                            <CommandInput placeholder="Search client..." />
-                            <CommandList>
-                                <CommandEmpty>No client found.</CommandEmpty>
-                                <CommandGroup>
-                                    {clients.map((client) => (
-                                    <CommandItem
-                                        key={client.id}
-                                        value={client.name}
-                                        onSelect={() => {
-                                            setValue('clientId', client.id);
-                                            setOpenClientDialog(false);
-                                        }}
-                                    >
-                                        <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
-                                        {client.name}
-                                    </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </DialogContent>
-                </Dialog>
-              </div>
-
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Dialog open={openCategoryDialog} onOpenChange={setOpenCategoryDialog}>
                     <DialogTrigger asChild>
                          <FormItem>
