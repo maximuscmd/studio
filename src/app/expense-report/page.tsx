@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home } from 'lucide-react';
+import { Home, PlusCircle } from 'lucide-react';
 
 export default function ExpenseReportPage() {
   return (
@@ -26,6 +26,12 @@ export default function ExpenseReportPage() {
                     <CardTitle>Expense Reports</CardTitle>
                     <CardDescription>Manage your expense reports here.</CardDescription>
                 </div>
+                 <Button asChild>
+                    <Link href="/expense-report/new">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Expense Report
+                    </Link>
+                </Button>
             </div>
         </CardHeader>
         <CardContent>
