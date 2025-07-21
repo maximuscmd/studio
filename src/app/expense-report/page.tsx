@@ -31,15 +31,12 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
     const handleDelete = () => {
         if (window.confirm(`Are you sure you want to delete "${report.title}"?`)) {
             setIsDeleting(true);
-            // Simulate API call
-            setTimeout(() => {
-                onDelete(report.id);
-                toast({
-                    title: "Report Deleted",
-                    description: `"${report.title}" has been successfully deleted.`,
-                });
-                setIsDeleting(false);
-            }, 500);
+            onDelete(report.id);
+            toast({
+                title: "Report Deleted",
+                description: `"${report.title}" has been successfully deleted.`,
+            });
+            setIsDeleting(false);
         }
     };
 
@@ -49,7 +46,7 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle>{report.title}</CardTitle>
-                        <CardDescription>Report ID: {report.id.substring(0, 8)}</CardDescription>
+                        <CardDescription>Report ID: {report.reportId}</CardDescription>
                     </div>
                 </div>
             </CardHeader>

@@ -6,6 +6,7 @@ import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys, delMany } from 'idb-keyval';
+import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
 
@@ -66,9 +67,15 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [fetchReportsFromIndexedDB]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
+    const reportDate = reportData.transactions[0].date;
+    const dateString = format(reportDate, 'yyyyMMdd');
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const titleSlug = reportData.title.substring(0, 10).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'REPORT';
+    
     const newReport: ExpenseReport = {
       id: uuidv4(),
       ...reportData,
+      reportId: `${titleSlug}-${dateString}-${randomSuffix}`,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

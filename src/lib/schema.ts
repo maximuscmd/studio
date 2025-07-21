@@ -151,6 +151,7 @@ const transactionSchema = z.object({
 });
 
 export const expenseReportFormSchema = z.object({
+  reportId: z.string().optional(),
   title: z.string().min(1, 'Report Title is required'),
   clientId: z.string().optional(),
   engineerId: z.string().optional(),
