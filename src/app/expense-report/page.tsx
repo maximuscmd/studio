@@ -29,7 +29,7 @@ export default function ExpenseReportPage() {
                  <Button asChild>
                     <Link href="/expense-report/new">
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        New Expense Report
+                        New Expense
                     </Link>
                 </Button>
             </div>
