@@ -101,19 +101,19 @@ const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report:
             )}
           </CardContent>
            <CardFooter className="flex flex-wrap justify-end gap-2 !p-3 !pt-0 mt-4">
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="icon" asChild>
                 <Link href={`/report-data/${report.id}`}>
-                    <Eye className="h-4 w-4 md:mr-2" />
-                    <span className="hidden md:inline">Preview</span>
+                    <Eye className="h-4 w-4" />
+                    <span className="sr-only">Preview</span>
                 </Link>
               </Button>
-              <Button variant="secondary" size="sm" onClick={handleRestore} disabled={isRestoring}>
-                 {isRestoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4 md:mr-2" />}
-                 <span className="hidden md:inline">Restore</span>
+              <Button variant="secondary" size="icon" onClick={handleRestore} disabled={isRestoring}>
+                 {isRestoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
+                 <span className="sr-only">Restore</span>
               </Button>
-              <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 md:mr-2" />}
-                <span className="hidden md:inline">Delete</span>
+              <Button variant="destructive" size="icon" onClick={handleDelete} disabled={isDeleting}>
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                <span className="sr-only">Delete</span>
               </Button>
            </CardFooter>
         </Card>

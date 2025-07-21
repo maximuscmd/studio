@@ -55,7 +55,7 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
                     className="bg-background"
                 />
             </div>
-          <CardHeader>
+          <CardHeader className="pt-8">
               <Link href={`/report-data/${report.id}`} className="hover:underline">
               <CardTitle>{report.title || 'Report'}</CardTitle>
             </Link>
@@ -101,21 +101,21 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
             )}
           </CardContent>
            <CardFooter className="flex flex-wrap justify-end gap-2 !p-3 !pt-0 mt-4">
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="icon" asChild>
                 <Link href={`/report-data/${report.id}`}>
-                    <Eye className="h-4 w-4 md:mr-2" />
-                    <span className="hidden md:inline">Preview</span>
+                    <Eye className="h-4 w-4" />
+                    <span className="sr-only">Preview</span>
                 </Link>
               </Button>
-              <Button variant="secondary" size="sm" asChild>
+              <Button variant="secondary" size="icon" asChild>
                 <Link href={`/report-data/${report.id}/edit`}>
-                    <Pencil className="h-4 w-4 md:mr-2" />
-                    <span className="hidden md:inline">Edit</span>
+                    <Pencil className="h-4 w-4" />
+                    <span className="sr-only">Edit</span>
                 </Link>
               </Button>
-              <Button variant="secondary" size="sm" onClick={handleArchive} disabled={isArchiving}>
-                 {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 md:mr-2" />}
-                 <span className="hidden md:inline">Archive</span>
+              <Button variant="secondary" size="icon" onClick={handleArchive} disabled={isArchiving}>
+                 {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+                 <span className="sr-only">Archive</span>
               </Button>
            </CardFooter>
         </Card>

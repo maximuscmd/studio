@@ -73,26 +73,26 @@ export function EngineerCard({ engineer }: EngineerCardProps) {
            </div>
         </CardContent>
          <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="icon" asChild>
                 <Link href={`/engineer-data/${engineer.id}`}>
-                <Eye className="mr-2 h-4 w-4" />
-                Preview
+                    <Eye className="h-4 w-4" />
+                    <span className="sr-only">Preview</span>
                 </Link>
             </Button>
-            <Button variant="secondary" size="sm" asChild>
+            <Button variant="secondary" size="icon" asChild>
                 <Link href={`/engineer-data/${engineer.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
+                    <Pencil className="h-4 w-4" />
+                    <span className="sr-only">Edit</span>
                 </Link>
             </Button>
             <Button 
                 variant="destructive" 
-                size="sm" 
+                size="icon" 
                 onClick={handleDelete}
                 disabled={isDeleting}
             >
-                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                Delete
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                <span className="sr-only">Delete</span>
             </Button>
         </CardFooter>
       </div>
