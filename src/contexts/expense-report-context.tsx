@@ -69,9 +69,11 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [fetchReportsFromIndexedDB]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
-    const reportDate = reportData.transactions[0].date;
+    // The date for the report ID is taken from the first transaction
+    const reportDate = reportData.transactions[0]?.date || new Date();
     const dateString = format(reportDate, 'yyyyMMdd');
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    // The title for the report ID is taken from the main report title
     const titleSlug = reportData.title.substring(0, 10).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'REPORT';
     
     const newReport: ExpenseReport = {
