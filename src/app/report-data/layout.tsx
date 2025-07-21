@@ -14,9 +14,9 @@ export default function ReportDataLayout({
   return (
     <ClientProvider>
       <EngineerProvider>
-        <FolderProvider>
-          <ReportProvider>{children}</ReportProvider>
-        </FolderProvider>
+        <ReportProvider>
+          <FolderProvider>{children}</FolderProvider>
+        </ReportProvider>
       </EngineerProvider>
     </ClientProvider>
   );
