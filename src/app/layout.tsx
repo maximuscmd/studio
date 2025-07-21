@@ -2,8 +2,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import { SidebarNav } from '@/components/sidebar-nav';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { LayoutDashboard, Users, Wrench, FileText } from 'lucide-react';
+import { MainNav } from '@/components/main-nav';
+
 
 export const metadata: Metadata = {
   title: 'SOLNA',
@@ -23,24 +26,16 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="antialiased">
-        <SidebarProvider defaultOpen={true}>
-          <Sidebar>
-            <SidebarHeader>
-              <div className="flex items-center justify-center gap-2 p-4 border-b border-sidebar-border h-[65px]">
-                <h1 className="text-xl font-semibold font-headline text-primary">SOLNA</h1>
-              </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <SidebarNav />
-            </SidebarContent>
-          </Sidebar>
-          <SidebarInset>
-            <header className="flex items-center justify-between p-4 border-b h-[65px]">
-               <SidebarTrigger />
+        <div className="flex flex-col min-h-screen">
+            <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                <div className="container flex h-16 items-center">
+                    <MainNav />
+                </div>
             </header>
-            {children}
-          </SidebarInset>
-        </SidebarProvider>
+            <main className="flex-1">
+                {children}
+            </main>
+        </div>
         <Toaster />
       </body>
     </html>
