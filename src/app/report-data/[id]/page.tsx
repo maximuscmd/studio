@@ -48,7 +48,7 @@ export default function ReportPreviewPage() {
 
         const pdf = new jsPDF('p', 'px', 'a4');
         const sections = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-section="true"]'));
-
+        
         let yPos = PADDING_PX;
 
         for (let i = 0; i < sections.length; i++) {
@@ -65,7 +65,7 @@ export default function ReportPreviewPage() {
           const scaledWidth = A4_WIDTH_PX - (PADDING_PX * 2);
           const scaledHeight = (imgHeight * scaledWidth) / imgWidth;
 
-          if (yPos + scaledHeight > CONTENT_HEIGHT_PX && i > 0) {
+          if (yPos + scaledHeight > CONTENT_HEIGHT_PX && yPos > PADDING_PX) {
             pdf.addPage();
             yPos = PADDING_PX;
           }
@@ -388,10 +388,10 @@ export default function ReportPreviewPage() {
                                     <div className="p-4 border border-gray-200 rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
                             </div>
-                            {activity.attachments && chunkAttachments(activity.attachments, 6).map((chunk, chunkIndex) => (
+                            {activity.attachments && chunkAttachments(activity.attachments, 8).map((chunk, chunkIndex) => (
                                 <div key={`pdf-att-chunk-${chunkIndex}`} data-section="true" className="mt-4 pb-4">
                                     <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
-                                    <div className="grid grid-cols-3 gap-4">
+                                    <div className="grid grid-cols-4 gap-4">
                                         {chunk.map((att, attIndex) => (
                                             <div key={`pdf-att-${chunkIndex}-${attIndex}`} className="flex flex-col gap-2">
                                                 <div className="block relative w-full aspect-square border rounded-md overflow-hidden">
@@ -456,5 +456,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-    
