@@ -25,11 +25,12 @@ import { useRouter } from 'next/navigation';
 interface FolderDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  parentId?: string | null;
 }
 
 type FolderFormValues = z.infer<typeof folderSchema>;
 
-export function FolderDialog({ isOpen, onClose }: FolderDialogProps) {
+export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogProps) {
   const { addFolder } = useFolders();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
@@ -44,10 +45,12 @@ export function FolderDialog({ isOpen, onClose }: FolderDialogProps) {
   const onSubmit = async (data: FolderFormValues) => {
     setIsSubmitting(true);
     try {
-      await addFolder(data.name);
+      await addFolder(data.name, parentId);
       form.reset();
       onClose();
-      router.push('/report-data/archive'); // Navigate to root archive page
+      if (!parentId) {
+         router.push('/report-data/archive'); // Navigate to root archive page if it's a root folder
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -60,7 +63,7 @@ export function FolderDialog({ isOpen, onClose }: FolderDialogProps) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Folder</DialogTitle>
-          <DialogDescription>Enter a name for your new archive folder.</DialogDescription>
+          <DialogDescription>Enter a name for your new folder.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

@@ -10,7 +10,7 @@ import { ArrowLeft, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive,
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
-import type { Report } from '@/lib/schema';
+import type { Report, Folder as FolderType } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useFolders } from '@/contexts/folder-context';
 import {
@@ -147,12 +147,58 @@ const ArchivedReportCard = ({ report }: { report: Report }) => {
     );
 }
 
+const FolderCard = ({ folder }: { folder: FolderType }) => {
+  const { deleteFolder } = useFolders();
+  const { reports } = useReports();
+  const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation(); 
+    e.preventDefault();
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will not be deleted.`)) {
+      setIsDeleting(true);
+      try {
+        await deleteFolder(folder.id);
+        toast({ title: 'Folder Deleted', description: `Folder "${folder.name}" has been successfully deleted.` });
+      } catch (error) {
+        console.error("Error deleting folder: ", error);
+        toast({ title: 'Error', description: 'Failed to delete folder.', variant: 'destructive' });
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  };
+
+  return (
+    <Card className="flex flex-col relative hover:shadow-lg transition-shadow">
+      <Link href={`/report-data/archive/${folder.id}`} className="flex flex-col flex-grow cursor-pointer">
+        <CardHeader className="flex-row items-center gap-4 space-y-0">
+          <Folder className="w-8 h-8 text-primary" />
+          <CardTitle>{folder.name}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex-grow">
+          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+        </CardContent>
+      </Link>
+      <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
+        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={handleDelete} disabled={isDeleting}>
+          {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+};
+
+
 export default function FolderDetailPage() {
   const params = useParams();
   const folderId = params.folderId as string;
   const { reports, loading: reportsLoading } = useReports();
-  const { getFolderById, loading: foldersLoading } = useFolders();
-  const [folder, setFolder] = useState<{ id: string; name: string } | null>(null);
+  const { folders, getFolderById, loading: foldersLoading } = useFolders();
+  const [folder, setFolder] = useState<FolderType | null>(null);
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
 
   const loading = reportsLoading || foldersLoading;
@@ -167,6 +213,7 @@ export default function FolderDetailPage() {
   }, [folderId, getFolderById, foldersLoading]);
 
   const reportsInFolder = reports.filter(r => r.folderId === folderId);
+  const subfolders = folders.filter(f => f.parentId === folderId);
 
   if (loading) {
     return (
@@ -202,7 +249,7 @@ export default function FolderDetailPage() {
 
   return (
     <>
-      <FolderDialog isOpen={isFolderDialogOpen} onClose={() => setIsFolderDialogOpen(false)} />
+      <FolderDialog isOpen={isFolderDialogOpen} onClose={() => setIsFolderDialogOpen(false)} parentId={folderId} />
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
@@ -223,29 +270,50 @@ export default function FolderDetailPage() {
           </Button>
         </div>
 
-        <Card>
-          <CardHeader>
-              <CardTitle>Reports in "{folder.name}"</CardTitle>
-              <CardDescription>
-                  These reports are stored in this folder. You can move, restore, or delete them.
-              </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {reportsInFolder.length === 0 ? (
-              <div className="text-center py-12">
-                  <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-medium">This Folder is Empty</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">Move reports into this folder from the main archive page.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {reportsInFolder.map((report) => (
-                    <ArchivedReportCard key={report.id} report={report} />
-                ))}
-              </div>
+        <div className="space-y-8">
+            {subfolders.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Subfolders</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {subfolders.map((subfolder) => (
+                                <FolderCard key={subfolder.id} folder={subfolder} />
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             )}
-          </CardContent>
-        </Card>
+
+            <Card>
+              <CardHeader>
+                  <CardTitle>Reports in "{folder.name}"</CardTitle>
+                  <CardDescription>
+                      These reports are stored in this folder. You can move, restore, or delete them.
+                  </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {reportsInFolder.length === 0 && subfolders.length === 0 ? (
+                  <div className="text-center py-12">
+                      <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
+                      <h3 className="mt-4 text-lg font-medium">This Folder is Empty</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">Move reports or create a subfolder.</p>
+                  </div>
+                ) : reportsInFolder.length === 0 ? (
+                    <div className="text-center py-12">
+                         <p className="text-muted-foreground">No reports in this folder.</p>
+                    </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {reportsInFolder.map((report) => (
+                        <ArchivedReportCard key={report.id} report={report} />
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+        </div>
       </main>
     </>
   );

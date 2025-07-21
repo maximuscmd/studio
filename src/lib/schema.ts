@@ -132,5 +132,6 @@ export type Folder = {
   id: string;
   name: string;
   createdAt: Date;
+  parentId?: string | null;
 }
     

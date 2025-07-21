@@ -13,7 +13,7 @@ const FOLDER_STORE_PREFIX = 'folder-';
 interface FolderContextType {
   folders: Folder[];
   loading: boolean;
-  addFolder: (folderName: string) => Promise<void>;
+  addFolder: (folderName: string, parentId?: string | null) => Promise<void>;
   deleteFolder: (folderId: string) => Promise<void>;
   getFolderById: (folderId: string) => Folder | undefined;
 }
@@ -56,10 +56,11 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     fetchFolders();
   }, [fetchFolders]);
 
-  const addFolder = useCallback(async (name: string) => {
+  const addFolder = useCallback(async (name: string, parentId: string | null = null) => {
     const newFolder: Folder = {
       id: uuidv4(),
       name,
+      parentId,
       createdAt: new Date(),
     };
     try {

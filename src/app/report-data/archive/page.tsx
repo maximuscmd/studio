@@ -223,8 +223,8 @@ export default function ReportArchivePage() {
   );
   
   const archivedReports = reports.filter(r => r.isArchived);
-  const reportsInFolders = archivedReports.filter(r => r.folderId);
   const reportsNotInFolders = archivedReports.filter(r => !r.folderId);
+  const rootFolders = folders.filter(f => !f.parentId);
 
   return (
     <>
@@ -267,7 +267,7 @@ export default function ReportArchivePage() {
                   </Card>
                 ))}
               </div>
-            ) : folders.length === 0 ? (
+            ) : rootFolders.length === 0 ? (
               <div className="text-center py-12">
                   <Folder className="mx-auto h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-medium">No Folders Created</h3>
@@ -275,7 +275,7 @@ export default function ReportArchivePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {folders.map((folder) => (
+                {rootFolders.map((folder) => (
                     <FolderCard key={folder.id} folder={folder} />
                 ))}
               </div>
@@ -285,7 +285,7 @@ export default function ReportArchivePage() {
 
         <Card>
           <CardHeader>
-              <CardTitle>Archived Reports</CardTitle>
+              <CardTitle>Unfiled Reports</CardTitle>
               <CardDescription>These reports are archived and not in any folder. You can restore, delete, or move them into a folder.</CardDescription>
           </CardHeader>
           <CardContent>
