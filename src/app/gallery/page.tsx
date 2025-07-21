@@ -16,14 +16,14 @@ export default function GalleryPage() {
                 <span className="sr-only">Home</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Gallery</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Kumpulan Umum</h1>
          </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Our Gallery</CardTitle>
-          <CardDescription>A collection of memorable moments.</CardDescription>
+          <CardTitle>Koleksi Umum</CardTitle>
+          <CardDescription>Kumpulan momen-momen yang berkesan.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
