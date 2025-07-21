@@ -82,11 +82,11 @@ export default function ReportPreviewPage() {
                 }
 
                 if (element.classList.contains('pdf-render-item')) {
-                    const elementHeight = (element.offsetHeight / 96) * 25.4 * renderScale;
-                    const scaledHeight = (elementHeight * CONTENT_WIDTH_MM) / ((element.offsetWidth) * renderScale);
+                    const elementHeightInPixels = element.offsetHeight * renderScale;
+                    const scaledHeightInMM = (elementHeightInPixels * CONTENT_WIDTH_MM) / (element.offsetWidth * renderScale);
                     
-                    if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
-                       if (scaledHeight < (A4_HEIGHT_MM - MARGIN_MM * 2)) {
+                    if (currentY + scaledHeightInMM > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+                       if (scaledHeightInMM < (A4_HEIGHT_MM - MARGIN_MM * 2)) {
                            pdf.addPage();
                            currentY = MARGIN_MM;
                        }
@@ -102,9 +102,10 @@ export default function ReportPreviewPage() {
         };
         
         if (pdfContainerRef.current) {
-            for (const childNode of Array.from(pdfContainerRef.current.childNodes)) {
-               await processNode(childNode);
-            }
+             const nodesToProcess = Array.from(pdfContainerRef.current.childNodes);
+             for (const childNode of nodesToProcess) {
+                await processNode(childNode);
+             }
         }
         
         // Add footer to all pages
@@ -386,6 +387,13 @@ export default function ReportPreviewPage() {
                        <p className="text-black">{report.client?.phone || 'N/A'}</p>
                     </div>
                 </div>
+                
+                 <div className="pdf-render-item p-8 text-center">
+                    <h2 className="text-5xl font-bold text-gray-200 transform -rotate-12">
+                        detail laporan dan pengesahan
+                    </h2>
+                </div>
+
 
                 {/* Work Entries Section */}
                 {report.works?.map((work, workIndex) => (
