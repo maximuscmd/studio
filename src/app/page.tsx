@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -22,6 +22,12 @@ export default function Home() {
       description: "Create and manage reports.",
       href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Expense Report",
+      description: "Track job-related expenses.",
+      href: "/expense-report",
+      icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
       title: "General Collection",

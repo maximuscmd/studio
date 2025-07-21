@@ -1,0 +1,77 @@
+
+'use client';
+
+import Link from 'next/link';
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Home } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+
+const jobReports = [
+    { id: 'JOB-001', name: 'Project Alpha', totalCost: 1500, currency: 'USD', status: 'In Progress', date: '2023-10-26' },
+    { id: 'JOB-002', name: 'Project Beta', totalCost: 3200, currency: 'EUR', status: 'Completed', date: '2023-09-15' },
+    { id: 'JOB-003', name: 'Service Gamma', totalCost: 750, currency: 'USD', status: 'Completed', date: '2023-10-20' },
+    { id: 'JOB-004', name: 'Project Delta', totalCost: 5000000, currency: 'IDR', status: 'On Hold', date: '2023-08-01' },
+];
+
+const JobReportCard = ({ report }: { report: (typeof jobReports)[0] }) => {
+    const statusVariant = {
+        'In Progress': 'default',
+        'Completed': 'secondary',
+        'On Hold': 'destructive',
+    } as const;
+
+    return (
+        <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle>{report.name}</CardTitle>
+                        <CardDescription>{report.id}</CardDescription>
+                    </div>
+                    <Badge variant={statusVariant[report.status as keyof typeof statusVariant] || 'default'}>{report.status}</Badge>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: report.currency }).format(report.totalCost)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    Last update: {new Date(report.date).toLocaleDateString()}
+                </p>
+            </CardContent>
+        </Card>
+    );
+};
+
+export default function ExpenseReportPage() {
+    return (
+        <main className="flex-1 p-6 md:p-8">
+            <div className="flex items-center justify-between gap-4 mb-8">
+                <div className="flex items-center gap-4">
+                    <Link href="/" passHref>
+                        <Button variant="outline" size="icon">
+                            <Home className="h-4 w-4" />
+                            <span className="sr-only">Home</span>
+                        </Button>
+                    </Link>
+                    <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Job Reports</h1>
+                </div>
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Job Expense Overview</CardTitle>
+                    <CardDescription>Summary of expenses categorized by job or project.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {jobReports.map(report => (
+                            <JobReportCard key={report.id} report={report} />
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </main>
+    );
+}
