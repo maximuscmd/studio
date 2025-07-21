@@ -379,7 +379,7 @@ export default function NewTransactionPage() {
                 {isSubmitting ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
-                  'Bayar'
+                  'Save'
                 )}
               </Button>
             </CardFooter>
