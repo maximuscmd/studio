@@ -71,11 +71,14 @@ export default function ReportPreviewPage() {
         const processNode = async (node: ChildNode) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
-                // Check if element has a class that signals it should be rendered to PDF
+                if (element.hasAttribute('data-pdf-page-break-before')) {
+                    pdf.addPage();
+                    currentY = MARGIN_MM;
+                }
+                
                 if (element.classList.contains('pdf-render-item')) {
                      await addContent(element);
                 } else {
-                    // Otherwise, traverse its children
                     for (const childNode of Array.from(element.childNodes)) {
                         await processNode(childNode);
                     }
@@ -362,9 +365,9 @@ export default function ReportPreviewPage() {
                     <h3 className="text-2xl font-semibold text-gray-900">Client</h3>
                     <div className="text-xl text-gray-800 space-y-1 mt-2">
                        <p className="font-medium">{report.clientName}</p>
-                       {report.client?.address && <p className="text-lg">{report.client.address}</p>}
-                       {report.client?.email && <p className="text-lg">{report.client.email}</p>}
-                       {report.client?.phone && <p className="text-lg">{report.client.phone}</p>}
+                       <p className="text-lg">{report.client?.address || 'No address'}</p>
+                       <p className="text-lg">{report.client?.email || 'No email'}</p>
+                       <p className="text-lg">{report.client?.phone || 'No phone'}</p>
                     </div>
                 </div>
 
@@ -374,32 +377,34 @@ export default function ReportPreviewPage() {
                         <div className="pdf-render-item p-4 pb-0">
                             <div className="border-t border-gray-200"></div>
                         </div>
-                        <div className="pdf-render-item p-4">
-                             <div className="flex justify-between items-start mb-4">
-                                <h3 className="text-xl font-semibold text-gray-900">Work Entry #{workIndex + 1}</h3>
-                                {work.date && <p className="text-sm text-gray-500">Date: {format(safeDate(work.date), 'PPP')}</p>}
-                            </div>
-                            <div className="grid grid-cols-2 gap-x-8">
-                                <div className="space-y-4">
-                                    <div>
-                                        <p className="text-base text-gray-500">Engineer</p>
-                                        <p className="text-lg font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    </div>
-                                    {work.engineer.specialization && (
-                                        <div>
-                                            <p className="text-base text-gray-500">Specialization</p>
-                                            <p className="text-lg font-medium text-gray-800">{work.engineer.specialization}</p>
-                                        </div>
-                                    )}
+                        <div className="p-4">
+                            <div className="pdf-render-item pb-4">
+                                <div className="flex justify-between items-start">
+                                    <h3 className="text-xl font-semibold text-gray-900">Work Entry #{workIndex + 1}</h3>
+                                    {work.date && <p className="text-sm text-gray-500">Date: {format(safeDate(work.date), 'PPP')}</p>}
                                 </div>
-                                <div className="space-y-4">
-                                     {work.machineName && (
-                                        <div>
+                            </div>
+                            <div className="pdf-render-item grid grid-cols-2 gap-x-8">
+                                <div>
+                                    <p className="text-base text-gray-500">Engineer</p>
+                                    <p className="text-lg font-medium text-gray-800">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                </div>
+                                <div>
+                                    {work.machineName && (
+                                        <>
                                             <p className="text-base text-gray-500">Machine Details</p>
                                             <p className="text-lg font-medium text-gray-800">{work.machineName}</p>
-                                        </div>
+                                        </>
                                     )}
                                 </div>
+                            </div>
+                            <div className="pdf-render-item pt-4">
+                                {work.engineer.specialization && (
+                                    <>
+                                        <p className="text-base text-gray-500">Specialization</p>
+                                        <p className="text-lg font-medium text-gray-800">{work.engineer.specialization}</p>
+                                    </>
+                                )}
                             </div>
                         </div>
 
@@ -447,7 +452,7 @@ export default function ReportPreviewPage() {
             
                 {/* Signature Section */}
                 {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                     <div>
+                     <div data-pdf-page-break-before="true">
                          <div className="pdf-render-item p-4 pb-0">
                             <div className="border-t border-gray-200"></div>
                         </div>
