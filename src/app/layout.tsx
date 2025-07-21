@@ -35,7 +35,7 @@ export default function RootLayout({
             </SidebarContent>
           </Sidebar>
           <SidebarInset>
-            <header className="flex items-center justify-end p-4 border-b h-[65px]">
+            <header className="flex items-center justify-between p-4 border-b h-[65px]">
                <SidebarTrigger />
             </header>
             {children}
