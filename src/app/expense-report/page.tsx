@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Home, PlusCircle, DollarSign, Euro, JapaneseYen, Landmark } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { Transaction } from '@/lib/schema';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const currencySymbols: { [key: string]: React.ReactNode } = {
     USD: <DollarSign className="h-4 w-4 text-muted-foreground"/>,
@@ -18,12 +19,26 @@ const currencySymbols: { [key: string]: React.ReactNode } = {
     IDR: <Landmark className="h-4 w-4 text-muted-foreground"/>,
 };
 
-const currencyCodes = Object.keys(currencySymbols);
-
 
 export default function ExpenseReportPage() {
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [currency, setCurrency] = useState('USD');
+    const [currencyList, setCurrencyList] = useState<string[]>([]);
+
+    useEffect(() => {
+        // Intl.supportedValuesOf is a client-side API
+        if (typeof Intl !== 'undefined' && 'supportedValuesOf' in Intl) {
+            try {
+                const supportedCurrencies = (Intl as any).supportedValuesOf('currency');
+                setCurrencyList(supportedCurrencies);
+            } catch (e) {
+                console.error("Could not get supported currencies, falling back to a default list.", e);
+                setCurrencyList(['USD', 'EUR', 'JPY', 'IDR', 'GBP']);
+            }
+        } else {
+             setCurrencyList(['USD', 'EUR', 'JPY', 'IDR', 'GBP']);
+        }
+    }, []);
 
     const filteredTransactions = transactions.filter(t => t.currency === currency);
 
@@ -49,9 +64,11 @@ export default function ExpenseReportPage() {
                         <SelectValue placeholder="Select Currency" />
                       </SelectTrigger>
                       <SelectContent>
-                        {currencyCodes.map(code => (
-                          <SelectItem key={code} value={code}>{code}</SelectItem>
-                        ))}
+                        <ScrollArea className="h-72">
+                            {currencyList.map(code => (
+                              <SelectItem key={code} value={code}>{code}</SelectItem>
+                            ))}
+                        </ScrollArea>
                       </SelectContent>
                     </Select>
                  </div>
@@ -61,7 +78,7 @@ export default function ExpenseReportPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Income</CardTitle>
-                        {currencySymbols[currency]}
+                        {currencySymbols[currency] || <span className="text-muted-foreground font-bold">{currency}</span>}
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-green-600">+{totalIncome.toLocaleString()}</div>
@@ -70,7 +87,7 @@ export default function ExpenseReportPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Expense</CardTitle>
-                        {currencySymbols[currency]}
+                        {currencySymbols[currency] || <span className="text-muted-foreground font-bold">{currency}</span>}
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-red-600">-{totalExpense.toLocaleString()}</div>
@@ -79,7 +96,7 @@ export default function ExpenseReportPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Balance</CardTitle>
-                        {currencySymbols[currency]}
+                        {currencySymbols[currency] || <span className="text-muted-foreground font-bold">{currency}</span>}
                     </CardHeader>
                     <CardContent>
                         <div className={`text-2xl font-bold ${balance >= 0 ? 'text-foreground' : 'text-destructive'}`}>{balance.toLocaleString()}</div>
