@@ -147,4 +147,3 @@ export const transactionSchema = z.object({
   description: z.string().min(2, "Description must be at least 2 characters."),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
-    

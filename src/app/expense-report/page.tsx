@@ -142,7 +142,7 @@ export default function ExpenseReportPage() {
         if (typeof Intl !== 'undefined' && 'supportedValuesOf' in Intl) {
             try {
                 const supportedCurrencies = (Intl as any).supportedValuesOf('currency');
-                setCurrencyList(Array.from(new Set(supportedCurrencies)).sort());
+                setCurrencyList(Array.from(new Set(supportedCurrencies)).sort() as string[]);
             } catch (e) {
                 console.error("Could not get supported currencies, falling back to a default list.", e);
                 setCurrencyList(['USD', 'EUR', 'JPY', 'IDR', 'GBP']);
@@ -202,13 +202,13 @@ export default function ExpenseReportPage() {
                                         setIsCurrencyDialogOpen(false)
                                       }}
                                     >
-                                      {code}
                                       <Check
                                         className={cn(
-                                          "ml-auto h-4 w-4",
+                                          "mr-2 h-4 w-4",
                                           currency === code ? "opacity-100" : "opacity-0"
                                         )}
                                       />
+                                      {code}
                                     </CommandItem>
                                   ))}
                                   </ScrollArea>
@@ -287,8 +287,8 @@ export default function ExpenseReportPage() {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {filteredTransactions.map((transaction) => (
-                                                <TableRow key={transaction.id}>
+                                            {filteredTransactions.map((transaction, index) => (
+                                                <TableRow key={transaction.id || index}>
                                                     <TableCell>{format(new Date(transaction.date), 'PPP')}</TableCell>
                                                     <TableCell className="font-medium">{transaction.description}</TableCell>
                                                     <TableCell><Badge variant="outline">{transaction.category}</Badge></TableCell>
