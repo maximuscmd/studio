@@ -50,7 +50,6 @@ export default function ReportPreviewPage() {
         const sections = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-section="true"]'));
 
         let yPos = PADDING_PX;
-        let currentPage = 1;
 
         for (let i = 0; i < sections.length; i++) {
           const section = sections[i];
@@ -66,14 +65,12 @@ export default function ReportPreviewPage() {
           const scaledWidth = A4_WIDTH_PX - (PADDING_PX * 2);
           const scaledHeight = (imgHeight * scaledWidth) / imgWidth;
 
-          if (yPos + scaledHeight > CONTENT_HEIGHT_PX && yPos > PADDING_PX) {
+          if (yPos + scaledHeight > CONTENT_HEIGHT_PX && i > 0) {
             pdf.addPage();
-            currentPage++;
             yPos = PADDING_PX;
           }
           
           const imgData = sectionCanvas.toDataURL('image/png');
-          pdf.setPage(currentPage);
           pdf.addImage(imgData, 'PNG', PADDING_PX, yPos, scaledWidth, scaledHeight);
 
           yPos += scaledHeight;
@@ -392,7 +389,7 @@ export default function ReportPreviewPage() {
                                 </div>
                             </div>
                             {activity.attachments && chunkAttachments(activity.attachments, 6).map((chunk, chunkIndex) => (
-                                <div key={`pdf-att-chunk-${chunkIndex}`} data-section={activityIndex === work.activities.length - 1} className="mt-4 pb-4">
+                                <div key={`pdf-att-chunk-${chunkIndex}`} data-section="true" className="mt-4 pb-4">
                                     <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
                                     <div className="grid grid-cols-3 gap-4">
                                         {chunk.map((att, attIndex) => (
@@ -431,7 +428,7 @@ export default function ReportPreviewPage() {
                             {report.works?.[0]?.engineer && (
                                 <div className="pt-2 text-center mt-2">
                                     <p className="font-medium leading-none text-gray-800">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                    <p className="text-gray-500 text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                    <p className="text-muted-foreground text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                 </div>
                             )}
                         </div>
@@ -459,3 +456,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
