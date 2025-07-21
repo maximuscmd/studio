@@ -143,7 +143,6 @@ export const transactionSchema = z.object({
   amount: z.number(),
   category: z.string(),
   description: z.string(),
-  clientId: z.string().optional(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
     

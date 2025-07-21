@@ -20,8 +20,6 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Home, CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { useClients } from '@/contexts/client-context';
-import { Skeleton } from '@/components/ui/skeleton';
 
 const transactionSchema = z.object({
   type: z.enum(['income', 'expense'], {
@@ -33,7 +31,6 @@ const transactionSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be greater than 0."),
   category: z.string().min(1, "Category is required."),
   description: z.string().min(2, "Description must be at least 2 characters."),
-  clientId: z.string().optional(),
 });
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
@@ -52,7 +49,6 @@ export default function NewExpensePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { clients, loading: clientsLoading } = useClients();
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -62,7 +58,6 @@ export default function NewExpensePage() {
       amount: 0,
       category: '',
       description: '',
-      clientId: '',
     },
   });
 
@@ -84,33 +79,6 @@ export default function NewExpensePage() {
     router.push('/expense-report');
   };
   
-   if (clientsLoading) {
-    return (
-      <main className="flex-1 p-6 md:p-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Skeleton className="h-10 w-10" />
-          <Skeleton className="h-8 w-48" />
-        </div>
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <Skeleton className="h-7 w-1/2" />
-            <Skeleton className="h-4 w-3/4" />
-          </CardHeader>
-          <CardContent className="space-y-6 pt-6">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </CardContent>
-          <CardFooter className="flex justify-end gap-2">
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-32" />
-          </CardFooter>
-        </Card>
-      </main>
-    );
-  }
-
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
@@ -214,57 +182,30 @@ export default function NewExpensePage() {
                   )}
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {categories.map((cat) => (
-                            <SelectItem key={cat.value} value={cat.value}>
-                                {cat.label}
-                            </SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                 <FormField
-                    control={form.control}
-                    name="clientId"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Client (Optional)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Select a client" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            <SelectItem value="none">No Client</SelectItem>
-                            {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id}>
-                                {client.name}
-                            </SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-              </div>
+              <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                          <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                          </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                          {categories.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                              {cat.label}
+                          </SelectItem>
+                          ))}
+                      </SelectContent>
+                      </Select>
+                      <FormMessage />
+                  </FormItem>
+                  )}
+              />
               <FormField
                 control={form.control}
                 name="description"
