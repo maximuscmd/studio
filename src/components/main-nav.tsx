@@ -21,20 +21,6 @@ export function MainNav() {
         <Link href="/" className="flex items-center space-x-2">
           <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
         </Link>
-        <nav className="hidden md:flex items-center gap-4">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "text-sm font-medium transition-colors hover:text-primary",
-                pathname.startsWith(link.href) ? "text-primary" : "text-muted-foreground"
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
       </div>
 
        <div className="md:hidden">
