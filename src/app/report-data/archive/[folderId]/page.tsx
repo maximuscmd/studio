@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { ArrowLeft, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Trash2, Loader2, RotateCw, Folder } from 'lucide-react';
+import { ArrowLeft, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Trash2, Loader2, RotateCw, Folder, FolderPlus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FolderDialog } from '@/components/folder-dialog';
 
 const safeFormatDate = (date: any) => {
     try {
@@ -152,6 +153,7 @@ export default function FolderDetailPage() {
   const { reports, loading: reportsLoading } = useReports();
   const { getFolderById, loading: foldersLoading } = useFolders();
   const [folder, setFolder] = useState<{ id: string; name: string } | null>(null);
+  const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
 
   const loading = reportsLoading || foldersLoading;
 
@@ -199,18 +201,26 @@ export default function FolderDetailPage() {
   }
 
   return (
+    <>
+    <FolderDialog isOpen={isFolderDialogOpen} onClose={() => setIsFolderDialogOpen(false)} />
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center gap-4 mb-8">
-        <Button variant="outline" size="icon" asChild>
-            <Link href="/report-data/archive">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back to Archive</span>
-            </Link>
+      <div className="flex items-center justify-between gap-4 mb-8">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild>
+              <Link href="/report-data/archive">
+                <ArrowLeft className="h-4 w-4" />
+                <span className="sr-only">Back to Archive</span>
+              </Link>
+          </Button>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary flex items-center gap-2">
+              <Folder className="h-8 w-8" />
+              {folder.name}
+          </h1>
+        </div>
+        <Button onClick={() => setIsFolderDialogOpen(true)}>
+            <FolderPlus className="mr-2 h-4 w-4" />
+            New Folder
         </Button>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary flex items-center gap-2">
-            <Folder className="h-8 w-8" />
-            {folder.name}
-        </h1>
       </div>
 
       <Card>
@@ -237,5 +247,6 @@ export default function FolderDetailPage() {
         </CardContent>
       </Card>
     </main>
+    </>
   );
 }
