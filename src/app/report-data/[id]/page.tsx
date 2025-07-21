@@ -34,6 +34,7 @@ export default function ReportPreviewPage() {
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
+      // Initialize refs array based on the number of work entries
       pdfWorkRefs.current = foundReport.works?.map(() => null) || [];
     }
   }, [reportId, reports]);
@@ -68,7 +69,7 @@ export default function ReportPreviewPage() {
             const imgHeight = canvas.height;
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-            if (currentY + scaledHeight > CONTENT_HEIGHT_MM + MARGIN_MM) {
+            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
                 pdf.addPage();
                 pageNumber++;
                 currentY = MARGIN_MM;
@@ -82,12 +83,15 @@ export default function ReportPreviewPage() {
         };
 
         // --- Render Sections Sequentially ---
+        // 1. Client Info (always on the first page)
         await addSectionToPdf(pdfClientRef.current, true);
 
+        // 2. Work Entries (one by one, with pagination)
         for (const workRef of pdfWorkRefs.current) {
             await addSectionToPdf(workRef, true);
         }
 
+        // 3. Signature Section
         await addSectionToPdf(pdfSignatureRef.current, false);
         
         // --- Add Footer and Page Numbers ---
@@ -345,7 +349,7 @@ export default function ReportPreviewPage() {
         {report && (
           <>
             {/* Section 1: Client Info */}
-            <div ref={pdfClientRef} className="p-4 pb-4">
+            <div ref={pdfClientRef} className="p-4">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
@@ -376,9 +380,9 @@ export default function ReportPreviewPage() {
                 </section>
             </div>
 
-            {/* Section 2: Work Entries */}
+            {/* Section 2: Work Entries (one div per entry) */}
             {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4 pb-4">
+                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4">
                     <div className="my-2 border-t border-gray-200"></div>
                     <section>
                     <div className="flex justify-between items-start mb-4">
@@ -444,7 +448,7 @@ export default function ReportPreviewPage() {
             
             {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div ref={pdfSignatureRef} className="p-4 pb-4">
+                <div ref={pdfSignatureRef} className="p-4">
                 <div className="my-2 border-t border-gray-200"></div>
                 <section>
                     <h3 className="font-semibold text-xl text-gray-900 mb-4">Signatures</h3>
@@ -485,3 +489,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
