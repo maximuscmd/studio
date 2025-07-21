@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -386,7 +386,7 @@ export default function ReportPreviewPage() {
 
             {/* Section 2: Work Entries */}
             {report.works?.map((work, workIndex) => (
-                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4 pb-2">
+                <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4 pb-4">
                     <div className="my-2 border-t border-gray-200"></div>
                     <section>
                     <div className="flex justify-between items-start mb-4">
@@ -424,7 +424,7 @@ export default function ReportPreviewPage() {
                                     <div className="p-4 border border-gray-200 rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
                             </div>
-                            {activity.attachments && chunkAttachments(activity.attachments, 8).map((chunk, chunkIndex) => (
+                            {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
                                 <div key={`pdf-att-chunk-${chunkIndex}`} className="mt-4 pb-4">
                                     <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
                                     <div className="grid grid-cols-4 gap-4">
@@ -452,7 +452,7 @@ export default function ReportPreviewPage() {
             
             {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div ref={pdfSignatureRef} className="p-4 pb-2">
+                <div ref={pdfSignatureRef} className="p-4 pb-4">
                 <div className="my-2 border-t border-gray-200"></div>
                 <section>
                     <h3 className="font-semibold text-xl text-gray-900 mb-4">Signatures</h3>
