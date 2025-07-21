@@ -52,11 +52,29 @@ export default function ReportPreviewPage() {
         const renderScale = 2;
         let currentY = MARGIN_MM;
 
+        const addContent = async (element: HTMLElement) => {
+            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+            
+            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+               if (scaledHeight <= A4_HEIGHT_MM - (MARGIN_MM * 2)) {
+                 pdf.addPage();
+                 currentY = MARGIN_MM;
+               }
+            }
+            
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+            currentY += scaledHeight + 0;
+        };
+
         const processNode = async (node: ChildNode) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
                 
-                if (element.hasAttribute('data-pdf-page-break-before')) {
+                 if (element.hasAttribute('data-pdf-page-break-before')) {
                     if (currentY > MARGIN_MM) {
                         pdf.addPage();
                         currentY = MARGIN_MM;
@@ -64,21 +82,7 @@ export default function ReportPreviewPage() {
                 }
 
                 if (element.classList.contains('pdf-render-item')) {
-                    const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
-                    const imgData = canvas.toDataURL('image/png');
-                    const imgWidth = canvas.width;
-                    const imgHeight = canvas.height;
-                    const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-                    
-                    if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
-                       if (scaledHeight <= A4_HEIGHT_MM - (MARGIN_MM * 2)) {
-                         pdf.addPage();
-                         currentY = MARGIN_MM;
-                       }
-                    }
-                    
-                    pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-                    currentY += scaledHeight + 0;
+                    await addContent(element);
                 
                 } else {
                     for (const childNode of Array.from(element.childNodes)) {
@@ -94,6 +98,7 @@ export default function ReportPreviewPage() {
             }
         }
         
+        // Add footer to all pages
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
             pdf.setPage(i);
@@ -354,10 +359,12 @@ export default function ReportPreviewPage() {
                 </div>
                 <div className="pdf-render-item p-4 pt-0">
                     <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                    <p className="text-lg mt-2 text-black">{reportCodeText}</p>
-                    <p className="text-lg text-black">
-                        {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
-                    </p>
+                    <div className="space-y-0.5 mt-1">
+                      <p className="text-lg text-black">{reportCodeText}</p>
+                      <p className="text-lg text-black">
+                          {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
+                      </p>
+                    </div>
                 </div>
                  <div className="pdf-render-item p-4 pb-0">
                     <div className="border-t"></div>
