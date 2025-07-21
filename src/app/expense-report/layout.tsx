@@ -1,7 +1,6 @@
 
 'use client';
 
-import { TransactionProvider } from '@/contexts/transaction-context';
 import { ClientProvider } from '@/contexts/client-context';
 
 export default function ExpenseReportLayout({
@@ -11,7 +10,7 @@ export default function ExpenseReportLayout({
 }) {
   return (
     <ClientProvider>
-        <TransactionProvider>{children}</TransactionProvider>
+        {children}
     </ClientProvider>
   );
 }
