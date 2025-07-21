@@ -202,51 +202,51 @@ export default function FolderDetailPage() {
 
   return (
     <>
-    <FolderDialog isOpen={isFolderDialogOpen} onClose={() => setIsFolderDialogOpen(false)} />
-    <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" asChild>
-              <Link href="/report-data/archive">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back to Archive</span>
-              </Link>
-          </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary flex items-center gap-2">
-              <Folder className="h-8 w-8" />
-              {folder.name}
-          </h1>
-        </div>
-        <Button onClick={() => setIsFolderDialogOpen(true)}>
+      <FolderDialog isOpen={isFolderDialogOpen} onClose={() => setIsFolderDialogOpen(false)} />
+      <main className="flex-1 p-6 md:p-8">
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href="/report-data/archive">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="sr-only">Back to Archive</span>
+                </Link>
+            </Button>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary flex items-center gap-2">
+                <Folder className="h-8 w-8" />
+                {folder.name}
+            </h1>
+          </div>
+          <Button onClick={() => setIsFolderDialogOpen(true)}>
             <FolderPlus className="mr-2 h-4 w-4" />
             New Folder
-        </Button>
-      </div>
+          </Button>
+        </div>
 
-      <Card>
-        <CardHeader>
-            <CardTitle>Reports in "{folder.name}"</CardTitle>
-            <CardDescription>
-                These reports are stored in this folder. You can move, restore, or delete them.
-            </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {reportsInFolder.length === 0 ? (
-            <div className="text-center py-12">
-                <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 text-lg font-medium">This Folder is Empty</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Move reports into this folder from the main archive page.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {reportsInFolder.map((report) => (
-                  <ArchivedReportCard key={report.id} report={report} />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+        <Card>
+          <CardHeader>
+              <CardTitle>Reports in "{folder.name}"</CardTitle>
+              <CardDescription>
+                  These reports are stored in this folder. You can move, restore, or delete them.
+              </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {reportsInFolder.length === 0 ? (
+              <div className="text-center py-12">
+                  <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-medium">This Folder is Empty</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">Move reports into this folder from the main archive page.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {reportsInFolder.map((report) => (
+                    <ArchivedReportCard key={report.id} report={report} />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
     </>
   );
 }
