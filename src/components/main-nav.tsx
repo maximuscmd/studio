@@ -21,7 +21,7 @@ export function MainNav() {
       <Link href="/" className="flex items-center space-x-2">
         <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
       </Link>
-      <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
+      <nav className="flex items-center space-x-6 text-sm font-medium">
         {navItems.map((item) => (
           <Link
             key={item.href}
