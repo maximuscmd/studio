@@ -34,7 +34,6 @@ export default function ReportPreviewPage() {
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
-      // Initialize refs array based on the number of work entries
       pdfWorkRefs.current = foundReport.works?.map(() => null) || [];
     }
   }, [reportId, reports]);
@@ -55,12 +54,10 @@ export default function ReportPreviewPage() {
         const SECTION_GAP_MM = 10;
 
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - (MARGIN_MM * 2);
-        const CONTENT_HEIGHT_MM = A4_HEIGHT_MM - (MARGIN_MM * 2);
         
         const renderScale = 3;
         let currentY = MARGIN_MM;
-        let pageNumber = 1;
-
+        
         const addSectionToPdf = async (element: HTMLElement | null, addGap: boolean = true): Promise<void> => {
             if (!element) return;
             
@@ -71,7 +68,6 @@ export default function ReportPreviewPage() {
 
             if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
                 pdf.addPage();
-                pageNumber++;
                 currentY = MARGIN_MM;
             }
 
@@ -82,19 +78,14 @@ export default function ReportPreviewPage() {
             }
         };
 
-        // --- Render Sections Sequentially ---
-        // 1. Client Info (always on the first page)
         await addSectionToPdf(pdfClientRef.current, true);
 
-        // 2. Work Entries (one by one, with pagination)
         for (const workRef of pdfWorkRefs.current) {
             await addSectionToPdf(workRef, true);
         }
 
-        // 3. Signature Section
         await addSectionToPdf(pdfSignatureRef.current, false);
         
-        // --- Add Footer and Page Numbers ---
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
             pdf.setPage(i);
@@ -344,11 +335,9 @@ export default function ReportPreviewPage() {
          </div>
       </main>
       
-      {/* Hidden container for PDF rendering */}
       <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white text-black font-sans">
         {report && (
           <>
-            {/* Section 1: Client Info */}
             <div ref={pdfClientRef} className="p-4">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
@@ -380,7 +369,6 @@ export default function ReportPreviewPage() {
                 </section>
             </div>
 
-            {/* Section 2: Work Entries (one div per entry) */}
             {report.works?.map((work, workIndex) => (
                 <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4">
                     <div className="my-2 border-t border-gray-200"></div>
@@ -446,7 +434,6 @@ export default function ReportPreviewPage() {
                 </div>
             ))}
             
-            {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
                 <div ref={pdfSignatureRef} className="p-4">
                 <div className="my-2 border-t border-gray-200"></div>
@@ -489,5 +476,7 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
 
     
