@@ -137,12 +137,13 @@ export type Folder = {
 
 // Schema for Transaction
 export const transactionSchema = z.object({
-  id: z.string(),
+  id: z.string().optional(),
   type: z.enum(['income', 'expense']),
   date: z.date(),
-  amount: z.number(),
-  category: z.string(),
-  description: z.string(),
+  amount: z.coerce.number().min(0.01, "Amount must be greater than 0."),
+  clientName: z.string().optional(),
+  category: z.string().min(1, "Category is required."),
+  description: z.string().min(2, "Description must be at least 2 characters."),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
     

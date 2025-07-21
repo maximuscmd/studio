@@ -13,25 +13,17 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Home, CalendarIcon, Loader2 } from 'lucide-react';
+import { ArrowLeft, Home, CalendarIcon, Loader2, ChevronsUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { transactionSchema } from '@/lib/schema';
+import { useClients } from '@/contexts/client-context';
 
-const transactionSchema = z.object({
-  type: z.enum(['income', 'expense'], {
-    required_error: "You need to select a transaction type.",
-  }),
-  date: z.date({
-    required_error: "A date is required.",
-  }),
-  amount: z.coerce.number().min(0.01, "Amount must be greater than 0."),
-  category: z.string().min(1, "Category is required."),
-  description: z.string().min(2, "Description must be at least 2 characters."),
-});
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
 
@@ -48,7 +40,9 @@ const categories = [
 export default function NewExpensePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { clients } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -58,6 +52,7 @@ export default function NewExpensePage() {
       amount: 0,
       category: '',
       description: '',
+      clientName: '',
     },
   });
 
@@ -182,6 +177,67 @@ export default function NewExpensePage() {
                   )}
                 />
               </div>
+                <FormField
+                  control={form.control}
+                  name="clientName"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Client (Optional)</FormLabel>
+                      <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                "w-full justify-between",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value
+                                ? clients.find(
+                                    (client) => client.name === field.value
+                                  )?.name
+                                : "Select client"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                            <CommandInput placeholder="Search client..." />
+                             <CommandList>
+                                <CommandEmpty>No client found.</CommandEmpty>
+                                <CommandGroup>
+                                  {clients.map((client) => (
+                                    <CommandItem
+                                      value={client.name}
+                                      key={client.id}
+                                      onSelect={() => {
+                                        form.setValue("clientName", client.name)
+                                        setIsClientPopoverOpen(false)
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          client.name === field.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                      />
+                                      {client.name}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                             </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               <FormField
                   control={form.control}
                   name="category"
