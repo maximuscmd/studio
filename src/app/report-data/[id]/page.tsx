@@ -34,6 +34,7 @@ export default function ReportPreviewPage() {
     const foundReport = reports.find(r => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
+      // Initialize refs for each work entry
       pdfWorkRefs.current = foundReport.works?.map(() => null) || [];
     }
   }, [reportId, reports]);
@@ -52,7 +53,6 @@ export default function ReportPreviewPage() {
         const A4_HEIGHT_MM = 297;
         const MARGIN_MM = 20;
         const SECTION_GAP_MM = 10;
-
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - (MARGIN_MM * 2);
         
         const renderScale = 3;
@@ -62,28 +62,34 @@ export default function ReportPreviewPage() {
             if (!element) return;
             
             const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: null, logging: false, useCORS: true });
+            const imgData = canvas.toDataURL('image/png');
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+            // Check if the section fits on the current page, if not add a new page.
+            if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
                 pdf.addPage();
                 currentY = MARGIN_MM;
             }
 
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
             currentY += scaledHeight;
+
             if (addGap) {
               currentY += SECTION_GAP_MM;
             }
         };
 
+        // 1. Add Client Section
         await addSectionToPdf(pdfClientRef.current, true);
 
+        // 2. Add Work Entry Sections, one by one
         for (const workRef of pdfWorkRefs.current) {
             await addSectionToPdf(workRef, true);
         }
 
+        // 3. Add Signature Section
         await addSectionToPdf(pdfSignatureRef.current, false);
         
         const totalPages = pdf.getNumberOfPages();
@@ -237,7 +243,7 @@ export default function ReportPreviewPage() {
                             <h3 className="font-semibold text-xl text-foreground">Work Entry #{workIndex + 1}</h3>
                             {work.date && <p className="text-sm text-muted-foreground">{format(safeDate(work.date), 'PPP')}</p>}
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm mb-4">
                             <div className="space-y-1">
                                 <h4 className="font-semibold flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Engineer</h4>
                                 <div className="pl-6">
@@ -256,7 +262,7 @@ export default function ReportPreviewPage() {
 
                         {work.activities?.map((activity, activityIndex) => (
                         <React.Fragment key={`activity-${activityIndex}`}>
-                            <div className="mt-6">
+                            <div className="mt-4 space-y-4">
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center bg-muted p-2 rounded-md">
                                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -268,28 +274,29 @@ export default function ReportPreviewPage() {
                                     </div>
                                     <div className="p-4 border rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
-                            </div>
-                            {activity.attachments && activity.attachments.length > 0 && (
-                                <div className="mt-4">
-                                    <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                                        {activity.attachments.map((att, attIndex) => (
-                                            <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
-                                                <a href={att.url} target="_blank" rel="noopener noreferrer" className="block relative w-full aspect-square border rounded-md overflow-hidden hover:opacity-80 transition-opacity">
-                                                    {att.type.startsWith('image/') ? (
-                                                        <Image src={att.url} alt={att.comment || att.name} width={150} height={150} className="object-cover w-full h-full" />
-                                                    ) : (
-                                                        <div className="flex flex-col items-center justify-center p-4 h-full bg-muted">
-                                                            <FileText className="w-8 h-8 text-muted-foreground" />
-                                                        </div>
-                                                    )}
-                                                </a>
-                                                {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
-                                            </div>
-                                        ))}
+                            
+                                {activity.attachments && activity.attachments.length > 0 && (
+                                    <div className="pt-2">
+                                        <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                                            {activity.attachments.map((att, attIndex) => (
+                                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
+                                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="block relative w-full aspect-square border rounded-md overflow-hidden hover:opacity-80 transition-opacity">
+                                                        {att.type.startsWith('image/') ? (
+                                                            <Image src={att.url} alt={att.comment || att.name} width={150} height={150} className="object-cover w-full h-full" />
+                                                        ) : (
+                                                            <div className="flex flex-col items-center justify-center p-4 h-full bg-muted">
+                                                                <FileText className="w-8 h-8 text-muted-foreground" />
+                                                            </div>
+                                                        )}
+                                                    </a>
+                                                    {att.comment && <div className="text-xs text-center text-muted-foreground whitespace-pre-wrap">{att.comment}</div>}
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </React.Fragment>
                         ))}
                     </React.Fragment>
@@ -335,9 +342,11 @@ export default function ReportPreviewPage() {
          </div>
       </main>
       
+      {/* Hidden container for PDF rendering */}
       <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white text-black font-sans">
         {report && (
           <>
+            {/* Section 1: Client Info */}
             <div ref={pdfClientRef} className="p-4">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
@@ -369,15 +378,16 @@ export default function ReportPreviewPage() {
                 </section>
             </div>
 
+            {/* Section 2: Work Entries (one div per entry) */}
             {report.works?.map((work, workIndex) => (
                 <div key={`pdf-work-${workIndex}`} ref={el => pdfWorkRefs.current[workIndex] = el} className="p-4">
                     <div className="my-2 border-t border-gray-200 pb-4"></div>
-                    <section>
+                    <section className="pb-4">
                         <div className="flex justify-between items-start mb-4">
                             <h3 className="font-semibold text-xl text-gray-900">Work Entry #{workIndex + 1}</h3>
                             {work.date && <p className="text-sm text-gray-500">{format(safeDate(work.date), 'PPP')}</p>}
                         </div>
-                        <div className="grid grid-cols-2 gap-6 text-sm pb-4">
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm pb-4">
                             <div className="space-y-1">
                                 <h4 className="font-semibold flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Engineer</h4>
                                 <div className="pl-6">
@@ -395,7 +405,7 @@ export default function ReportPreviewPage() {
                     </section>
                     {work.activities?.map((activity, activityIndex) => (
                         <div key={`pdf-activity-${activityIndex}`} className="pb-4">
-                            <div className="mt-6">
+                            <div className="mt-4 space-y-4">
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center bg-gray-100 p-2 rounded-md">
                                         <h4 className="font-semibold text-sm">Activity #{activityIndex+1}</h4>
@@ -407,33 +417,35 @@ export default function ReportPreviewPage() {
                                     </div>
                                     <div className="p-4 border border-gray-200 rounded-md text-sm min-h-[100px]"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
-                            </div>
-                            {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
-                                <div key={`pdf-att-chunk-${chunkIndex}`} className="mt-4 pb-4">
-                                    <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
-                                    <div className="grid grid-cols-4 gap-4">
-                                        {chunk.map((att, attIndex) => (
-                                            <div key={`pdf-att-${chunkIndex}-${attIndex}`} className="flex flex-col gap-2">
-                                                <div className="block relative w-full aspect-square border rounded-md overflow-hidden">
-                                                    {att.type.startsWith('image/') ? (
-                                                        <Image src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-full" />
-                                                    ) : (
-                                                        <div className="flex flex-col items-center justify-center p-4 h-full bg-gray-100">
-                                                            <FileText className="w-8 h-8 text-gray-400" />
-                                                        </div>
-                                                    )}
+                            
+                                {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
+                                    <div key={`pdf-att-chunk-${chunkIndex}`} className="mt-4 pb-4">
+                                        <h5 className="font-semibold text-sm mb-2">Attachments:</h5>
+                                        <div className="grid grid-cols-4 gap-4">
+                                            {chunk.map((att, attIndex) => (
+                                                <div key={`pdf-att-${chunkIndex}-${attIndex}`} className="flex flex-col gap-2">
+                                                    <div className="block relative w-full aspect-square border rounded-md overflow-hidden">
+                                                        {att.type.startsWith('image/') ? (
+                                                            <Image src={att.url} alt={att.comment || att.name} width={200} height={200} className="object-cover w-full h-full" />
+                                                        ) : (
+                                                            <div className="flex flex-col items-center justify-center p-4 h-full bg-gray-100">
+                                                                <FileText className="w-8 h-8 text-gray-400" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
                                                 </div>
-                                                {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
                     ))}
                 </div>
             ))}
             
+            {/* Section 3: Signatures */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
                 <div ref={pdfSignatureRef} className="p-4">
                 <div className="my-2 border-t border-gray-200"></div>
@@ -476,3 +488,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
