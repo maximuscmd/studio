@@ -371,7 +371,7 @@ export default function ReportPreviewPage() {
             {report && (
             <>
                 {/* Client Section */}
-                 <div className="relative">
+                 <div>
                     <div className="pdf-render-item p-4">
                         <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                     </div>
@@ -394,10 +394,8 @@ export default function ReportPreviewPage() {
                            <p className="text-black">{report.client?.phone || 'N/A'}</p>
                         </div>
                     </div>
-                    <div className="absolute inset-0 flex items-center justify-center p-8">
-                        <h2
-                          className="text-5xl font-bold transform -rotate-12 text-gray-300 border-4 border-dashed border-gray-300 p-4"
-                        >
+                    <div className="pdf-render-item p-8 text-center">
+                        <h2 className="text-5xl font-bold transform -rotate-12 text-gray-200">
                             report details and authorization
                         </h2>
                     </div>
