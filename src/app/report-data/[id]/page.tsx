@@ -57,16 +57,15 @@ export default function ReportPreviewPage() {
         const renderScale = 3;
         let currentY = MARGIN_MM;
         
-        const addSectionToPdf = async (element: HTMLElement | null, addGap: boolean = true): Promise<void> => {
+        const addSectionToPdf = async (element: HTMLElement | null): Promise<void> => {
             if (!element) return;
             
-            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: null, logging: false, useCORS: true });
+            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
             const imgData = canvas.toDataURL('image/png');
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
-            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+            let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-            // Check if the section fits on the current page, if not add a new page.
             if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
                 pdf.addPage();
                 currentY = MARGIN_MM;
@@ -78,20 +77,44 @@ export default function ReportPreviewPage() {
         };
 
         // 1. Add Client Section
-        await addSectionToPdf(pdfClientRef.current, true);
-
-        // 2. Add Work Entry Sections, one by one
+        await addSectionToPdf(pdfClientRef.current);
         pdf.addPage();
         currentY = MARGIN_MM;
+
+        // 2. Add Work Entry Sections, one by one
         for (const workRef of pdfWorkRefs.current) {
-            await addSectionToPdf(workRef, true);
+            if (workRef) {
+                const canvas = await html2canvas(workRef, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+
+                if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+                    pdf.addPage();
+                    currentY = MARGIN_MM;
+                }
+                pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+                currentY += scaledHeight;
+            }
         }
 
         // 3. Add Signature Section
         if (pdfSignatureRef.current) {
-           pdf.addPage();
-           currentY = MARGIN_MM;
-           await addSectionToPdf(pdfSignatureRef.current, false);
+            const signatureCanvas = await html2canvas(pdfSignatureRef.current, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
+            const signatureImgData = signatureCanvas.toDataURL('image/png');
+            const signatureImgWidth = signatureCanvas.width;
+            const signatureImgHeight = signatureCanvas.height;
+            const signatureScaledHeight = (signatureImgHeight * CONTENT_WIDTH_MM) / signatureImgWidth;
+
+            if (currentY > MARGIN_MM && currentY + signatureScaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
+                pdf.addPage();
+                currentY = MARGIN_MM;
+            } else {
+                 currentY += 10; // Add some space before signature
+            }
+
+           await addSectionToPdf(pdfSignatureRef.current);
         }
         
         const totalPages = pdf.getNumberOfPages();
@@ -351,10 +374,10 @@ export default function ReportPreviewPage() {
             {/* Section 1: Client Info */}
             <div ref={pdfClientRef} className="p-4">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
-                    <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
+                    <h1 className="text-[96px] font-semibold text-primary font-headline">SOLNA</h1>
                     <div className="w-full">
-                        <h2 className="text-4xl font-bold text-gray-900">{report.title}</h2>
-                        <p className="text-gray-500 text-lg">
+                        <h2 className="text-6xl font-bold text-gray-900">{report.title}</h2>
+                        <p className="text-gray-500 text-2xl">
                         {report.reportCode && <span>Report Code: {reportCodeText}</span>}
                         {report.reportCode && report.date && <span className="mx-2">·</span>}
                         {report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}
@@ -364,11 +387,11 @@ export default function ReportPreviewPage() {
                 <div className="my-6 border-t border-gray-200"></div>
                 <section>
                     <div className="space-y-4">
-                        <h3 className="font-semibold text-2xl text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
-                        <div className="text-xl pl-7">
+                        <h3 className="font-semibold text-4xl text-gray-900 flex items-center gap-2"><Building className="h-5 w-5 text-primary" /> Client</h3>
+                        <div className="text-3xl pl-7">
                             <p className="font-medium text-gray-800">{report.clientName}</p>
                             {report.client && (
-                                <div className="text-gray-600 text-base space-y-1 mt-1">
+                                <div className="text-gray-600 text-2xl space-y-1 mt-1">
                                 {report.client.code && <p>Code: {report.client.code}</p>}
                                 {report.client.email && <div className="flex items-center gap-2"><Mail className="h-3 w-3" /><span>{report.client.email}</span></div>}
                                 {report.client.phone && <div className="flex items-center gap-2"><Phone className="h-3 w-3" /><span>{report.client.phone}</span></div>}
