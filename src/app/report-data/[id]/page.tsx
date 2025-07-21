@@ -371,21 +371,26 @@ export default function ReportPreviewPage() {
             {report && (
             <>
                 {/* Client Section */}
-                 <div>
-                    <div className="pdf-render-item p-4">
+                 <div className="relative">
+                    <div className="absolute inset-0 flex items-center justify-center z-0">
+                        <h2 className="text-8xl font-bold transform -rotate-12 text-gray-200">
+                            report details and authorization
+                        </h2>
+                    </div>
+                    <div className="pdf-render-item p-4 relative z-10">
                         <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                     </div>
-                    <div className="pdf-render-item p-4 pt-0">
+                    <div className="pdf-render-item p-4 pt-0 relative z-10">
                         <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                        <div className="text-lg text-black leading-tight">
+                         <div className="text-lg text-black leading-tight">
                             <div>{reportCodeText}</div>
                             <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
                         </div>
                     </div>
-                     <div className="pdf-render-item p-4 pb-0">
+                     <div className="pdf-render-item p-4 pb-0 relative z-10">
                         <div className="border-t"></div>
                     </div>
-                    <div className="pdf-render-item p-4">
+                    <div className="pdf-render-item p-4 relative z-10">
                         <h3 className="text-2xl font-semibold text-black">Client:</h3>
                         <div className="text-xl font-medium space-y-1 mt-2">
                            <p className="text-black">{report.clientName}</p>
@@ -395,13 +400,6 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                  </div>
-
-                {/* Full-page separator */}
-                <div data-pdf-page-break-before="true" className="pdf-render-item h-[1123px] flex items-center justify-center p-8">
-                     <h2 className="text-6xl font-bold transform -rotate-12 text-gray-200">
-                        report details and authorization
-                    </h2>
-                </div>
 
 
                 {/* Work Entries Section */}
@@ -491,20 +489,20 @@ export default function ReportPreviewPage() {
                         <div className="flex flex-row justify-around items-start">
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
                                 <h4 className="font-semibold mb-2 text-black">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                     {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-black">No Signature</span>}
                                 </div>
                                 {report.works?.[0]?.engineer && (
                                     <div className="pt-2 text-center mt-2">
                                         <p className="font-medium leading-none text-black">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                        <p className="text-xs text-black">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                        <p className="text-muted-foreground text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                     </div>
                                 )}
                             </div>
                             {(report.approvals || []).map((approval, index) => (
                                 <div key={`pdf-approval-${index}`} className="flex flex-col items-center text-center text-sm w-1/3">
                                 <h4 className="font-semibold mb-2 text-black">Client</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center">
                                     {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-black">No Signature</span>}
                                 </div>
                                 {(approval.name || approval.position) && (
