@@ -144,7 +144,7 @@ export const transactionSchema = z.object({
   id: z.string().optional(), // for useFieldArray key
   title: z.string().min(1, 'Description is required'),
   amount: z.number().positive('Amount must be positive'),
-  type: z.enum(['income', 'expense']),
+  type: z.enum(['credit', 'debit']),
   date: z.date(),
   categoryId: z.string().min(1, 'Category is required'),
   currency: z.string().min(3, 'Currency is required'),

@@ -22,9 +22,9 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
         setFormattedDate(new Date(report.createdAt).toLocaleDateString());
     }, [report.createdAt]);
     
-    const totalIncome = report.transactions.reduce((acc, tx) => (tx.type === 'income' ? acc + tx.amount : acc), 0);
-    const totalExpense = report.transactions.reduce((acc, tx) => (tx.type === 'expense' ? acc + tx.amount : acc), 0);
-    const balance = totalIncome - totalExpense;
+    const totalCredit = report.transactions.reduce((acc, tx) => (tx.type === 'credit' ? acc + tx.amount : acc), 0);
+    const totalDebit = report.transactions.reduce((acc, tx) => (tx.type === 'debit' ? acc + tx.amount : acc), 0);
+    const balance = totalCredit - totalDebit;
     const currency = report.transactions.length > 0 ? report.transactions[0].currency : 'IDR';
 
     const handleDelete = () => {
@@ -52,12 +52,12 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
             <CardContent className="flex-grow space-y-4">
                  <div className="space-y-2 text-sm">
                      <div className="flex justify-between items-center">
-                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-green-500" /> Saldo</span>
-                        <span className="font-medium text-green-600">{formatCurrency(totalIncome, currency)}</span>
+                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-green-500" /> Total Credit</span>
+                        <span className="font-medium text-green-600">{formatCurrency(totalCredit, currency)}</span>
                     </div>
                      <div className="flex justify-between items-center">
-                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingDown className="h-4 w-4 text-red-500" /> Total Expense</span>
-                        <span className="font-medium text-red-600">{formatCurrency(totalExpense, currency)}</span>
+                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingDown className="h-4 w-4 text-red-500" /> Total Debit</span>
+                        <span className="font-medium text-red-600">{formatCurrency(totalDebit, currency)}</span>
                     </div>
                      <div className="flex justify-between items-center pt-2 border-t">
                         <span className="flex items-center gap-2 font-semibold"><DollarSign className="h-4 w-4 text-muted-foreground" /> Balance</span>

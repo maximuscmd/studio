@@ -17,7 +17,7 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { getCategoryName } from '@/lib/categories';
-import { formatCurrency, safeFormatDate, formatWhatsAppLink } from '@/lib/utils';
+import { formatCurrency, safeFormatDate } from '@/lib/utils';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -68,9 +68,9 @@ export default function ExpenseReportPreviewPage() {
   const client = report?.clientId ? clients.find(c => c.id === report.clientId) : null;
   const engineer = report?.engineerId ? engineers.find(e => e.id === report.engineerId) : null;
 
-  const totalIncome = report?.transactions.reduce((acc, tx) => tx.type === 'income' ? acc + tx.amount : acc, 0) || 0;
-  const totalExpense = report?.transactions.reduce((acc, tx) => tx.type === 'expense' ? acc + tx.amount : acc, 0) || 0;
-  const balance = totalIncome - totalExpense;
+  const totalCredit = report?.transactions.reduce((acc, tx) => tx.type === 'credit' ? acc + tx.amount : acc, 0) || 0;
+  const totalDebit = report?.transactions.reduce((acc, tx) => tx.type === 'debit' ? acc + tx.amount : acc, 0) || 0;
+  const balance = totalCredit - totalDebit;
   const currency = report?.transactions?.[0]?.currency || 'IDR';
 
   const groupedTransactions = report?.transactions.reduce((acc, tx) => {
@@ -257,11 +257,11 @@ export default function ExpenseReportPreviewPage() {
                                     <TableCell className="font-medium">{tx.title}</TableCell>
                                     <TableCell>{getCategoryName(tx.categoryId)}</TableCell>
                                     <TableCell>
-                                        <Badge variant={tx.type === 'income' ? 'secondary' : 'destructive'} className="capitalize">
+                                        <Badge variant={tx.type === 'credit' ? 'secondary' : 'destructive'} className="capitalize">
                                            {tx.type}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className={`text-right ${tx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
+                                    <TableCell className={`text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>
                                         {formatCurrency(tx.amount, tx.currency)}
                                     </TableCell>
                                 </TableRow>
@@ -278,12 +278,12 @@ export default function ExpenseReportPreviewPage() {
                     </TableBody>
                     <TableFooter>
                         <TableRow>
-                            <TableCell colSpan={3}>Saldo</TableCell>
-                            <TableCell className="text-right text-green-600">{formatCurrency(totalIncome, currency)}</TableCell>
+                            <TableCell colSpan={3}>Total Credit</TableCell>
+                            <TableCell className="text-right text-green-600">{formatCurrency(totalCredit, currency)}</TableCell>
                         </TableRow>
                          <TableRow>
-                            <TableCell colSpan={3}>Total Expense</TableCell>
-                            <TableCell className="text-right text-red-600">{formatCurrency(totalExpense, currency)}</TableCell>
+                            <TableCell colSpan={3}>Total Debit</TableCell>
+                            <TableCell className="text-right text-red-600">{formatCurrency(totalDebit, currency)}</TableCell>
                         </TableRow>
                         <TableRow className="font-bold">
                             <TableCell colSpan={3}>Balance</TableCell>
@@ -384,12 +384,12 @@ export default function ExpenseReportPreviewPage() {
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colSpan={3} className="py-2 text-right font-bold">Saldo</td>
-                            <td className="py-2 text-right">{formatCurrency(totalIncome, currency)}</td>
+                            <td colSpan={3} className="py-2 text-right font-bold">Total Credit</td>
+                            <td className="py-2 text-right">{formatCurrency(totalCredit, currency)}</td>
                         </tr>
                         <tr>
-                            <td colSpan={3} className="py-2 text-right font-bold">Total Expense</td>
-                            <td className="py-2 text-right">{formatCurrency(totalExpense, currency)}</td>
+                            <td colSpan={3} className="py-2 text-right font-bold">Total Debit</td>
+                            <td className="py-2 text-right">{formatCurrency(totalDebit, currency)}</td>
                         </tr>
                          <tr className="border-t font-bold">
                             <td colSpan={3} className="py-2 text-right">Balance</td>
@@ -401,12 +401,12 @@ export default function ExpenseReportPreviewPage() {
 
             <div className="pt-8">
               <h3 className="font-bold mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-center text-sm w-1/3">
+              <div className="flex flex-col items-end text-sm w-full">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                       <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                   </div>
                   {engineer && (
-                      <div className="pt-2 text-center mt-2 w-full">
+                      <div className="pt-2 text-center mt-2 w-48 mx-auto">
                           <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
                       </div>
                   )}

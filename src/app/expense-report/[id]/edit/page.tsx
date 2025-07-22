@@ -46,7 +46,7 @@ import { SignatureDialog } from '@/components/signature-dialog';
 const defaultTransaction = {
     title: '',
     amount: 0,
-    type: 'expense' as const,
+    type: 'debit' as const,
     date: new Date(),
     categoryId: '',
     currency: 'IDR',
@@ -66,8 +66,8 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
   const transactionValues = watch('transactions');
 
   const transactionTypes = [
-    { value: 'expense', label: 'Expense' },
-    { value: 'income', label: 'Income' },
+    { value: 'debit', label: 'Debit' },
+    { value: 'credit', label: 'Credit' },
   ];
 
   return (
@@ -166,7 +166,7 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
                                                         key={type.value}
                                                         value={type.label}
                                                         onSelect={() => {
-                                                            setValue(`transactions.${index}.type`, type.value);
+                                                            setValue(`transactions.${index}.type`, type.value as 'credit' | 'debit');
                                                             setOpenTypeDialog(prev => ({...prev, [index]: false}));
                                                         }}
                                                     >
