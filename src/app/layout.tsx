@@ -24,7 +24,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&family=Roboto+Mono:wght@400;700&family=Playfair+Display:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bebas+Neue&family=Caveat&family=Cormorant+Garamond:wght@400;700&family=Dancing+Script&family=Inconsolata&family=Indie+Flower&family=Inter:wght@400;500;700&family=Lato:wght@400;700&family=Lobster&family=Lora&family=Merriweather&family=Montserrat&family=Nunito&family=Open+Sans&family=Oswald&family=PT+Serif&family=Pacifico&family=Playfair+Display:wght@400;700&family=Poppins&family=Raleway&family=Roboto+Mono:wght@400;700&family=Roboto:wght@400;700&family=Space+Grotesk:wght@400;700&family=Space+Mono&display=swap" rel="stylesheet" />
       </head>
       <body className="antialiased">
         <BrandingProvider>

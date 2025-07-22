@@ -51,7 +51,7 @@ export function MainNav() {
               style={{
                 color: branding.color,
                 fontSize: `${branding.fontSize * 0.6}px`, // Scale down for nav
-                fontFamily: branding.fontFamily,
+                fontFamily: `'${branding.fontFamily}', sans-serif`,
               }}
             >
               {branding.text}

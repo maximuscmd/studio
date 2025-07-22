@@ -39,7 +39,6 @@ export default function Home() {
           title: "Logo Updated",
           description: "Your company logo has been successfully updated.",
         });
-        window.dispatchEvent(new Event('storage'));
       };
       reader.readAsDataURL(file);
     } else {
@@ -123,7 +122,7 @@ export default function Home() {
                   style={{
                     fontSize: `${branding.fontSize}px`,
                     color: branding.color,
-                    fontFamily: branding.fontFamily,
+                    fontFamily: `'${branding.fontFamily}', sans-serif`,
                   }}
                 >
                   {branding.text}
