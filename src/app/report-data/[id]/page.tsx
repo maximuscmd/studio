@@ -243,7 +243,7 @@ export default function ReportPreviewPage() {
             <div className="bg-card text-card-foreground p-6 sm:p-8 rounded-lg border shadow-sm">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
                     <div className="flex items-center gap-4">
-                      {logo && <Image src={logo} alt="Company Logo" width={60} height={60} className="object-contain" />}
+                      {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
                       <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
                     </div>
                     <div className="w-full">

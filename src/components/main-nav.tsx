@@ -42,7 +42,7 @@ export function MainNav() {
     <div className="flex w-full items-center justify-between">
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center space-x-2">
-          {logo && <Image src={logo} alt="Company Logo" width={28} height={28} className="rounded object-contain" />}
+          {logo && <Image src={logo} alt="Company Logo" width={36} height={36} className="rounded object-contain" />}
           <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
         </Link>
       </div>
