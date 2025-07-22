@@ -23,8 +23,6 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 
-const LOGO_STORAGE_KEY = 'company-logo';
-
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
   const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
@@ -33,9 +31,8 @@ export default function ExpenseReportPreviewPage() {
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
-  const [logo, setLogo] = useState<string | null>(null);
   const { toast } = useToast();
-  const { branding, loading: brandingLoading } = useBranding();
+  const { branding, loading: brandingLoading, logo } = useBranding();
   
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   
@@ -50,22 +47,6 @@ export default function ExpenseReportPreviewPage() {
       }
     }
   }, [reportId, expenseReports, loading]);
-
-  useEffect(() => {
-    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-    if (storedLogo) {
-      setLogo(storedLogo);
-    }
-    const handleStorageChange = (e: StorageEvent) => {
-        if (e.key === LOGO_STORAGE_KEY) {
-            setLogo(e.newValue);
-        }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
 
   const client = report?.clientId ? clients.find(c => c.id === report.clientId) : null;
   const engineer = report?.engineerId ? engineers.find(e => e.id === report.engineerId) : null;
@@ -95,7 +76,7 @@ export default function ExpenseReportPreviewPage() {
         const A4_WIDTH_MM = 210;
         const A4_HEIGHT_MM = 297;
         const MARGIN_X_MM = 15;
-        const MARGIN_Y_MM = 20; // Set top/bottom margin to 20mm
+        const MARGIN_Y_MM = 20;
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
         const MAX_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_Y_MM * 2;
 
@@ -377,10 +358,10 @@ export default function ExpenseReportPreviewPage() {
                 <table className="w-full text-left text-sm">
                     <thead>
                         <tr className="border-b">
-                            <th className="py-2">Description</th>
-                            <th className="py-2">Category</th>
-                            <th className="py-2">Type</th>
-                            <th className="py-2 text-right">Amount</th>
+                            <th className="py-2 px-1">Description</th>
+                            <th className="py-2 px-1">Category</th>
+                            <th className="py-2 px-1">Type</th>
+                            <th className="py-2 px-1 text-right">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -393,10 +374,10 @@ export default function ExpenseReportPreviewPage() {
                             </tr>
                             {groupedTransactions[dateKey].map((tx, index) => (
                                 <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
-                                    <td className="py-2">{tx.title}</td>
-                                    <td className="py-2">{getCategoryName(tx.categoryId)}</td>
-                                    <td className={`py-2 capitalize`}>{tx.type}</td>
-                                    <td className={`py-2 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                                    <td className="py-2 px-1">{tx.title}</td>
+                                    <td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td>
+                                    <td className={`py-2 px-1 capitalize`}>{tx.type}</td>
+                                    <td className={`py-2 px-1 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
                                 </tr>
                             ))}
                             </React.Fragment>
@@ -404,16 +385,16 @@ export default function ExpenseReportPreviewPage() {
                     </tbody>
                     <tfoot>
                         <tr className="border-t">
-                            <td colSpan={3} className="py-2 text-right font-bold">Total Credit</td>
-                            <td className="py-2 text-right">{formatCurrency(totalCredit, currency)}</td>
+                            <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Credit</td>
+                            <td className="py-2 px-1 text-right">{formatCurrency(totalCredit, currency)}</td>
                         </tr>
                         <tr>
-                            <td colSpan={3} className="py-2 text-right font-bold">Total Debit</td>
-                            <td className="py-2 text-right">{formatCurrency(totalDebit, currency)}</td>
+                            <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Debit</td>
+                            <td className="py-2 px-1 text-right">{formatCurrency(totalDebit, currency)}</td>
                         </tr>
                          <tr className="border-t font-bold">
-                            <td colSpan={3} className="py-2 text-right">Balance</td>
-                            <td className="py-2 text-right">{formatCurrency(balance, currency)}</td>
+                            <td colSpan={3} className="py-2 px-1 text-right">Balance</td>
+                            <td className="py-2 px-1 text-right">{formatCurrency(balance, currency)}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -441,4 +422,3 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-

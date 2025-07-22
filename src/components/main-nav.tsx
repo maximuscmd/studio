@@ -1,36 +1,15 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useBranding } from '@/contexts/branding-context';
 
-const LOGO_STORAGE_KEY = 'company-logo';
-
 export function MainNav() {
   const pathname = usePathname();
-  const [logo, setLogo] = useState<string | null>(null);
-  const { branding, loading } = useBranding();
-
-  useEffect(() => {
-    const handleStorageChange = () => {
-      const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-      setLogo(storedLogo);
-    };
-
-    // Initial load
-    handleStorageChange();
-
-    // Listen for changes from other tabs/windows
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
+  const { branding, logo, loading } = useBranding();
 
   const navLinks = [
     { href: '/client-data', label: 'Client Data' },

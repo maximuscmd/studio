@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, Settings } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -11,21 +11,11 @@ import { useToast } from '@/hooks/use-toast';
 import { BrandingDialog } from '@/components/branding-dialog';
 import { useBranding } from '@/contexts/branding-context';
 
-const LOGO_STORAGE_KEY = 'company-logo';
-
 export default function Home() {
-  const [logo, setLogo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
-  const { branding, loading } = useBranding();
-
-  useEffect(() => {
-    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-    if (storedLogo) {
-      setLogo(storedLogo);
-    }
-  }, []);
+  const { branding, logo, setLogo, loading } = useBranding();
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -33,7 +23,6 @@ export default function Home() {
       const reader = new FileReader();
       reader.onloadend = () => {
         const base64String = reader.result as string;
-        localStorage.setItem(LOGO_STORAGE_KEY, base64String);
         setLogo(base64String);
         toast({
           title: "Logo Updated",
