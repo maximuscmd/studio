@@ -117,7 +117,9 @@ export default function Home() {
             <div className="flex items-center gap-2">
               {!loading && (
                 <h1 
-                  className="font-headline tracking-tight"
+                  onClick={() => setIsBrandingDialogOpen(true)}
+                  className="font-headline tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
+                  title="Customize Branding"
                   style={{
                     fontSize: `${branding.fontSize}px`,
                     color: branding.color,
@@ -127,10 +129,6 @@ export default function Home() {
                   {branding.text}
                 </h1>
               )}
-              <Button variant="ghost" size="icon" onClick={() => setIsBrandingDialogOpen(true)}>
-                <Settings className="h-5 w-5 text-muted-foreground" />
-                <span className="sr-only">Customize Branding</span>
-              </Button>
             </div>
           </div>
         </div>
