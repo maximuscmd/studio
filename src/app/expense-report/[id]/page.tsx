@@ -13,34 +13,10 @@ import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
-import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-
-const categories = [
-  { id: 'cat-01', name: 'Transport' },
-  { id: 'cat-02', name: 'Meal' },
-  { id: 'cat-03', name: 'Accommodation' },
-  { id: 'cat-04', name: 'Entertainment' },
-  { id: 'cat-05', name: 'Raw Material' },
-  { id: 'cat-06', name: 'Salary' },
-  { id: 'cat-07', name: 'Operational' },
-  { id: 'cat-08', name: 'Other' },
-];
-
-const getCategoryName = (id: string) => categories.find(c => c.id === id)?.name || 'N/A';
-const safeFormatDate = (date: any) => {
-    try {
-        const d = date instanceof Date ? date : new Date(date);
-        if (isNaN(d.getTime())) return 'Invalid date';
-        return format(d, 'PPP');
-    } catch {
-        return 'No date';
-    }
-}
-const formatCurrency = (amount: number, currency: string) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
-};
+import { getCategoryName } from '@/lib/categories';
+import { formatCurrency, safeFormatDate } from '@/lib/utils';
 
 
 export default function ExpenseReportPreviewPage() {
@@ -186,6 +162,13 @@ export default function ExpenseReportPreviewPage() {
                                 </TableCell>
                             </TableRow>
                         ))}
+                         {report.transactions.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                                No transactions found for this report.
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                     <TableFooter>
                         <TableRow>
