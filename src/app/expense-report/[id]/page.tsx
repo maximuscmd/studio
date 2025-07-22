@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { ExpenseReport, Transaction } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, TrendingUp, TrendingDown, Briefcase } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, TrendingUp, TrendingDown, Briefcase, Save, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -17,8 +17,12 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { getCategoryName } from '@/lib/categories';
-import { formatCurrency, safeFormatDate } from '@/lib/utils';
+import { formatCurrency, safeFormatDate, formatWhatsAppLink } from '@/lib/utils';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
 
+const LOGO_STORAGE_KEY = 'company-logo';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
@@ -27,6 +31,11 @@ export default function ExpenseReportPreviewPage() {
   const { engineers, loading: engineersLoading } = useEngineers();
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
+  const { toast } = useToast();
+  
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const loading = expenseLoading || clientsLoading || engineersLoading;
@@ -40,6 +49,22 @@ export default function ExpenseReportPreviewPage() {
     }
   }, [reportId, expenseReports, loading]);
 
+  useEffect(() => {
+    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+    if (storedLogo) {
+      setLogo(storedLogo);
+    }
+    const handleStorageChange = (e: StorageEvent) => {
+        if (e.key === LOGO_STORAGE_KEY) {
+            setLogo(e.newValue);
+        }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   const client = report?.clientId ? clients.find(c => c.id === report.clientId) : null;
   const engineer = report?.engineerId ? engineers.find(e => e.id === report.engineerId) : null;
 
@@ -47,6 +72,40 @@ export default function ExpenseReportPreviewPage() {
   const totalExpense = report?.transactions.reduce((acc, tx) => tx.type === 'expense' ? acc + tx.amount : acc, 0) || 0;
   const balance = totalIncome - totalExpense;
   const currency = report?.transactions?.[0]?.currency || 'IDR';
+
+  const handleSaveAsPdf = async () => {
+    if (!report || !pdfContainerRef.current) return;
+
+    setIsSavingPdf(true);
+    toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
+
+    try {
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const A4_WIDTH_MM = 210;
+        const A4_HEIGHT_MM = 297;
+        const MARGIN_MM = 15;
+        
+        const canvas = await html2canvas(pdfContainerRef.current, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        
+        const contentWidthMm = A4_WIDTH_MM - MARGIN_MM * 2;
+        const scaledHeightMm = (imgHeight * contentWidthMm) / imgWidth;
+        
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, contentWidthMm, scaledHeightMm);
+
+        const fileName = `${report.reportId || 'expense-report'}.pdf`;
+        pdf.save(fileName);
+        toast({ title: 'PDF Saved', description: `Successfully saved as ${fileName}` });
+
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: 'Error', description: 'Failed to generate PDF.', variant: 'destructive' });
+    } finally {
+        setIsSavingPdf(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -80,6 +139,7 @@ export default function ExpenseReportPreviewPage() {
   }
 
   return (
+    <>
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
@@ -92,6 +152,10 @@ export default function ExpenseReportPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report Details</h1>
         </div>
         <div className="flex gap-2">
+           <Button onClick={handleSaveAsPdf} disabled={isSavingPdf}>
+              {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {isSavingPdf ? 'Saving...' : 'Save as PDF'}
+            </Button>
           <Button asChild>
             <Link href={`/expense-report/${report.id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -207,7 +271,106 @@ export default function ExpenseReportPreviewPage() {
         </CardContent>
       </Card>
     </main>
+
+    {/* Hidden container for PDF rendering */}
+    <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans">
+      <div ref={pdfContainerRef} className="p-8 text-black">
+        {report && (
+          <div className="space-y-6">
+            <header className="flex justify-between items-start">
+              <div className="flex items-center gap-4">
+                {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+              </div>
+              <div className="text-right">
+                <h2 className="text-2xl font-bold text-black">{report.title}</h2>
+                <p className="text-sm">Report ID: {report.reportId}</p>
+              </div>
+            </header>
+            <div className="border-t"></div>
+            
+            <div className="grid grid-cols-2 gap-6 text-sm">
+                <div>
+                    <h3 className="font-bold mb-1">Client</h3>
+                    {client ? (
+                      <>
+                        <p>{client.name}</p>
+                        <p>{client.address}</p>
+                        <p>{client.email}</p>
+                      </>
+                    ) : <p>N/A</p>}
+                </div>
+                 <div className="text-right">
+                    <h3 className="font-bold mb-1">Engineer</h3>
+                     {engineer ? (
+                      <>
+                        <p>{engineer.firstName} {engineer.lastName || ''}</p>
+                        <p>{engineer.companyName}</p>
+                        <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
+                      </>
+                    ) : <p>N/A</p>}
+                </div>
+            </div>
+            
+            {report.engineerSignature && (
+                <div className="pt-4">
+                  <h3 className="font-bold mb-2">Engineer Signature</h3>
+                  <div className="flex flex-col items-start text-sm p-4 border rounded-md w-1/3">
+                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                          <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                      </div>
+                      {engineer && (
+                          <div className="pt-2 text-center mt-2 w-full">
+                              <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                          </div>
+                      )}
+                  </div>
+                </div>
+             )}
+
+            <div>
+                <h3 className="font-bold text-lg mb-2">Transactions</h3>
+                <table className="w-full text-left text-sm">
+                    <thead>
+                        <tr className="border-b">
+                            <th className="py-2">Description</th>
+                            <th className="py-2">Date</th>
+                            <th className="py-2">Category</th>
+                            <th className="py-2">Type</th>
+                            <th className="py-2 text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {report.transactions.map((tx, index) => (
+                            <tr key={index} className="border-b">
+                                <td className="py-2">{tx.title}</td>
+                                <td className="py-2">{safeFormatDate(tx.date)}</td>
+                                <td className="py-2">{getCategoryName(tx.categoryId)}</td>
+                                <td className={`py-2 capitalize`}>{tx.type}</td>
+                                <td className={`py-2 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colSpan={4} className="py-2 text-right font-bold">Saldo</td>
+                            <td className="py-2 text-right">{formatCurrency(totalIncome, currency)}</td>
+                        </tr>
+                        <tr>
+                            <td colSpan={4} className="py-2 text-right font-bold">Total Expense</td>
+                            <td className="py-2 text-right">{formatCurrency(totalExpense, currency)}</td>
+                        </tr>
+                         <tr className="border-t font-bold">
+                            <td colSpan={4} className="py-2 text-right">Balance</td>
+                            <td className="py-2 text-right">{formatCurrency(balance, currency)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+    </>
   );
 }
-
-    
