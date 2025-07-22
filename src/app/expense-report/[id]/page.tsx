@@ -246,8 +246,8 @@ export default function ExpenseReportPreviewPage() {
                     </TableHeader>
                     <TableBody>
                         {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                            <>
-                            <TableRow key={dateKey} className="bg-muted/50 hover:bg-muted/50">
+                            <React.Fragment key={dateKey}>
+                            <TableRow className="bg-muted/50 hover:bg-muted/50">
                                 <TableCell colSpan={4} className="font-semibold text-foreground">
                                     {safeFormatDate(dateKey, 'PPP')}
                                 </TableCell>
@@ -266,7 +266,7 @@ export default function ExpenseReportPreviewPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            </>
+                            </React.Fragment>
                         ))}
                          {(!groupedTransactions || Object.keys(groupedTransactions).length === 0) && (
                             <TableRow>
@@ -365,8 +365,8 @@ export default function ExpenseReportPreviewPage() {
                     </thead>
                     <tbody>
                         {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                            <>
-                            <tr key={`pdf-date-${dateKey}`} className="bg-gray-100">
+                            <React.Fragment key={`pdf-date-${dateKey}`}>
+                            <tr className="bg-gray-100">
                                 <td colSpan={4} className="py-1 px-2 font-semibold">
                                     {safeFormatDate(dateKey, 'PPP')}
                                 </td>
@@ -379,7 +379,7 @@ export default function ExpenseReportPreviewPage() {
                                     <td className={`py-2 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
                                 </tr>
                             ))}
-                            </>
+                            </React.Fragment>
                         ))}
                     </tbody>
                     <tfoot>
@@ -399,21 +399,19 @@ export default function ExpenseReportPreviewPage() {
                 </table>
             </div>
 
-            {report.engineerSignature && (
-                <div className="pt-8">
-                  <h3 className="font-bold mb-2">Engineer Signature</h3>
-                  <div className="flex flex-col items-start text-sm w-1/3">
-                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                          <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                      </div>
-                      {engineer && (
-                          <div className="pt-2 text-center mt-2 w-full">
-                              <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
-                          </div>
-                      )}
+            <div className="pt-8">
+              <h3 className="font-bold mb-2">Engineer Signature</h3>
+              <div className="flex flex-col items-start text-sm w-1/3">
+                  <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                      <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                   </div>
-                </div>
-             )}
+                  {engineer && (
+                      <div className="pt-2 text-center mt-2 w-full">
+                          <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                      </div>
+                  )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -421,3 +419,4 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
+
