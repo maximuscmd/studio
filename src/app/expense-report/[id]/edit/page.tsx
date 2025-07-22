@@ -271,18 +271,25 @@ export default function EditExpenseReportPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { clients } = useClients();
-  const { engineers } = useEngineers();
-  const { getReportById, updateReport, loading } = useExpenseReports();
+  const { clients, loading: clientsLoading } = useClients();
+  const { engineers, loading: engineersLoading } = useEngineers();
+  const { reports, getReportById, updateReport, loading: reportsLoading } = useExpenseReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [isFormReady, setIsFormReady] = useState(false);
   
   const reportId = params.id as string;
+  const loading = reportsLoading || clientsLoading || engineersLoading;
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
+    defaultValues: {
+      title: '',
+      clientId: '',
+      engineerId: '',
+      transactions: [],
+    }
   });
 
   const { watch, setValue, control, reset } = form;
@@ -297,11 +304,13 @@ export default function EditExpenseReportPage() {
         });
         setIsFormReady(true);
       } else {
-        toast({ title: 'Error', description: 'Report not found.', variant: 'destructive' });
-        router.push('/expense-report');
+        if (!reportsLoading) { // Prevent toast on initial load before reports are fetched
+            toast({ title: 'Error', description: 'Report not found.', variant: 'destructive' });
+            router.push('/expense-report');
+        }
       }
     }
-  }, [loading, reportId, getReportById, reset, toast, router]);
+  }, [loading, reportId, getReportById, reset, toast, router, reports, reportsLoading]);
 
 
   const selectedClientId = watch('clientId');
