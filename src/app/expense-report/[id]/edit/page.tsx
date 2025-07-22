@@ -35,7 +35,7 @@ import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/sch
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { categories, currencies, getCategoryName } from '@/lib/categories';
+import { categories, currencies, getCategoryName, getCurrencyLabel } from '@/lib/categories';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -63,6 +63,7 @@ export default function EditExpenseReportPage() {
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
+  const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
   const [isFormReady, setIsFormReady] = useState(false);
 
   const reportId = params.id as string;
@@ -308,7 +309,7 @@ export default function EditExpenseReportPage() {
                                     <TableHead className="min-w-[150px]">Category</TableHead>
                                     <TableHead className="min-w-[120px]">Type</TableHead>
                                     <TableHead className="min-w-[120px]">Amount</TableHead>
-                                    <TableHead className="min-w-[120px]">Currency</TableHead>
+                                    <TableHead className="min-w-[180px]">Currency</TableHead>
                                     <TableHead className="w-[50px]"></TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -399,18 +400,37 @@ export default function EditExpenseReportPage() {
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.currency`}
-                                                render={({ field }) => (
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                        <SelectContent>
-                                                            {currencies.map(curr => <SelectItem key={curr.value} value={curr.value}>{curr.label}</SelectItem>)}
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
-                                            />
+                                            <Dialog open={openCurrencyDialog[index]} onOpenChange={(isOpen) => setOpenCurrencyDialog(prev => ({...prev, [index]: isOpen}))}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-start font-normal">
+                                                        {getCurrencyLabel(transactionValues[index]?.currency) || "Select Currency"}
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader><DialogTitle>Select Currency</DialogTitle></DialogHeader>
+                                                    <Command>
+                                                        <CommandInput placeholder="Search currency..." />
+                                                        <CommandList>
+                                                            <CommandEmpty>No currency found.</CommandEmpty>
+                                                            <CommandGroup>
+                                                                {currencies.map((curr) => (
+                                                                <CommandItem
+                                                                    key={curr.value}
+                                                                    value={curr.label}
+                                                                    onSelect={() => {
+                                                                        setValue(`transactions.${index}.currency`, curr.value);
+                                                                        setOpenCurrencyDialog(prev => ({...prev, [index]: false}));
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.currency === curr.value ? "opacity-100" : "opacity-0")} />
+                                                                    {curr.label}
+                                                                </CommandItem>
+                                                                ))}
+                                                            </CommandGroup>
+                                                        </CommandList>
+                                                    </Command>
+                                                </DialogContent>
+                                            </Dialog>
                                         </TableCell>
                                         <TableCell>
                                             <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
