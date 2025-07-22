@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,14 +13,16 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useBranding, type BrandingSettings } from '@/contexts/branding-context';
 import { useToast } from '@/hooks/use-toast';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Check } from 'lucide-react';
+import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 const brandingSchema = z.object({
   text: z.string().min(1, "Text cannot be empty.").max(20, "Text is too long."),
@@ -42,6 +44,7 @@ const availableFonts = [
 export function BrandingDialog({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { branding, updateBranding, resetBranding } = useBranding();
   const { toast } = useToast();
+  const [isFontDialogOpen, setIsFontDialogOpen] = useState(false);
 
   const form = useForm<BrandingFormValues>({
     resolver: zodResolver(brandingSchema),
@@ -64,6 +67,7 @@ export function BrandingDialog({ isOpen, onClose }: { isOpen: boolean, onClose: 
   };
   
   const watchedValues = form.watch();
+  const selectedFont = availableFonts.find(f => f.value === watchedValues.fontFamily);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -103,39 +107,42 @@ export function BrandingDialog({ isOpen, onClose }: { isOpen: boolean, onClose: 
               )}
             />
             
-            <FormField
-              control={form.control}
-              name="fontFamily"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
+            <Dialog open={isFontDialogOpen} onOpenChange={setIsFontDialogOpen}>
+              <DialogTrigger asChild>
+                <FormItem>
                   <FormLabel>Font</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      value={field.value}
-                      className="grid grid-cols-2 gap-4"
-                    >
-                      {availableFonts.map((font) => (
-                        <FormItem key={font.value} className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                             <div className="flex-1">
-                                <RadioGroupItem value={font.value} id={font.value} className="peer sr-only" />
-                                <FormLabel
-                                  htmlFor={font.value}
-                                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer w-full"
-                                >
-                                  <span style={{fontFamily: font.value}}>{font.name}</span>
-                                </FormLabel>
-                              </div>
-                          </FormControl>
-                        </FormItem>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
+                  <Button variant="outline" className="w-full justify-start font-normal">
+                    {selectedFont ? selectedFont.name : 'Select Font'}
+                  </Button>
                 </FormItem>
-              )}
-            />
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Select Font</DialogTitle>
+                </DialogHeader>
+                <Command>
+                  <CommandInput placeholder="Search font..." />
+                  <CommandList>
+                    <CommandEmpty>No font found.</CommandEmpty>
+                    <CommandGroup>
+                      {availableFonts.map((font) => (
+                        <CommandItem
+                          key={font.value}
+                          value={font.name}
+                          onSelect={() => {
+                            form.setValue('fontFamily', font.value);
+                            setIsFontDialogOpen(false);
+                          }}
+                        >
+                          <Check className={cn("mr-2 h-4 w-4", watchedValues.fontFamily === font.value ? "opacity-100" : "opacity-0")} />
+                           <span style={{fontFamily: font.value}}>{font.name}</span>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </DialogContent>
+            </Dialog>
 
             <div className="grid grid-cols-2 gap-4">
                 <FormField
