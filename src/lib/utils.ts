@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format } from 'date-fns';
@@ -18,11 +19,11 @@ export function formatWhatsAppLink(phone: string, text?: string) {
   return baseUrl;
 }
 
-export const safeFormatDate = (date: any) => {
+export const safeFormatDate = (date: any, formatString: string = 'PPP') => {
     try {
         const d = date instanceof Date ? date : new Date(date);
         if (isNaN(d.getTime())) return 'Invalid date';
-        return format(d, 'PPP');
+        return format(d, formatString);
     } catch {
         return 'No date';
     }

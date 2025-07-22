@@ -73,6 +73,15 @@ export default function ExpenseReportPreviewPage() {
   const balance = totalIncome - totalExpense;
   const currency = report?.transactions?.[0]?.currency || 'IDR';
 
+  const groupedTransactions = report?.transactions.reduce((acc, tx) => {
+    const dateKey = safeFormatDate(tx.date, 'yyyy-MM-dd');
+    if (!acc[dateKey]) {
+      acc[dateKey] = [];
+    }
+    acc[dateKey].push(tx);
+    return acc;
+  }, {} as Record<string, Transaction[]>);
+
   const handleSaveAsPdf = async () => {
     if (!report || !pdfContainerRef.current) return;
 
@@ -220,11 +229,74 @@ export default function ExpenseReportPreviewPage() {
                 </div>
              </div>
           </div>
+          
+          <Separator />
 
+          <div>
+            <h3 className="text-lg font-semibold text-foreground mb-4">Transactions</h3>
+            <div className="border rounded-lg">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Description</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                            <>
+                            <TableRow key={dateKey} className="bg-muted/50 hover:bg-muted/50">
+                                <TableCell colSpan={4} className="font-semibold text-foreground">
+                                    {safeFormatDate(dateKey, 'PPP')}
+                                </TableCell>
+                            </TableRow>
+                            {groupedTransactions[dateKey].map((tx, index) => (
+                                <TableRow key={`${dateKey}-${index}`}>
+                                    <TableCell className="font-medium">{tx.title}</TableCell>
+                                    <TableCell>{getCategoryName(tx.categoryId)}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={tx.type === 'income' ? 'secondary' : 'destructive'} className="capitalize">
+                                           {tx.type}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className={`text-right ${tx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
+                                        {formatCurrency(tx.amount, tx.currency)}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            </>
+                        ))}
+                         {(!groupedTransactions || Object.keys(groupedTransactions).length === 0) && (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
+                                No transactions found for this report.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableCell colSpan={3}>Saldo</TableCell>
+                            <TableCell className="text-right text-green-600">{formatCurrency(totalIncome, currency)}</TableCell>
+                        </TableRow>
+                         <TableRow>
+                            <TableCell colSpan={3}>Total Expense</TableCell>
+                            <TableCell className="text-right text-red-600">{formatCurrency(totalExpense, currency)}</TableCell>
+                        </TableRow>
+                        <TableRow className="font-bold">
+                            <TableCell colSpan={3}>Balance</TableCell>
+                            <TableCell className="text-right">{formatCurrency(balance, currency)}</TableCell>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
+            </div>
+          </div>
           {report.engineerSignature && (
-            <div>
+            <div className='pt-8'>
               <h3 className="font-semibold text-foreground mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-center text-center text-sm p-4 border rounded-md max-w-xs mx-auto">
+              <div className="flex flex-col items-center text-center text-sm p-4 max-w-xs mx-auto">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                       <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                   </div>
@@ -236,63 +308,6 @@ export default function ExpenseReportPreviewPage() {
               </div>
             </div>
           )}
-          
-          <Separator />
-
-          <div>
-            <h3 className="text-lg font-semibold text-foreground mb-4">Transactions</h3>
-            <div className="border rounded-lg">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {report.transactions.map((tx, index) => (
-                            <TableRow key={index}>
-                                <TableCell className="font-medium">{tx.title}</TableCell>
-                                <TableCell>{safeFormatDate(tx.date)}</TableCell>
-                                <TableCell>{getCategoryName(tx.categoryId)}</TableCell>
-                                <TableCell>
-                                    <Badge variant={tx.type === 'income' ? 'secondary' : 'destructive'} className="capitalize">
-                                       {tx.type}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className={`text-right ${tx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
-                                    {formatCurrency(tx.amount, tx.currency)}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                         {report.transactions.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                                No transactions found for this report.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                    <TableFooter>
-                        <TableRow>
-                            <TableCell colSpan={4}>Saldo</TableCell>
-                            <TableCell className="text-right text-green-600">{formatCurrency(totalIncome, currency)}</TableCell>
-                        </TableRow>
-                         <TableRow>
-                            <TableCell colSpan={4}>Total Expense</TableCell>
-                            <TableCell className="text-right text-red-600">{formatCurrency(totalExpense, currency)}</TableCell>
-                        </TableRow>
-                        <TableRow className="font-bold">
-                            <TableCell colSpan={4}>Balance</TableCell>
-                            <TableCell className="text-right">{formatCurrency(balance, currency)}</TableCell>
-                        </TableRow>
-                    </TableFooter>
-                </Table>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </main>
@@ -343,34 +358,41 @@ export default function ExpenseReportPreviewPage() {
                     <thead>
                         <tr className="border-b">
                             <th className="py-2">Description</th>
-                            <th className="py-2">Date</th>
                             <th className="py-2">Category</th>
                             <th className="py-2">Type</th>
                             <th className="py-2 text-right">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {report.transactions.map((tx, index) => (
-                            <tr key={index} className="border-b">
-                                <td className="py-2">{tx.title}</td>
-                                <td className="py-2">{safeFormatDate(tx.date)}</td>
-                                <td className="py-2">{getCategoryName(tx.categoryId)}</td>
-                                <td className={`py-2 capitalize`}>{tx.type}</td>
-                                <td className={`py-2 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                        {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                            <>
+                            <tr key={`pdf-date-${dateKey}`} className="bg-gray-100">
+                                <td colSpan={4} className="py-1 px-2 font-semibold">
+                                    {safeFormatDate(dateKey, 'PPP')}
+                                </td>
                             </tr>
+                            {groupedTransactions[dateKey].map((tx, index) => (
+                                <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
+                                    <td className="py-2">{tx.title}</td>
+                                    <td className="py-2">{getCategoryName(tx.categoryId)}</td>
+                                    <td className={`py-2 capitalize`}>{tx.type}</td>
+                                    <td className={`py-2 text-right`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                                </tr>
+                            ))}
+                            </>
                         ))}
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colSpan={4} className="py-2 text-right font-bold">Saldo</td>
+                            <td colSpan={3} className="py-2 text-right font-bold">Saldo</td>
                             <td className="py-2 text-right">{formatCurrency(totalIncome, currency)}</td>
                         </tr>
                         <tr>
-                            <td colSpan={4} className="py-2 text-right font-bold">Total Expense</td>
+                            <td colSpan={3} className="py-2 text-right font-bold">Total Expense</td>
                             <td className="py-2 text-right">{formatCurrency(totalExpense, currency)}</td>
                         </tr>
                          <tr className="border-t font-bold">
-                            <td colSpan={4} className="py-2 text-right">Balance</td>
+                            <td colSpan={3} className="py-2 text-right">Balance</td>
                             <td className="py-2 text-right">{formatCurrency(balance, currency)}</td>
                         </tr>
                     </tfoot>
