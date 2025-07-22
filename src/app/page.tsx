@@ -85,18 +85,6 @@ export default function Home() {
     <main className="flex-1 p-6 md:p-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
         <div className="flex items-center gap-3">
-          {logo && (
-            <Image 
-              src={logo} 
-              alt="Company Logo" 
-              width={40} 
-              height={40} 
-              className="rounded-md object-contain"
-            />
-          )}
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
-        </div>
-        <div>
           <input
             type="file"
             ref={fileInputRef}
@@ -104,10 +92,24 @@ export default function Home() {
             accept="image/*"
             className="hidden"
           />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-            <Upload className="mr-2 h-4 w-4" />
-            Upload Logo
-          </Button>
+          <div
+            className="w-10 h-10 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
+            onClick={() => fileInputRef.current?.click()}
+            title="Click to upload logo"
+          >
+            {logo ? (
+              <Image
+                src={logo}
+                alt="Company Logo"
+                width={40}
+                height={40}
+                className="rounded-md object-contain"
+              />
+            ) : (
+              <Upload className="w-5 h-5 text-muted-foreground" />
+            )}
+          </div>
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
