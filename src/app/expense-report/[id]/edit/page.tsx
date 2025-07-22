@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -490,7 +490,9 @@ export default function EditExpenseReportPage() {
               </DialogClose>
             </DialogHeader>
             <div className="flex-grow overflow-auto">
-               <TransactionsTable form={form} isSubmitting={isSubmitting} />
+               <FormProvider {...form}>
+                 <TransactionsTable form={form} isSubmitting={isSubmitting} />
+               </FormProvider>
             </div>
           </DialogContent>
         </DialogPortal>
@@ -498,5 +500,3 @@ export default function EditExpenseReportPage() {
     </main>
   );
 }
-
-    
