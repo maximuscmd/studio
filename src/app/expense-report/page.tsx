@@ -52,7 +52,7 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
             <CardContent className="flex-grow space-y-4">
                  <div className="space-y-2 text-sm">
                      <div className="flex justify-between items-center">
-                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-green-500" /> Total Income</span>
+                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-green-500" /> Saldo</span>
                         <span className="font-medium text-green-600">{formatCurrency(totalIncome, currency)}</span>
                     </div>
                      <div className="flex justify-between items-center">
