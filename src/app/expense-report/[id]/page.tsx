@@ -93,7 +93,32 @@ export default function ExpenseReportPreviewPage() {
         const contentWidthMm = A4_WIDTH_MM - MARGIN_MM * 2;
         const scaledHeightMm = (imgHeight * contentWidthMm) / imgWidth;
         
-        pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, contentWidthMm, scaledHeightMm);
+        let currentHeight = MARGIN_MM;
+        let pageHeight = A4_HEIGHT_MM - MARGIN_MM * 2;
+        let remainingHeight = scaledHeightMm;
+
+        while(remainingHeight > 0) {
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentHeight, contentWidthMm, scaledHeightMm);
+            remainingHeight -= pageHeight;
+            if (remainingHeight > 0) {
+                pdf.addPage();
+                currentHeight = -pageHeight + MARGIN_MM;
+            }
+        }
+        
+        const totalPages = pdf.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            pdf.setPage(i);
+            pdf.setFontSize(8);
+            pdf.setTextColor(150);
+            
+            const codeText = `Report ID: ${report.reportId || 'N/A'}`;
+            pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+            
+            const pageText = `Page ${i} of ${totalPages}`;
+            const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+            pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+        }
 
         const fileName = `${report.reportId || 'expense-report'}.pdf`;
         pdf.save(fileName);
@@ -312,22 +337,6 @@ export default function ExpenseReportPreviewPage() {
                 </div>
             </div>
             
-            {report.engineerSignature && (
-                <div className="pt-4">
-                  <h3 className="font-bold mb-2">Engineer Signature</h3>
-                  <div className="flex flex-col items-start text-sm p-4 w-1/3">
-                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                          <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                      </div>
-                      {engineer && (
-                          <div className="pt-2 text-center mt-2 w-full">
-                              <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
-                          </div>
-                      )}
-                  </div>
-                </div>
-             )}
-
             <div>
                 <h3 className="font-bold text-lg mb-2">Transactions</h3>
                 <table className="w-full text-left text-sm">
@@ -367,6 +376,22 @@ export default function ExpenseReportPreviewPage() {
                     </tfoot>
                 </table>
             </div>
+
+            {report.engineerSignature && (
+                <div className="pt-8">
+                  <h3 className="font-bold mb-2">Engineer Signature</h3>
+                  <div className="flex flex-col items-start text-sm w-1/3">
+                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                          <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                      </div>
+                      {engineer && (
+                          <div className="pt-2 text-center mt-2 w-full">
+                              <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                          </div>
+                      )}
+                  </div>
+                </div>
+             )}
           </div>
         )}
       </div>
