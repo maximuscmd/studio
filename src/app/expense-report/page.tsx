@@ -17,7 +17,6 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
     const [formattedDate, setFormattedDate] = useState('');
 
     useEffect(() => {
-        // Format date on the client-side to avoid hydration mismatch
         setFormattedDate(new Date(report.createdAt).toLocaleDateString());
     }, [report.createdAt]);
     
@@ -60,7 +59,7 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`/expense-report`}>
+                    <Link href={`/expense-report/${report.id}`}>
                       <Eye className="h-4 w-4 md:mr-2" />
                       <span className="hidden md:inline">Preview</span>
                     </Link>
