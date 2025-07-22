@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import type { ExpenseReport, Transaction } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -130,6 +131,22 @@ export default function ExpenseReportPreviewPage() {
                 </div>
              </div>
           </div>
+
+          {report.engineerSignature && (
+            <div>
+              <h3 className="font-semibold text-foreground mb-2">Engineer Signature</h3>
+              <div className="flex flex-col items-center text-center text-sm p-4 border rounded-md max-w-xs mx-auto">
+                  <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                      <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                  </div>
+                  {engineer && (
+                      <div className="pt-2 text-center mt-2">
+                          <p className="font-medium leading-none text-foreground">{engineer.firstName} {engineer.lastName || ''}</p>
+                      </div>
+                  )}
+              </div>
+            </div>
+          )}
           
           <Separator />
 
@@ -172,7 +189,7 @@ export default function ExpenseReportPreviewPage() {
                     </TableBody>
                     <TableFooter>
                         <TableRow>
-                            <TableCell colSpan={4}>Balance</TableCell>
+                            <TableCell colSpan={4}>Saldo</TableCell>
                             <TableCell className="text-right text-green-600">{formatCurrency(totalIncome, currency)}</TableCell>
                         </TableRow>
                          <TableRow>
@@ -192,3 +209,5 @@ export default function ExpenseReportPreviewPage() {
     </main>
   );
 }
+
+    

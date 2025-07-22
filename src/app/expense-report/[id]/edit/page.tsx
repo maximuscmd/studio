@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X, Edit } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -39,6 +40,7 @@ import { categories, currencies, getCategoryName, getCurrencyLabel } from '@/lib
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
+import { SignatureDialog } from '@/components/signature-dialog';
 
 
 const defaultTransaction = {
@@ -258,6 +260,7 @@ export default function EditExpenseReportPage() {
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [isFormReady, setIsFormReady] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
 
   const reportId = params.id as string;
   const loading = reportsLoading || clientsLoading || engineersLoading;
@@ -268,6 +271,7 @@ export default function EditExpenseReportPage() {
       title: '',
       clientId: '',
       engineerId: '',
+      engineerSignature: '',
       transactions: [],
     }
   });
@@ -295,6 +299,7 @@ export default function EditExpenseReportPage() {
 
   const selectedClientId = watch('clientId');
   const selectedEngineerId = watch('engineerId');
+  const signatureValue = watch('engineerSignature');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
@@ -353,6 +358,7 @@ export default function EditExpenseReportPage() {
   }
 
   return (
+    <>
     <main className="flex-1 p-6 md:p-8">
        <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -475,6 +481,34 @@ export default function EditExpenseReportPage() {
                         </Command>
                     </DialogContent>
                     </Dialog>
+                     <div className="space-y-2 pt-2">
+                        <div className="flex justify-between items-center">
+                            <FormLabel>Engineer Signature</FormLabel>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setIsSignatureDialogOpen(true)}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                {signatureValue ? 'Edit Signature' : 'Add Signature'}
+                            </Button>
+                        </div>
+                        <div className="relative w-full min-h-40 bg-muted rounded-md flex items-center justify-center">
+                            {signatureValue ? (
+                                <Image src={signatureValue} alt="Signature Preview" fill style={{ objectFit: 'contain' }} className="p-2"/>
+                            ) : (
+                                <span className="text-sm text-muted-foreground">No signature provided</span>
+                            )}
+                        </div>
+                        {selectedEngineer && (
+                            <div className="pt-2 text-right text-sm">
+                                <p className="font-medium leading-none">
+                                    {selectedEngineer.firstName} {selectedEngineer.lastName || ''}
+                                </p>
+                            </div>
+                        )}
+                        <FormField
+                            control={form.control}
+                            name="engineerSignature"
+                            render={({ field }) => ( <FormMessage /> )}
+                        />
+                    </div>
                 </div>
                 </CardContent>
             </Card>
@@ -524,5 +558,14 @@ export default function EditExpenseReportPage() {
         </DialogPortal>
       </Dialog>
     </main>
+    <SignatureDialog
+        isOpen={isSignatureDialogOpen}
+        onClose={() => setIsSignatureDialogOpen(false)}
+        onSave={(sig) => setValue('engineerSignature', sig, { shouldValidate: true, shouldDirty: true })}
+        value={signatureValue}
+    />
+    </>
   );
 }
+
+    
