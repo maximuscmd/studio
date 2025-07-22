@@ -13,7 +13,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -25,12 +24,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogOverlay, DialogPortal, DialogClose } from '@/components/ui/dialog';
 import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/schema';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -51,6 +50,176 @@ const defaultTransaction = {
     currency: 'IDR',
 };
 
+const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: boolean }) => {
+  const { control, watch, setValue } = form;
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'transactions'
+  });
+  
+  const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
+  const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
+  const transactionValues = watch('transactions');
+
+  return (
+    <>
+      <div className="overflow-x-auto border rounded-md">
+          <Table>
+              <TableHeader>
+                  <TableRow>
+                      <TableHead className="min-w-[200px]">Description</TableHead>
+                      <TableHead className="min-w-[150px]">Date</TableHead>
+                      <TableHead className="min-w-[150px]">Category</TableHead>
+                      <TableHead className="min-w-[120px]">Type</TableHead>
+                      <TableHead className="min-w-[120px]">Amount</TableHead>
+                      <TableHead className="min-w-[180px]">Currency</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {fields.map((field, index) => (
+                      <TableRow key={field.id}>
+                          <TableCell>
+                              <FormField
+                                  control={control}
+                                  name={`transactions.${index}.title`}
+                                  render={({ field }) => (
+                                      <Input {...field} placeholder="e.g., Lunch" />
+                                  )}
+                              />
+                          </TableCell>
+                          <TableCell>
+                              <FormField
+                                  control={control}
+                                  name={`transactions.${index}.date`}
+                                  render={({ field }) => (
+                                      <Popover>
+                                          <PopoverTrigger asChild>
+                                              <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                                  {field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}
+                                              </Button>
+                                          </PopoverTrigger>
+                                          <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
+                                      </Popover>
+                                  )}
+                              />
+                          </TableCell>
+                          <TableCell>
+                              <Dialog open={openCategoryDialog[index]} onOpenChange={(isOpen) => setOpenCategoryDialog(prev => ({...prev, [index]: isOpen}))}>
+                                  <DialogTrigger asChild>
+                                      <Button variant="outline" className="w-full justify-start font-normal">
+                                          {getCategoryName(transactionValues[index]?.categoryId) || "Select Category"}
+                                      </Button>
+                                  </DialogTrigger>
+                                  <DialogContent>
+                                      <DialogHeader><DialogTitle>Select Category</DialogTitle></DialogHeader>
+                                      <Command>
+                                          <CommandInput placeholder="Search category..." />
+                                          <CommandList>
+                                              <CommandEmpty>No category found.</CommandEmpty>
+                                              <CommandGroup>
+                                                  {categories.map((cat) => (
+                                                  <CommandItem
+                                                      key={cat.id}
+                                                      value={cat.name}
+                                                      onSelect={() => {
+                                                          setValue(`transactions.${index}.categoryId`, cat.id);
+                                                          setOpenCategoryDialog(prev => ({...prev, [index]: false}));
+                                                      }}
+                                                  >
+                                                      <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.categoryId === cat.id ? "opacity-100" : "opacity-0")} />
+                                                      {cat.name}
+                                                  </CommandItem>
+                                                  ))}
+                                              </CommandGroup>
+                                          </CommandList>
+                                      </Command>
+                                  </DialogContent>
+                              </Dialog>
+                          </TableCell>
+                          <TableCell>
+                              <FormField
+                                  control={control}
+                                  name={`transactions.${index}.type`}
+                                  render={({ field }) => (
+                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                                          <SelectContent>
+                                              <SelectItem value="income">Income</SelectItem>
+                                              <SelectItem value="expense">Expense</SelectItem>
+                                          </SelectContent>
+                                      </Select>
+                                  )}
+                              />
+                          </TableCell>
+                          <TableCell>
+                              <FormField
+                                  control={control}
+                                  name={`transactions.${index}.amount`}
+                                  render={({ field }) => (
+                                      <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} placeholder="0" />
+                                  )}
+                              />
+                          </TableCell>
+                          <TableCell>
+                              <Dialog open={openCurrencyDialog[index]} onOpenChange={(isOpen) => setOpenCurrencyDialog(prev => ({...prev, [index]: isOpen}))}>
+                                  <DialogTrigger asChild>
+                                      <Button variant="outline" className="w-full justify-start font-normal">
+                                          {getCurrencyLabel(transactionValues[index]?.currency) || "Select Currency"}
+                                      </Button>
+                                  </DialogTrigger>
+                                  <DialogContent>
+                                      <DialogHeader><DialogTitle>Select Currency</DialogTitle></DialogHeader>
+                                      <Command>
+                                          <CommandInput placeholder="Search currency..." />
+                                          <CommandList>
+                                              <CommandEmpty>No currency found.</CommandEmpty>
+                                              <CommandGroup>
+                                                  {currencies.map((curr) => (
+                                                  <CommandItem
+                                                      key={curr.value}
+                                                      value={curr.label}
+                                                      onSelect={() => {
+                                                          setValue(`transactions.${index}.currency`, curr.value);
+                                                          setOpenCurrencyDialog(prev => ({...prev, [index]: false}));
+                                                      }}
+                                                  >
+                                                      <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.currency === curr.value ? "opacity-100" : "opacity-0")} />
+                                                      {curr.label}
+                                                  </CommandItem>
+                                                  ))}
+                                              </CommandGroup>
+                                          </CommandList>
+                                      </Command>
+                                  </DialogContent>
+                              </Dialog>
+                          </TableCell>
+                          <TableCell>
+                              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                  <Trash2 className="h-4 w-4 text-destructive"/>
+                              </Button>
+                          </TableCell>
+                      </TableRow>
+                  ))}
+              </TableBody>
+          </Table>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={() => append(defaultTransaction)} className='mt-4'>
+          <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
+      </Button>
+      <FormField
+          control={form.control}
+          name="transactions"
+          render={({ fieldState }) => (
+              <FormMessage>{fieldState.error?.message}</FormMessage>
+          )}
+          />
+    </>
+  );
+};
+
+
 export default function EditExpenseReportPage() {
   const router = useRouter();
   const params = useParams();
@@ -62,9 +231,8 @@ export default function EditExpenseReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
-  const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
-  const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
   const [isFormReady, setIsFormReady] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
 
   const reportId = params.id as string;
   const loading = reportsLoading || clientsLoading || engineersLoading;
@@ -79,12 +247,7 @@ export default function EditExpenseReportPage() {
     }
   });
 
-  const { control, watch, setValue, trigger, reset } = form;
-  
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: 'transactions'
-  });
+  const { control, watch, setValue, reset } = form;
 
   useEffect(() => {
     if (!loading && reportId) {
@@ -107,7 +270,6 @@ export default function EditExpenseReportPage() {
 
   const selectedClientId = watch('clientId');
   const selectedEngineerId = watch('engineerId');
-  const transactionValues = watch('transactions');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
@@ -293,169 +455,44 @@ export default function EditExpenseReportPage() {
             </Card>
 
             <Card>
-                <CardHeader>
-                    <CardTitle>Transactions</CardTitle>
-                    <CardDescription>
-                        Add, edit, or remove transactions for this report.
-                    </CardDescription>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Transactions</CardTitle>
+                        <CardDescription>
+                            Add, edit, or remove transactions for this report.
+                        </CardDescription>
+                    </div>
+                    <Button type="button" variant="outline" size="icon" onClick={() => setIsFullScreen(true)}>
+                        <Expand className="h-4 w-4" />
+                        <span className="sr-only">Full Screen</span>
+                    </Button>
                 </CardHeader>
                 <CardContent>
-                    <div className="overflow-x-auto border rounded-md">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="min-w-[200px]">Description</TableHead>
-                                    <TableHead className="min-w-[150px]">Date</TableHead>
-                                    <TableHead className="min-w-[150px]">Category</TableHead>
-                                    <TableHead className="min-w-[120px]">Type</TableHead>
-                                    <TableHead className="min-w-[120px]">Amount</TableHead>
-                                    <TableHead className="min-w-[180px]">Currency</TableHead>
-                                    <TableHead className="w-[50px]"></TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {fields.map((field, index) => (
-                                    <TableRow key={field.id}>
-                                        <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.title`}
-                                                render={({ field }) => (
-                                                    <Input {...field} placeholder="e.g., Lunch" />
-                                                )}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.date`}
-                                                render={({ field }) => (
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                                                {field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
-                                                    </Popover>
-                                                )}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Dialog open={openCategoryDialog[index]} onOpenChange={(isOpen) => setOpenCategoryDialog(prev => ({...prev, [index]: isOpen}))}>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" className="w-full justify-start font-normal">
-                                                        {getCategoryName(transactionValues[index]?.categoryId) || "Select Category"}
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent>
-                                                    <DialogHeader><DialogTitle>Select Category</DialogTitle></DialogHeader>
-                                                    <Command>
-                                                        <CommandInput placeholder="Search category..." />
-                                                        <CommandList>
-                                                            <CommandEmpty>No category found.</CommandEmpty>
-                                                            <CommandGroup>
-                                                                {categories.map((cat) => (
-                                                                <CommandItem
-                                                                    key={cat.id}
-                                                                    value={cat.name}
-                                                                    onSelect={() => {
-                                                                        setValue(`transactions.${index}.categoryId`, cat.id);
-                                                                        setOpenCategoryDialog(prev => ({...prev, [index]: false}));
-                                                                    }}
-                                                                >
-                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.categoryId === cat.id ? "opacity-100" : "opacity-0")} />
-                                                                    {cat.name}
-                                                                </CommandItem>
-                                                                ))}
-                                                            </CommandGroup>
-                                                        </CommandList>
-                                                    </Command>
-                                                </DialogContent>
-                                            </Dialog>
-                                        </TableCell>
-                                        <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.type`}
-                                                render={({ field }) => (
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="income">Income</SelectItem>
-                                                            <SelectItem value="expense">Expense</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.amount`}
-                                                render={({ field }) => (
-                                                    <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} placeholder="0" />
-                                                )}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Dialog open={openCurrencyDialog[index]} onOpenChange={(isOpen) => setOpenCurrencyDialog(prev => ({...prev, [index]: isOpen}))}>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" className="w-full justify-start font-normal">
-                                                        {getCurrencyLabel(transactionValues[index]?.currency) || "Select Currency"}
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent>
-                                                    <DialogHeader><DialogTitle>Select Currency</DialogTitle></DialogHeader>
-                                                    <Command>
-                                                        <CommandInput placeholder="Search currency..." />
-                                                        <CommandList>
-                                                            <CommandEmpty>No currency found.</CommandEmpty>
-                                                            <CommandGroup>
-                                                                {currencies.map((curr) => (
-                                                                <CommandItem
-                                                                    key={curr.value}
-                                                                    value={curr.label}
-                                                                    onSelect={() => {
-                                                                        setValue(`transactions.${index}.currency`, curr.value);
-                                                                        setOpenCurrencyDialog(prev => ({...prev, [index]: false}));
-                                                                    }}
-                                                                >
-                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.currency === curr.value ? "opacity-100" : "opacity-0")} />
-                                                                    {curr.label}
-                                                                </CommandItem>
-                                                                ))}
-                                                            </CommandGroup>
-                                                        </CommandList>
-                                                    </Command>
-                                                </DialogContent>
-                                            </Dialog>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                                <Trash2 className="h-4 w-4 text-destructive"/>
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                    <Button type="button" variant="outline" size="sm" onClick={() => append(defaultTransaction)} className='mt-4'>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
-                    </Button>
-                    <FormField
-                        control={form.control}
-                        name="transactions"
-                        render={({ fieldState }) => (
-                            <FormMessage>{fieldState.error?.message}</FormMessage>
-                        )}
-                        />
+                    <TransactionsTable form={form} isSubmitting={isSubmitting} />
                 </CardContent>
             </Card>
         </form>
       </Form>
+       <Dialog open={isFullScreen} onOpenChange={setIsFullScreen}>
+        <DialogPortal>
+          <DialogOverlay />
+          <DialogContent className="h-[90vh] w-[90vw] max-w-[90vw] flex flex-col">
+            <DialogHeader className="flex-row items-center justify-between">
+              <DialogTitle>Edit Transactions</DialogTitle>
+              <DialogClose asChild>
+                <Button variant="ghost" size="icon">
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">Close</span>
+                </Button>
+              </DialogClose>
+            </DialogHeader>
+            <div className="flex-grow overflow-auto">
+               <TransactionsTable form={form} isSubmitting={isSubmitting} />
+            </div>
+          </DialogContent>
+        </DialogPortal>
+      </Dialog>
     </main>
   );
 }
+
