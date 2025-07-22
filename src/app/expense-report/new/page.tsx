@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Home, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Edit } from 'lucide-react';
+import { ArrowLeft, Home, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Edit, UploadCloud } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -39,13 +39,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { SignatureDialog } from '@/components/signature-dialog';
+import * as xlsx from 'xlsx';
+import { extractTransactionsFromExcel } from '@/ai/flows/extract-transactions-from-excel-flow';
+import { Transaction } from '@/lib/schema';
 
 const defaultTransaction = {
     title: '',
     amount: 0,
     type: 'debit' as const,
     date: new Date(),
-    categoryId: '',
+    categoryId: 'cat-08', // Default to 'Other'
     currency: 'IDR',
 };
 
@@ -56,12 +59,14 @@ export default function NewExpenseReportPage() {
   const { engineers } = useEngineers();
   const { addReport } = useExpenseReports();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
   const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
   const [openTypeDialog, setOpenTypeDialog] = useState<Record<number, boolean>>({});
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
@@ -70,13 +75,13 @@ export default function NewExpenseReportPage() {
       clientId: '',
       engineerId: '',
       engineerSignature: '',
-      transactions: [defaultTransaction],
+      transactions: [],
     },
   });
 
-  const { control, watch, setValue } = form;
+  const { control, watch, setValue, getValues, reset } = form;
   
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'transactions'
   });
@@ -94,6 +99,47 @@ export default function NewExpenseReportPage() {
     { value: 'credit', label: 'Credit' },
   ];
 
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsImporting(true);
+    toast({ title: 'Importing Excel...', description: 'Please wait while we process your file.' });
+
+    try {
+        const data = await file.arrayBuffer();
+        const workbook = xlsx.read(data, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const json = xlsx.utils.sheet_to_json(worksheet);
+
+        const result = await extractTransactionsFromExcel({ excelData: JSON.stringify(json) });
+        
+        if (result.transactions.length === 0) {
+          toast({ title: 'Import Failed', description: 'Could not extract any transactions from the file.', variant: 'destructive'});
+          return;
+        }
+
+        const newTransactions = result.transactions.map(tx => ({
+            ...defaultTransaction,
+            ...tx,
+            date: tx.date ? new Date(tx.date) : new Date(),
+            amount: typeof tx.amount === 'number' ? tx.amount : 0,
+        }));
+        
+        replace(newTransactions);
+
+        toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported.`});
+
+    } catch (error) {
+        console.error("Error importing from Excel: ", error);
+        toast({ title: 'Import Error', description: 'Failed to process the Excel file.', variant: 'destructive'});
+    } finally {
+        setIsImporting(false);
+        if (event.target) event.target.value = ''; // Reset file input
+    }
+  };
+
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
     try {
@@ -110,8 +156,7 @@ export default function NewExpenseReportPage() {
           </Button>
         ),
       });
-      form.reset();
-      router.push('/expense-report');
+      reset(); // Use reset instead of form.reset()
     } catch (error) {
       toast({
         title: 'Error Adding Report',
@@ -289,11 +334,26 @@ export default function NewExpenseReportPage() {
             </Card>
 
             <Card>
-                <CardHeader>
-                    <CardTitle>Transactions</CardTitle>
-                    <CardDescription>
-                        Add, edit, or remove transactions for this report.
-                    </CardDescription>
+                 <CardHeader className='flex-row items-center justify-between'>
+                    <div>
+                        <CardTitle>Transactions</CardTitle>
+                        <CardDescription>
+                            Add transactions or import from an Excel file.
+                        </CardDescription>
+                    </div>
+                    <div>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            accept=".xlsx, .xls"
+                            onChange={handleFileImport}
+                        />
+                        <Button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
+                             {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
+                            Import from Excel
+                        </Button>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="overflow-x-auto border rounded-md">
@@ -310,6 +370,13 @@ export default function NewExpenseReportPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
+                                {fields.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="h-24 text-center">
+                                            No transactions yet. Add one or import from Excel.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                                 {fields.map((field, index) => (
                                     <TableRow key={field.id}>
                                         <TableCell>
@@ -480,5 +547,3 @@ export default function NewExpenseReportPage() {
     </>
   );
 }
-
-    
