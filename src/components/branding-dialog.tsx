@@ -17,7 +17,7 @@ import {
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useBranding, type BrandingSettings } from '@/contexts/branding-context';
 import { useToast } from '@/hooks/use-toast';
 import { RotateCcw } from 'lucide-react';
@@ -32,11 +32,11 @@ const brandingSchema = z.object({
 type BrandingFormValues = z.infer<typeof brandingSchema>;
 
 const availableFonts = [
-    { name: 'Modern Sans-Serif', value: 'Inter' },
-    { name: 'Geometric Sans-Serif', value: 'Space Grotesk' },
+    { name: 'Modern Sans-Serif', value: 'Space Grotesk' },
     { name: 'Classic Serif', value: 'Playfair Display' },
-    { name: 'Monospaced', value: 'Roboto Mono' },
     { name: 'Simple Sans-Serif', value: 'Lato' },
+    { name: 'Monospaced', value: 'Roboto Mono' },
+    { name: 'Standard UI', value: 'Inter' },
 ];
 
 export function BrandingDialog({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
@@ -102,27 +102,36 @@ export function BrandingDialog({ isOpen, onClose }: { isOpen: boolean, onClose: 
                 </FormItem>
               )}
             />
-
+            
             <FormField
               control={form.control}
               name="fontFamily"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-3">
                   <FormLabel>Font</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a font" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {availableFonts.map(font => (
-                        <SelectItem key={font.value} value={font.value} style={{ fontFamily: font.value }}>
-                          {font.name}
-                        </SelectItem>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="grid grid-cols-2 gap-4"
+                    >
+                      {availableFonts.map((font) => (
+                        <FormItem key={font.value} className="flex items-center space-x-3 space-y-0">
+                          <FormControl>
+                             <div className="flex-1">
+                                <RadioGroupItem value={font.value} id={font.value} className="peer sr-only" />
+                                <FormLabel
+                                  htmlFor={font.value}
+                                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer w-full"
+                                >
+                                  <span style={{fontFamily: font.value}}>{font.name}</span>
+                                </FormLabel>
+                              </div>
+                          </FormControl>
+                        </FormItem>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </RadioGroup>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
