@@ -1,9 +1,53 @@
 
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload } from "lucide-react";
 import Link from "next/link";
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+
+const LOGO_STORAGE_KEY = 'company-logo';
 
 export default function Home() {
+  const [logo, setLogo] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+    if (storedLogo) {
+      setLogo(storedLogo);
+    }
+  }, []);
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        localStorage.setItem(LOGO_STORAGE_KEY, base64String);
+        setLogo(base64String);
+        toast({
+          title: "Logo Updated",
+          description: "Your company logo has been successfully updated.",
+        });
+        // This is a trick to notify other components/tabs about the change
+        window.dispatchEvent(new Event('storage'));
+      };
+      reader.readAsDataURL(file);
+    } else {
+      toast({
+        title: "Invalid File",
+        description: "Please select a valid image file.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const features = [
     {
       title: "Client Data",
@@ -39,8 +83,32 @@ export default function Home() {
 
   return (
     <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center mb-8 gap-3">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+        <div className="flex items-center gap-3">
+          {logo && (
+            <Image 
+              src={logo} 
+              alt="Company Logo" 
+              width={40} 
+              height={40} 
+              className="rounded-md object-contain"
+            />
+          )}
+          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
+        </div>
+        <div>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleLogoUpload}
+            accept="image/*"
+            className="hidden"
+          />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="mr-2 h-4 w-4" />
+            Upload Logo
+          </Button>
+        </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (

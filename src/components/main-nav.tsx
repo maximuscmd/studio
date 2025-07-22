@@ -1,13 +1,34 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+
+const LOGO_STORAGE_KEY = 'company-logo';
 
 export function MainNav() {
   const pathname = usePathname();
+  const [logo, setLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+      setLogo(storedLogo);
+    };
+
+    // Initial load
+    handleStorageChange();
+
+    // Listen for changes from other tabs/windows
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   const navLinks = [
     { href: '/client-data', label: 'Client Data' },
@@ -21,6 +42,7 @@ export function MainNav() {
     <div className="flex w-full items-center justify-between">
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center space-x-2">
+          {logo && <Image src={logo} alt="Company Logo" width={28} height={28} className="rounded object-contain" />}
           <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
         </Link>
       </div>

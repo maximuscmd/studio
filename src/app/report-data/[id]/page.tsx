@@ -16,11 +16,14 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 
+const LOGO_STORAGE_KEY = 'company-logo';
+
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
   const { toast } = useToast();
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -33,6 +36,13 @@ export default function ReportPreviewPage() {
       setReport(foundReport);
     }
   }, [reportId, reports]);
+
+  useEffect(() => {
+    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+    if (storedLogo) {
+      setLogo(storedLogo);
+    }
+  }, []);
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
 
@@ -232,7 +242,10 @@ export default function ReportPreviewPage() {
          <div className="max-w-5xl mx-auto w-full">
             <div className="bg-card text-card-foreground p-6 sm:p-8 rounded-lg border shadow-sm">
                 <header className="flex flex-col items-start text-left space-y-4 pb-4">
-                    <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                    <div className="flex items-center gap-4">
+                      {logo && <Image src={logo} alt="Company Logo" width={60} height={60} className="object-contain" />}
+                      <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                    </div>
                     <div className="w-full">
                         <h2 className="text-2xl font-bold text-foreground">{report.title}</h2>
                         <div className="text-muted-foreground text-sm leading-tight">
@@ -378,8 +391,9 @@ export default function ReportPreviewPage() {
                     </div>
 
                     <div className="relative z-10">
-                        <div className="p-4">
-                             <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
+                        <div className="p-4 flex items-center gap-4">
+                           {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                           <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
                         </div>
                         <div className="p-4 pt-0">
                              <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
