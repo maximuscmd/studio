@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, useFormContext, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -197,7 +197,7 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
                                     key={category.id}
                                     value={category.name}
                                     onSelect={() => {
-                                        setValue(`transactions.${index}.categoryId`, category.id);
+                                        setValue(`transactions.${index}.categoryId`, category.id, { shouldValidate: true });
                                         setOpenCategoryDialog(false);
                                     }}
                                 >
@@ -248,7 +248,7 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
                                     key={currency.value}
                                     value={currency.label}
                                     onSelect={() => {
-                                        setValue(`transactions.${index}.currency`, currency.value);
+                                        setValue(`transactions.${index}.currency`, currency.value, { shouldValidate: true });
                                         setOpenCurrencyDialog(false);
                                     }}
                                 >
@@ -347,7 +347,7 @@ export default function NewExpenseReportPage() {
           New Expense Report
         </h1>
       </div>
-      <Form {...form}>
+      <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card className="max-w-2xl mx-auto">
             <CardHeader>
@@ -358,7 +358,6 @@ export default function NewExpenseReportPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4 rounded-md border p-4">
-                <h3 className="text-lg font-medium">Transaction Details</h3>
                 <FormField
                   control={form.control}
                   name="title"
@@ -448,7 +447,7 @@ export default function NewExpenseReportPage() {
               </div>
               <div className="space-y-4 rounded-md border p-4">
                 <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-medium">Transaction</h3>
+                    <h3 className="text-lg font-medium">Transactions</h3>
                      <Button
                         type="button"
                         variant="outline"
@@ -485,7 +484,8 @@ export default function NewExpenseReportPage() {
             </CardFooter>
           </Card>
         </form>
-      </Form>
+      </FormProvider>
     </main>
   );
 }
+

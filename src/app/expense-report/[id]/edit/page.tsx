@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { useForm, useFieldArray, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, useFormContext, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -112,6 +112,47 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
         
         <div className="space-y-4 rounded-md border p-4">
             <h3 className="text-lg font-medium">Transaction</h3>
+             <FormField
+              control={control}
+              name={`transactions.${index}.date`}
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                 control={control}
@@ -226,47 +267,6 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
                     </DialogContent>
                 </Dialog>
             </div>
-             <FormField
-              control={control}
-              name={`transactions.${index}.date`}
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) =>
-                          date > new Date() || date < new Date("1900-01-01")
-                        }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
         </div>
     </div>
   );
@@ -282,17 +282,12 @@ export default function EditExpenseReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
+  const [isFormReady, setIsFormReady] = useState(false);
   
   const reportId = params.id as string;
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
-    defaultValues: {
-      title: '',
-      clientId: '',
-      engineerId: '',
-      transactions: [],
-    },
   });
 
   const { watch, setValue, control, reset } = form;
@@ -305,6 +300,7 @@ export default function EditExpenseReportPage() {
             ...reportData,
             transactions: reportData.transactions.map(t => ({...t, date: new Date(t.date)}))
         });
+        setIsFormReady(true);
       } else {
         toast({ title: 'Error', description: 'Report not found.', variant: 'destructive' });
         router.push('/expense-report');
@@ -353,7 +349,7 @@ export default function EditExpenseReportPage() {
     }
   };
   
-    if (loading) {
+  if (loading || !isFormReady) {
     return (
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">
@@ -390,7 +386,7 @@ export default function EditExpenseReportPage() {
           Edit Expense Report
         </h1>
       </div>
-      <Form {...form}>
+      <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card className="max-w-2xl mx-auto">
             <CardHeader>
@@ -401,8 +397,7 @@ export default function EditExpenseReportPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4 rounded-md border p-4">
-                <h3 className="text-lg font-medium">Transaction Details</h3>
-                <FormField
+                 <FormField
                   control={form.control}
                   name="title"
                   render={({ field }) => (
@@ -415,7 +410,6 @@ export default function EditExpenseReportPage() {
                     </FormItem>
                   )}
                 />
-                
                 <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
                   <DialogTrigger asChild>
                         <FormItem>
@@ -489,31 +483,34 @@ export default function EditExpenseReportPage() {
                   </DialogContent>
                 </Dialog>
               </div>
-                <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-medium">Transactions</h3>
-                     <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => append(defaultTransaction)}
-                      >
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Transaction
-                      </Button>
-                </div>
-                
-                <div className="space-y-4">
-                    {fields.map((field, index) => (
-                       <div key={field.id}>
-                         <TransactionItem
-                           control={control}
-                           index={index}
-                           remove={remove}
-                         />
-                          {index < fields.length - 1 && <Separator className="my-4"/>}
-                       </div>
-                    ))}
-                </div>
+
+               <div className="space-y-4 rounded-md border p-4">
+                    <div className="flex justify-between items-center">
+                        <h3 className="text-lg font-medium">Transactions</h3>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => append(defaultTransaction)}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Transaction
+                        </Button>
+                    </div>
+                    
+                    <div className="space-y-4">
+                        {fields.map((field, index) => (
+                        <div key={field.id}>
+                            <TransactionItem
+                            control={control}
+                            index={index}
+                            remove={remove}
+                            />
+                            {index < fields.length - 1 && <Separator className="my-4"/>}
+                        </div>
+                        ))}
+                    </div>
+               </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                <Button type="button" variant="secondary" asChild>
@@ -528,7 +525,8 @@ export default function EditExpenseReportPage() {
             </CardFooter>
           </Card>
         </form>
-      </Form>
+      </FormProvider>
     </main>
   );
 }
+
