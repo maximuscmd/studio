@@ -55,8 +55,6 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     setBranding(prev => {
       const updated = { ...prev, ...newBranding };
       localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(updated));
-      // Dispatch storage event to notify other tabs
-      window.dispatchEvent(new StorageEvent('storage', { key: BRANDING_STORAGE_KEY }));
       return updated;
     });
   }, []);
@@ -64,7 +62,6 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const resetBranding = useCallback(() => {
     localStorage.removeItem(BRANDING_STORAGE_KEY);
     setBranding(defaultBranding);
-    window.dispatchEvent(new StorageEvent('storage', { key: BRANDING_STORAGE_KEY }));
     toast({
         title: "Branding Reset",
         description: "Branding settings have been reset to their default values."
