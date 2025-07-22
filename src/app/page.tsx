@@ -114,23 +114,25 @@ export default function Home() {
                 <Upload className="w-8 h-8 text-muted-foreground" />
               )}
             </div>
-            {!loading && (
-              <h1 
-                className="font-headline tracking-tight"
-                style={{
-                  fontSize: `${branding.fontSize}px`,
-                  color: branding.color,
-                  fontFamily: branding.fontFamily,
-                }}
-              >
-                {branding.text}
-              </h1>
-            )}
+            <div className="flex items-center gap-2">
+              {!loading && (
+                <h1 
+                  className="font-headline tracking-tight"
+                  style={{
+                    fontSize: `${branding.fontSize}px`,
+                    color: branding.color,
+                    fontFamily: branding.fontFamily,
+                  }}
+                >
+                  {branding.text}
+                </h1>
+              )}
+              <Button variant="ghost" size="icon" onClick={() => setIsBrandingDialogOpen(true)}>
+                <Settings className="h-5 w-5 text-muted-foreground" />
+                <span className="sr-only">Customize Branding</span>
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" onClick={() => setIsBrandingDialogOpen(true)}>
-            <Settings className="mr-2 h-4 w-4" />
-            Customize Branding
-          </Button>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {features.map((feature) => (
