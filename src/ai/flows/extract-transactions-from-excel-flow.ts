@@ -25,10 +25,22 @@ const TransactionSchema = z.object({
   categoryId: z.string().describe('The ID of the most relevant category for this transaction.'),
 });
 
+// This is the plain TypeScript type that will be returned to the client.
+export type ExtractTransactionsOutput = {
+  transactions: Array<{
+    title: string;
+    date: string;
+    amount: number;
+    type: 'credit' | 'debit';
+    categoryId: string;
+  }>;
+};
+
+// This is the Zod schema used internally to validate the AI's output.
 const ExtractTransactionsOutputSchema = z.object({
   transactions: z.array(TransactionSchema),
 });
-export type ExtractTransactionsOutput = z.infer<typeof ExtractTransactionsOutputSchema>;
+
 
 export async function extractTransactionsFromExcel(input: ExtractTransactionsInput): Promise<ExtractTransactionsOutput> {
   return extractTransactionsFromExcelFlow(input);
@@ -71,5 +83,3 @@ const extractTransactionsFromExcelFlow = ai.defineFlow(
     return output;
   }
 );
-
-    
