@@ -68,7 +68,7 @@ export default function ExpenseReportPreviewPage() {
 
   const totalIncome = report?.transactions.reduce((acc, tx) => tx.type === 'income' ? acc + tx.amount : acc, 0) || 0;
   const totalExpense = report?.transactions.reduce((acc, tx) => tx.type === 'expense' ? acc + tx.amount : acc, 0) || 0;
-  const balance = totalIncome - totalExpense;
+  const balance = totalExpense - totalIncome;
   const currency = report?.transactions?.[0]?.currency || 'IDR';
 
   if (loading) {
