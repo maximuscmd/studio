@@ -392,47 +392,43 @@ export default function ReportPreviewPage() {
         <div ref={pdfContainerRef}>
             {report && (
             <>
-                <div className="relative h-[1123px] w-[794px] p-4 flex flex-col pdf-render-item">
-                    <div className="absolute inset-0 flex items-center justify-center z-0">
-                        <h2 className="text-8xl font-bold transform -rotate-12 text-gray-200 break-words text-center leading-none">
-                            Report details and Authorization
-                        </h2>
-                    </div>
+                <div className="pdf-render-item p-4">
+                  <header className="flex flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
+                      <div className="flex items-center gap-4">
+                        {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                        <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                      </div>
+                      <div className="w-full sm:w-auto sm:text-right">
+                          <h2 className="text-2xl font-bold text-black">{report.title}</h2>
+                          <div className="text-black text-sm leading-tight">
+                              <div>{reportCodeText}</div>
+                              <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
+                          </div>
+                      </div>
+                  </header>
+                </div>
+                <div className="pdf-render-item p-4 pt-0">
+                    <div className="border-t"></div>
+                </div>
 
-                    <div className="relative z-10 p-4">
-                        <div className="flex justify-center items-center gap-4">
-                           {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                           <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
-                        </div>
-
-                        <div className="text-center mt-4">
-                             <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                               <div className="text-lg text-black leading-tight">
-                                  <div>{reportCodeText}</div>
-                                  <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
-                              </div>
-                        </div>
-
-                        <div className="p-4 pb-0">
-                             <div className="border-t"></div>
-                        </div>
-
-                        <div className="p-4">
-                             <h3 className="text-2xl font-semibold text-black">Client:</h3>
-                             <div className="space-y-1 mt-2">
-                                <p className="text-xl font-medium text-black">{report.clientName}</p>
-                                <p className="text-xl font-medium text-black">{report.client?.address || 'N/A'}</p>
-                                <p className="text-xl font-medium text-black">{report.client?.email || 'N/A'}</p>
-                                <p className="text-xl font-medium text-black">{report.client?.phone || 'N/A'}</p>
-                             </div>
+                <div className="pdf-render-item p-4">
+                    <div className="space-y-4">
+                        <h3 className="font-semibold text-lg text-black">Client:</h3>
+                        <div className="text-sm pl-7">
+                            <p className="font-medium text-black">{report.clientName}</p>
+                            {report.client && (
+                                <div className="text-black text-xs space-y-1 mt-1">
+                                <p><span className="font-semibold">Address:</span> {report.client.address || 'N/A'}</p>
+                                <p><span className="font-semibold">Email:</span> {report.client.email || 'N/A'}</p>
+                                <p><span className="font-semibold">Phone:</span> {report.client.phone || 'N/A'}</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
 
-
-                {/* Work Entries Section */}
                 {report.works?.map((work, workIndex) => (
-                    <div key={`pdf-work-${workIndex}`} data-pdf-page-break-before={true}>
+                    <div key={`pdf-work-${workIndex}`}>
                         <div className="pdf-render-item p-4 pb-0">
                             <div className="border-t"></div>
                         </div>
