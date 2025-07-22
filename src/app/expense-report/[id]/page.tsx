@@ -94,27 +94,33 @@ export default function ExpenseReportPreviewPage() {
         const pdf = new jsPDF('p', 'mm', 'a4');
         const A4_WIDTH_MM = 210;
         const A4_HEIGHT_MM = 297;
-        const MARGIN_MM = 15;
-        
-        const canvas = await html2canvas(pdfContainerRef.current, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        
-        const contentWidthMm = A4_WIDTH_MM - MARGIN_MM * 2;
-        const scaledHeightMm = (imgHeight * contentWidthMm) / imgWidth;
-        
-        let currentHeight = MARGIN_MM;
-        let pageHeight = A4_HEIGHT_MM - MARGIN_MM * 2;
-        let remainingHeight = scaledHeightMm;
+        const MARGIN_X_MM = 15;
+        const MARGIN_Y_MM = 20; // Set top/bottom margin to 20mm
+        const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
+        const MAX_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_Y_MM * 2;
 
-        while(remainingHeight > 0) {
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentHeight, contentWidthMm, scaledHeightMm);
-            remainingHeight -= pageHeight;
-            if (remainingHeight > 0) {
-                pdf.addPage();
-                currentHeight = -pageHeight + MARGIN_MM;
-            }
+        const renderScale = 2;
+        let currentY = MARGIN_Y_MM;
+
+        const addContent = async (element: HTMLElement) => {
+          const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
+          const imgData = canvas.toDataURL('image/png');
+          const imgWidth = canvas.width;
+          const imgHeight = canvas.height;
+          const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+
+          if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM && scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
+            pdf.addPage();
+            currentY = MARGIN_Y_MM;
+          }
+
+          pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+          currentY += scaledHeight;
+        };
+
+        const elementsToRender = pdfContainerRef.current.querySelectorAll('[data-pdf-render="true"]');
+        for (const element of Array.from(elementsToRender)) {
+            await addContent(element as HTMLElement);
         }
         
         const totalPages = pdf.getNumberOfPages();
@@ -124,11 +130,11 @@ export default function ExpenseReportPreviewPage() {
             pdf.setTextColor(150);
             
             const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-            pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+            pdf.text(codeText, MARGIN_X_MM, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
             
             const pageText = `Page ${i} of ${totalPages}`;
             const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-            pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+            pdf.text(pageText, A4_WIDTH_MM - MARGIN_X_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
         }
 
         const fileName = `${report.reportId || 'expense-report'}.pdf`;
@@ -315,53 +321,58 @@ export default function ExpenseReportPreviewPage() {
     </main>
 
     {/* Hidden container for PDF rendering */}
-    <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans">
-      <div ref={pdfContainerRef} className="p-8 text-black">
+    <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans text-black">
+      <div ref={pdfContainerRef}>
         {report && (
-          <div className="space-y-6">
-            <header className="flex justify-between items-start">
-              <div className="flex items-center gap-4">
-                {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                <h1 
-                    className="font-semibold font-headline"
-                    style={{
-                        fontSize: `${branding.fontSize}px`,
-                        color: branding.color,
-                        fontFamily: `'${branding.fontFamily}', sans-serif`,
-                    }}
-                >{branding.text}</h1>
-              </div>
-              <div className="text-right">
-                <h2 className="text-2xl font-bold text-black">{report.title}</h2>
-                <p className="text-sm">Report ID: {report.reportId}</p>
-              </div>
-            </header>
-            <div className="border-t"></div>
-            
-            <div className="grid grid-cols-2 gap-6 text-sm">
-                <div>
-                    <h3 className="font-bold mb-1">Client</h3>
-                    {client ? (
-                      <>
-                        <p>{client.name}</p>
-                        <p>{client.address}</p>
-                        <p>{client.email}</p>
-                      </>
-                    ) : <p>N/A</p>}
-                </div>
-                 <div className="text-right">
-                    <h3 className="font-bold mb-1">Engineer</h3>
-                     {engineer ? (
-                      <>
-                        <p>{engineer.firstName} {engineer.lastName || ''}</p>
-                        <p>{engineer.companyName}</p>
-                        <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
-                      </>
-                    ) : <p>N/A</p>}
-                </div>
+          <>
+            <div data-pdf-render="true" className="p-4">
+                <header className="flex justify-between items-start">
+                  <div className="flex items-center gap-4">
+                    {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                    <h1 
+                        className="font-semibold font-headline"
+                        style={{
+                            fontSize: `${branding.fontSize}px`,
+                            color: branding.color,
+                            fontFamily: `'${branding.fontFamily}', sans-serif`,
+                        }}
+                    >{branding.text}</h1>
+                  </div>
+                  <div className="text-right">
+                    <h2 className="text-2xl font-bold">{report.title}</h2>
+                    <p className="text-sm">Report ID: {report.reportId}</p>
+                    <p className="text-sm">Date: {safeFormatDate(report.createdAt)}</p>
+                  </div>
+                </header>
+                <div className="mt-4 border-t"></div>
             </div>
             
-            <div>
+            <div data-pdf-render="true" className="p-4">
+                <div className="grid grid-cols-2 gap-6 text-sm">
+                    <div>
+                        <h3 className="font-bold mb-1">Client</h3>
+                        {client ? (
+                          <>
+                            <p>{client.name}</p>
+                            <p>{client.address}</p>
+                            <p>{client.email}</p>
+                          </>
+                        ) : <p>N/A</p>}
+                    </div>
+                     <div className="text-left">
+                        <h3 className="font-bold mb-1">Engineer</h3>
+                         {engineer ? (
+                          <>
+                            <p>{engineer.firstName} {engineer.lastName || ''}</p>
+                            <p>{engineer.companyName}</p>
+                            <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
+                          </>
+                        ) : <p>N/A</p>}
+                    </div>
+                </div>
+            </div>
+
+            <div data-pdf-render="true" className="p-4">
                 <h3 className="font-bold text-lg mb-2">Transactions</h3>
                 <table className="w-full text-left text-sm">
                     <thead>
@@ -392,7 +403,7 @@ export default function ExpenseReportPreviewPage() {
                         ))}
                     </tbody>
                     <tfoot>
-                        <tr>
+                        <tr className="border-t">
                             <td colSpan={3} className="py-2 text-right font-bold">Total Credit</td>
                             <td className="py-2 text-right">{formatCurrency(totalCredit, currency)}</td>
                         </tr>
@@ -408,23 +419,26 @@ export default function ExpenseReportPreviewPage() {
                 </table>
             </div>
             
-            <div className="pt-8">
+            <div data-pdf-render="true" className="p-4 pt-12">
               <h3 className="font-bold mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-end text-sm w-full">
+              <div className="flex flex-col items-center text-sm w-full">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                       {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                   </div>
                   {engineer && (
                       <div className="pt-2 text-center mt-2 w-48 mx-auto">
                           <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                          <div className="mt-4 border-t w-full"></div>
+                          <p className="text-xs">Signature</p>
                       </div>
                   )}
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
     </>
   );
 }
+
