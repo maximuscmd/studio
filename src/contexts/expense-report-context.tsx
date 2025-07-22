@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys, delMany } from 'idb-keyval';
+import { get, set, del, keys } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
@@ -42,15 +42,21 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       const reportKeys = await keys();
       const expenseReportKeys = reportKeys.filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX));
 
-      if (expenseReportKeys.length > 0) {
-        await delMany(expenseReportKeys);
-        toast({ title: 'Data Cleared', description: 'All expense reports have been cleared.' });
-      }
+      const reportDataPromises = expenseReportKeys.map(key => get(key as string));
+      const storedReports = await Promise.all(reportDataPromises);
 
-      setReports([]); // Immediately clear the state
+      const parsedReports = storedReports.map((r: any) => ({
+        ...r,
+        createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
+        updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
+        transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || []
+      }));
+      
+      const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.createdAt).getTime() - safeParseDate(a.createdAt).getTime());
+      setReports(sortedReports);
 
     } catch (error) {
-      console.error("Failed to load or clear expense reports from IndexedDB", error);
+      console.error("Failed to load expense reports from IndexedDB", error);
       toast({ title: "Error", description: "Could not process local expense report data.", variant: "destructive" });
     } finally {
       setLoading(false);
@@ -62,49 +68,27 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [fetchReportsFromIndexedDB]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
-    // The date for the report ID is taken from the first transaction
     const reportDate = reportData.transactions[0]?.date || new Date();
     const dateString = format(reportDate, 'yyyyMMdd');
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    // The title for the report ID is taken from the main report title
     const titleSlug = reportData.title.substring(0, 10).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'REPORT';
     
     const newReport: ExpenseReport = {
       id: uuidv4(),
       reportId: reportData.reportId || `${titleSlug}-${dateString}-${randomSuffix}`,
-      title: reportData.title,
-      clientId: reportData.clientId,
-      engineerId: reportData.engineerId,
-      engineerSignature: reportData.engineerSignature,
-      transactions: reportData.transactions,
+      ...reportData,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
     try {
       await set(`${EXPENSE_REPORT_STORE_PREFIX}${newReport.id}`, newReport);
-      // After adding, we should refetch to show the new data, not clear it.
-      // So we need a different fetch function for normal operations.
-      // For now, let's just update state manually.
-       const currentKeys = await keys();
-      const reportDataPromises = currentKeys
-        .filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX))
-        .map(key => get(key as string));
-      const storedReports = await Promise.all(reportDataPromises);
-      const parsedReports = storedReports.map((r: any) => ({
-        ...r,
-        createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
-        updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
-        transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || []
-      }));
-      const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.createdAt).getTime() - safeParseDate(a.createdAt).getTime());
-      setReports(sortedReports);
-
+      await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error adding expense report: ", error);
       toast({ title: "Error", description: "Failed to save expense report.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   const updateReport = useCallback(async (reportId: string, reportData: ExpenseReportFormValues) => {
     try {
@@ -120,48 +104,24 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         };
 
         await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
-        const currentKeys = await keys();
-        const reportDataPromises = currentKeys
-          .filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX))
-          .map(key => get(key as string));
-        const storedReports = await Promise.all(reportDataPromises);
-         const parsedReports = storedReports.map((r: any) => ({
-            ...r,
-            createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
-            updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
-            transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || []
-        }));
-        const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.createdAt).getTime() - safeParseDate(a.createdAt).getTime());
-        setReports(sortedReports);
+        await fetchReportsFromIndexedDB();
     } catch (error) {
         console.error("Error updating expense report: ", error);
         toast({ title: "Error", description: "Failed to update expense report.", variant: "destructive" });
         throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
 
   const deleteReport = useCallback(async (reportId: string) => {
     try {
       await del(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
-      const currentKeys = await keys();
-      const reportDataPromises = currentKeys
-        .filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX))
-        .map(key => get(key as string));
-      const storedReports = await Promise.all(reportDataPromises);
-       const parsedReports = storedReports.map((r: any) => ({
-            ...r,
-            createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
-            updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
-            transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || []
-        }));
-      const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.createdAt).getTime() - safeParseDate(a.createdAt).getTime());
-      setReports(sortedReports);
+      await fetchReportsFromIndexedDB();
     } catch (error) {
       console.error("Error deleting expense report: ", error);
       toast({ title: "Error", description: "Failed to delete expense report.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, fetchReportsFromIndexedDB]);
   
   const getReportById = useCallback((reportId: string) => {
     return reports.find(r => r.id === reportId);
