@@ -109,160 +109,164 @@ const TransactionItem = ({ control, index, remove }: { control: any; index: numb
             </FormItem>
           )}
         />
-        <FormField
-          control={control}
-          name={`transactions.${index}.date`}
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Date</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full pl-3 text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      {field.value ? (
-                        format(field.value, "PPP")
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    disabled={(date) =>
-                      date > new Date() || date < new Date("1900-01-01")
-                    }
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
-            control={control}
-            name={`transactions.${index}.type`}
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Type</FormLabel>
-                <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                    value={field.value}
-                >
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                    <SelectItem value="income">Income</SelectItem>
-                    <SelectItem value="expense">Expense</SelectItem>
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-            <Dialog open={openCategoryDialog} onOpenChange={setOpenCategoryDialog}>
-                <DialogTrigger asChild>
-                    <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Button variant="outline" className="w-full justify-start font-normal">
-                            {selectedCategory ? selectedCategory.name : "Select Category"}
-                        </Button>
-                    </FormItem>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Select Category</DialogTitle>
-                    </DialogHeader>
-                    <Command>
-                        <CommandInput placeholder="Search category..." />
-                        <CommandList>
-                            <CommandEmpty>No category found.</CommandEmpty>
-                            <CommandGroup>
-                                {categories.map((category) => (
-                                <CommandItem
-                                    key={category.id}
-                                    value={category.name}
-                                    onSelect={() => {
-                                        setValue(`transactions.${index}.categoryId`, category.id);
-                                        setOpenCategoryDialog(false);
-                                    }}
-                                >
-                                    <Check className={cn("mr-2 h-4 w-4", selectedCategoryId === category.id ? "opacity-100" : "opacity-0")} />
-                                    {category.name}
-                                </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </Command>
-                </DialogContent>
-            </Dialog>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
+        
+        <div className="space-y-4 rounded-md border p-4">
+            <h3 className="text-lg font-medium">Transaction</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
                 control={control}
-                name={`transactions.${index}.amount`}
+                name={`transactions.${index}.type`}
                 render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Amount</FormLabel>
-                    <FormControl>
-                    <Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-            <Dialog open={openCurrencyDialog} onOpenChange={setOpenCurrencyDialog}>
-                <DialogTrigger asChild>
                     <FormItem>
-                        <FormLabel>Currency</FormLabel>
-                        <Button variant="outline" className="w-full justify-start font-normal">
-                            {selectedCurrency}
-                        </Button>
+                    <FormLabel>Type</FormLabel>
+                    <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        value={field.value}
+                    >
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        <SelectItem value="income">Income</SelectItem>
+                        <SelectItem value="expense">Expense</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
                     </FormItem>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Select Currency</DialogTitle>
-                    </DialogHeader>
-                    <Command>
-                        <CommandInput placeholder="Search currency..." />
-                        <CommandList>
-                            <CommandEmpty>No currency found.</CommandEmpty>
-                            <CommandGroup>
-                                {currencies.map((currency) => (
-                                <CommandItem
-                                    key={currency.value}
-                                    value={currency.label}
-                                    onSelect={() => {
-                                        setValue(`transactions.${index}.currency`, currency.value);
-                                        setOpenCurrencyDialog(false);
-                                    }}
-                                >
-                                    <Check className={cn("mr-2 h-4 w-4", selectedCurrency === currency.value ? "opacity-100" : "opacity-0")} />
-                                    {currency.label}
-                                </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </Command>
-                </DialogContent>
-            </Dialog>
+                )}
+                />
+                <Dialog open={openCategoryDialog} onOpenChange={setOpenCategoryDialog}>
+                    <DialogTrigger asChild>
+                        <FormItem>
+                            <FormLabel>Category</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal">
+                                {selectedCategory ? selectedCategory.name : "Select Category"}
+                            </Button>
+                        </FormItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Select Category</DialogTitle>
+                        </DialogHeader>
+                        <Command>
+                            <CommandInput placeholder="Search category..." />
+                            <CommandList>
+                                <CommandEmpty>No category found.</CommandEmpty>
+                                <CommandGroup>
+                                    {categories.map((category) => (
+                                    <CommandItem
+                                        key={category.id}
+                                        value={category.name}
+                                        onSelect={() => {
+                                            setValue(`transactions.${index}.categoryId`, category.id, { shouldValidate: true });
+                                            setOpenCategoryDialog(false);
+                                        }}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selectedCategoryId === category.id ? "opacity-100" : "opacity-0")} />
+                                        {category.name}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </DialogContent>
+                </Dialog>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                    control={control}
+                    name={`transactions.${index}.amount`}
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Amount</FormLabel>
+                        <FormControl>
+                        <Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <Dialog open={openCurrencyDialog} onOpenChange={setOpenCurrencyDialog}>
+                    <DialogTrigger asChild>
+                        <FormItem>
+                            <FormLabel>Currency</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal">
+                                {selectedCurrency || 'Select Currency'}
+                            </Button>
+                        </FormItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Select Currency</DialogTitle>
+                        </DialogHeader>
+                        <Command>
+                            <CommandInput placeholder="Search currency..." />
+                            <CommandList>
+                                <CommandEmpty>No currency found.</CommandEmpty>
+                                <CommandGroup>
+                                    {currencies.map((currency) => (
+                                    <CommandItem
+                                        key={currency.value}
+                                        value={currency.label}
+                                        onSelect={() => {
+                                            setValue(`transactions.${index}.currency`, currency.value, { shouldValidate: true });
+                                            setOpenCurrencyDialog(false);
+                                        }}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selectedCurrency === currency.value ? "opacity-100" : "opacity-0")} />
+                                        {currency.label}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </DialogContent>
+                </Dialog>
+            </div>
+             <FormField
+              control={control}
+              name={`transactions.${index}.date`}
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
         </div>
     </div>
   );
@@ -485,9 +489,8 @@ export default function EditExpenseReportPage() {
                   </DialogContent>
                 </Dialog>
               </div>
-              <div className="space-y-4 rounded-md border p-4">
                 <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-medium">Transaction</h3>
+                    <h3 className="text-lg font-medium">Transactions</h3>
                      <Button
                         type="button"
                         variant="outline"
@@ -511,7 +514,6 @@ export default function EditExpenseReportPage() {
                        </div>
                     ))}
                 </div>
-              </div>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                <Button type="button" variant="secondary" asChild>
@@ -530,5 +532,3 @@ export default function EditExpenseReportPage() {
     </main>
   );
 }
-
-    
