@@ -44,7 +44,7 @@ export default function ExpenseReportPreviewPage() {
 
   const totalIncome = report?.transactions.reduce((acc, tx) => tx.type === 'income' ? acc + tx.amount : acc, 0) || 0;
   const totalExpense = report?.transactions.reduce((acc, tx) => tx.type === 'expense' ? acc + tx.amount : acc, 0) || 0;
-  const balance = totalExpense - totalIncome;
+  const balance = totalIncome - totalExpense;
   const currency = report?.transactions?.[0]?.currency || 'IDR';
 
   if (loading) {
@@ -171,14 +171,6 @@ export default function ExpenseReportPreviewPage() {
                         )}
                     </TableBody>
                     <TableFooter>
-                        <TableRow>
-                            <TableCell colSpan={4}>Total Income</TableCell>
-                            <TableCell className="text-right text-green-600 font-medium">{formatCurrency(totalIncome, currency)}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell colSpan={4}>Total Expense</TableCell>
-                            <TableCell className="text-right text-red-600 font-medium">{formatCurrency(totalExpense, currency)}</TableCell>
-                        </TableRow>
                         <TableRow className="font-bold">
                             <TableCell colSpan={4}>Balance</TableCell>
                             <TableCell className="text-right">{formatCurrency(balance, currency)}</TableCell>
