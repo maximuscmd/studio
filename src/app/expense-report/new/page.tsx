@@ -131,9 +131,14 @@ export default function NewExpenseReportPage() {
 
         toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported.`});
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error importing from Excel: ", error);
-        toast({ title: 'Import Error', description: 'Failed to process the Excel file.', variant: 'destructive'});
+        const errorMessage = error.message || 'Failed to process the Excel file.';
+        if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
+             toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again in a few moments.', variant: 'destructive'});
+        } else {
+             toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
+        }
     } finally {
         setIsImporting(false);
         if (event.target) event.target.value = ''; // Reset file input
@@ -547,3 +552,4 @@ export default function NewExpenseReportPage() {
     </>
   );
 }
+
