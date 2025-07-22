@@ -172,7 +172,7 @@ export default function ExpenseReportPreviewPage() {
                     </TableBody>
                     <TableFooter>
                         <TableRow>
-                            <TableCell colSpan={4}>Total Income</TableCell>
+                            <TableCell colSpan={4}>Balance</TableCell>
                             <TableCell className="text-right text-green-600">{formatCurrency(totalIncome, currency)}</TableCell>
                         </TableRow>
                          <TableRow>
