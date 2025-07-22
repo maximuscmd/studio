@@ -315,7 +315,7 @@ export default function ExpenseReportPreviewPage() {
             {report.engineerSignature && (
                 <div className="pt-4">
                   <h3 className="font-bold mb-2">Engineer Signature</h3>
-                  <div className="flex flex-col items-start text-sm p-4 border rounded-md w-1/3">
+                  <div className="flex flex-col items-start text-sm p-4 w-1/3">
                       <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                           <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                       </div>
