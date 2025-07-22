@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
+import { get, set, del, keys, delMany } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
@@ -62,10 +62,34 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [toast]);
-
+  
+  // Temporary effect to clear all data
   useEffect(() => {
-    fetchReportsFromIndexedDB();
-  }, [fetchReportsFromIndexedDB]);
+    const clearData = async () => {
+        try {
+            console.log("Clearing all expense report data...");
+            const allKeys = await keys();
+            const reportKeysToDelete = allKeys.filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX));
+            if (reportKeysToDelete.length > 0) {
+                await delMany(reportKeysToDelete);
+                toast({ title: "Data Cleared", description: "All expense report data has been cleared."});
+                // Refetch after clearing
+                await fetchReportsFromIndexedDB();
+            } else {
+                 await fetchReportsFromIndexedDB();
+            }
+        } catch (error) {
+            console.error("Error clearing expense report data", error);
+            toast({ title: "Error", description: "Could not clear expense report data.", variant: "destructive" });
+            await fetchReportsFromIndexedDB();
+        }
+    };
+    
+    clearData();
+    // Intentionally only run once on mount, then it will be removed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
     const reportDate = reportData.transactions[0]?.date || new Date();
