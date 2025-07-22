@@ -42,6 +42,15 @@ export default function ReportPreviewPage() {
     if (storedLogo) {
       setLogo(storedLogo);
     }
+    const handleStorageChange = (e: StorageEvent) => {
+        if (e.key === LOGO_STORAGE_KEY) {
+            setLogo(e.newValue);
+        }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
@@ -241,12 +250,12 @@ export default function ReportPreviewPage() {
 
          <div className="max-w-5xl mx-auto w-full">
             <div className="bg-card text-card-foreground p-6 sm:p-8 rounded-lg border shadow-sm">
-                <header className="flex flex-col items-center text-center space-y-4 pb-4">
-                    <div className="flex items-center justify-center gap-4">
+                <header className="flex flex-col sm:flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
+                    <div className="flex items-center gap-4">
                       {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
                       <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
                     </div>
-                    <div className="w-full">
+                    <div className="w-full sm:w-auto sm:text-right">
                         <h2 className="text-2xl font-bold text-foreground">{report.title}</h2>
                         <div className="text-muted-foreground text-sm leading-tight">
                             <div>{reportCodeText}</div>
@@ -390,21 +399,25 @@ export default function ReportPreviewPage() {
                         </h2>
                     </div>
 
-                    <div className="relative z-10">
-                        <div className="p-4 flex items-center justify-center gap-4">
-                           {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                           <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
+                    <div className="relative z-10 p-4">
+                        <div className="flex justify-between items-start">
+                           <div className="flex items-center gap-4">
+                                {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                                <h1 className="text-6xl font-semibold text-primary font-headline">SOLNA</h1>
+                           </div>
+                           <div className="text-right">
+                                <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
+                                  <div className="text-lg text-black leading-tight">
+                                     <div>{reportCodeText}</div>
+                                     <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
+                                 </div>
+                           </div>
                         </div>
-                        <div className="p-4 pt-0 text-center">
-                             <h2 className="text-4xl font-bold leading-none text-black">{report.title}</h2>
-                              <div className="text-lg text-black leading-tight">
-                                 <div>{reportCodeText}</div>
-                                 <div>{report.date && <span>{format(safeDate(report.date), 'PPP')}</span>}</div>
-                             </div>
-                        </div>
+
                         <div className="p-4 pb-0">
                              <div className="border-t"></div>
                         </div>
+
                         <div className="p-4">
                              <h3 className="text-2xl font-semibold text-black">Client:</h3>
                              <div className="space-y-1 mt-2">
