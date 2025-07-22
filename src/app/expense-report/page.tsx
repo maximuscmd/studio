@@ -12,6 +12,8 @@ import type { ExpenseReport } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
@@ -93,7 +95,28 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
 };
 
 export default function ExpenseReportPage() {
-    const { reports, deleteReport, loading } = useExpenseReports();
+    const { reports, deleteReport, loading, clearAllReports } = useExpenseReports();
+    const { toast } = useToast();
+    const [isClearing, setIsClearing] = useState(false);
+
+    const handleClearAll = async () => {
+        setIsClearing(true);
+        try {
+            await clearAllReports();
+            toast({
+                title: "All Reports Cleared",
+                description: "All expense report data has been removed.",
+            });
+        } catch (error) {
+             toast({
+                title: "Error",
+                description: "Failed to clear all expense reports.",
+                variant: 'destructive'
+            });
+        } finally {
+            setIsClearing(false);
+        }
+    };
 
     const renderLoadingSkeleton = () => (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -131,12 +154,36 @@ export default function ExpenseReportPage() {
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report</h1>
                 </div>
-                 <Button asChild>
-                    <Link href="/expense-report/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        New Report
-                    </Link>
-                </Button>
+                <div className="flex items-center gap-2">
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" disabled={reports.length === 0}>
+                                <Trash2 className="mr-2 h-4 w-4" /> Clear All
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete all expense reports from your local storage.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleClearAll} disabled={isClearing}>
+                                {isClearing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Continue
+                            </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                    <Button asChild>
+                        <Link href="/expense-report/new">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Report
+                        </Link>
+                    </Button>
+                 </div>
             </div>
             <Card>
                 <CardHeader>

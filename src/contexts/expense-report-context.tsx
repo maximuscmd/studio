@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
+import { get, set, del, keys, delMany } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
@@ -17,6 +17,7 @@ interface ExpenseReportContextType {
   updateReport: (reportId: string, updatedReport: ExpenseReportFormValues) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   getReportById: (reportId: string) => ExpenseReport | undefined;
+  clearAllReports: () => Promise<void>;
 }
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
@@ -78,7 +79,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     
     const newReport: ExpenseReport = {
       id: uuidv4(),
-      reportId: `${titleSlug}-${dateString}-${randomSuffix}`,
+      reportId: reportData.reportId || `${titleSlug}-${dateString}-${randomSuffix}`,
       title: reportData.title,
       clientId: reportData.clientId,
       engineerId: reportData.engineerId,
@@ -107,6 +108,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         const updatedReport: ExpenseReport = {
             ...existingReport,
             ...reportData,
+            engineerSignature: reportData.engineerSignature,
             updatedAt: new Date(),
         };
 
@@ -134,8 +136,23 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     return reports.find(r => r.id === reportId);
   }, [reports]);
 
+  const clearAllReports = useCallback(async () => {
+    try {
+      const reportKeys = (await keys()).filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX));
+      if (reportKeys.length > 0) {
+        await delMany(reportKeys as IDBValidKey[]);
+      }
+      await fetchReportsFromIndexedDB(); // This will re-fetch and set reports to []
+    } catch (error) {
+      console.error("Error clearing all expense reports: ", error);
+      toast({ title: "Error", description: "Failed to clear all expense reports.", variant: "destructive" });
+      throw error;
+    }
+  }, [toast, fetchReportsFromIndexedDB]);
+
+
   return (
-    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById }}>
+    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById, clearAllReports }}>
       {children}
     </ExpenseReportContext.Provider>
   );
