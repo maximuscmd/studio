@@ -34,7 +34,6 @@ import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/sch
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categories, currencies, getCategoryName, getCurrencyLabel } from '@/lib/categories';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
@@ -59,6 +58,7 @@ export default function NewExpenseReportPage() {
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
   const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
+  const [openTypeDialog, setOpenTypeDialog] = useState<Record<number, boolean>>({});
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
@@ -83,6 +83,11 @@ export default function NewExpenseReportPage() {
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
   const transactionValues = watch('transactions');
+
+  const transactionTypes = [
+    { value: 'expense', label: 'Expense' },
+    { value: 'income', label: 'Income' },
+  ];
 
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
@@ -333,19 +338,37 @@ export default function NewExpenseReportPage() {
                                             </Dialog>
                                         </TableCell>
                                         <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.type`}
-                                                render={({ field }) => (
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="income">Income</SelectItem>
-                                                            <SelectItem value="expense">Expense</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
-                                            />
+                                            <Dialog open={openTypeDialog[index]} onOpenChange={(isOpen) => setOpenTypeDialog(prev => ({...prev, [index]: isOpen}))}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-start font-normal capitalize">
+                                                        {transactionValues[index]?.type || "Select Type"}
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader><DialogTitle>Select Type</DialogTitle></DialogHeader>
+                                                    <Command>
+                                                        <CommandInput placeholder="Search type..." />
+                                                        <CommandList>
+                                                            <CommandEmpty>No type found.</CommandEmpty>
+                                                            <CommandGroup>
+                                                                {transactionTypes.map((type) => (
+                                                                <CommandItem
+                                                                    key={type.value}
+                                                                    value={type.label}
+                                                                    onSelect={() => {
+                                                                        setValue(`transactions.${index}.type`, type.value);
+                                                                        setOpenTypeDialog(prev => ({...prev, [index]: false}));
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.type === type.value ? "opacity-100" : "opacity-0")} />
+                                                                    {type.label}
+                                                                </CommandItem>
+                                                                ))}
+                                                            </CommandGroup>
+                                                        </CommandList>
+                                                    </Command>
+                                                </DialogContent>
+                                            </Dialog>
                                         </TableCell>
                                         <TableCell>
                                             <FormField
