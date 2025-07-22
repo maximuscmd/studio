@@ -398,12 +398,12 @@ export default function ExpenseReportPreviewPage() {
                     </tfoot>
                 </table>
             </div>
-
+            
             <div className="pt-8">
               <h3 className="font-bold mb-2">Engineer Signature</h3>
               <div className="flex flex-col items-end text-sm w-full">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                      <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                      {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
                   </div>
                   {engineer && (
                       <div className="pt-2 text-center mt-2 w-48 mx-auto">
