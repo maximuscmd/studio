@@ -109,11 +109,22 @@ export default function NewExpenseReportPage() {
     try {
         const data = await file.arrayBuffer();
         const workbook = xlsx.read(data, { type: 'buffer' });
-        const sheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
-        const json = xlsx.utils.sheet_to_json(worksheet);
+        
+        let allJsonData: any[] = [];
+        // Iterate over all sheets in the workbook
+        for (const sheetName of workbook.SheetNames) {
+            const worksheet = workbook.Sheets[sheetName];
+            const json = xlsx.utils.sheet_to_json(worksheet);
+            allJsonData = allJsonData.concat(json);
+        }
 
-        const result = await extractTransactionsFromExcel({ excelData: JSON.stringify(json) });
+        if (allJsonData.length === 0) {
+          toast({ title: 'Import Failed', description: 'No data found in the Excel file.', variant: 'destructive'});
+          setIsImporting(false);
+          return;
+        }
+
+        const result = await extractTransactionsFromExcel({ excelData: JSON.stringify(allJsonData) });
         
         if (result.transactions.length === 0) {
           toast({ title: 'Import Failed', description: 'Could not extract any transactions from the file.', variant: 'destructive'});
