@@ -3,11 +3,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, Settings } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { BrandingDialog } from '@/components/branding-dialog';
+import { useBranding } from '@/contexts/branding-context';
 
 const LOGO_STORAGE_KEY = 'company-logo';
 
@@ -15,6 +17,8 @@ export default function Home() {
   const [logo, setLogo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
+  const { branding, loading } = useBranding();
 
   useEffect(() => {
     const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
@@ -35,7 +39,6 @@ export default function Home() {
           title: "Logo Updated",
           description: "Your company logo has been successfully updated.",
         });
-        // This is a trick to notify other components/tabs about the change
         window.dispatchEvent(new Event('storage'));
       };
       reader.readAsDataURL(file);
@@ -82,57 +85,75 @@ export default function Home() {
   ];
 
   return (
-    <main className="flex-1 p-6 md:p-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
-        <div className="flex items-center gap-4">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleLogoUpload}
-            accept="image/*"
-            className="hidden"
-          />
-          <div
-            className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
-            onClick={() => fileInputRef.current?.click()}
-            title="Click to upload logo"
-          >
-            {logo ? (
-              <Image
-                src={logo}
-                alt="Company Logo"
-                width={80}
-                height={80}
-                className="rounded-md object-contain"
-              />
-            ) : (
-              <Upload className="w-8 h-8 text-muted-foreground" />
+    <>
+      <BrandingDialog isOpen={isBrandingDialogOpen} onClose={() => setIsBrandingDialogOpen(false)} />
+      <main className="flex-1 p-6 md:p-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+          <div className="flex items-center gap-4">
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleLogoUpload}
+              accept="image/*"
+              className="hidden"
+            />
+            <div
+              className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+              title="Click to upload logo"
+            >
+              {logo ? (
+                <Image
+                  src={logo}
+                  alt="Company Logo"
+                  width={80}
+                  height={80}
+                  className="rounded-md object-contain"
+                />
+              ) : (
+                <Upload className="w-8 h-8 text-muted-foreground" />
+              )}
+            </div>
+            {!loading && (
+              <h1 
+                className="font-headline tracking-tight"
+                style={{
+                  fontSize: `${branding.fontSize}px`,
+                  color: branding.color,
+                  fontFamily: branding.fontFamily,
+                }}
+              >
+                {branding.text}
+              </h1>
             )}
           </div>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
+          <Button variant="outline" onClick={() => setIsBrandingDialogOpen(true)}>
+            <Settings className="mr-2 h-4 w-4" />
+            Customize Branding
+          </Button>
         </div>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {features.map((feature) => (
-          <Link 
-            href={feature.href} 
-            key={feature.href} 
-            className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
-          >
-            <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
-              <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                <div className="bg-primary/10 p-3 rounded-full">
-                  {feature.icon}
-                </div>
-                <CardTitle className="font-headline text-xl text-primary">{feature.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-    </main>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {features.map((feature) => (
+            <Link 
+              href={feature.href} 
+              key={feature.href} 
+              className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
+            >
+              <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
+                <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
+                  <div className="bg-primary/10 p-3 rounded-full">
+                    {feature.icon}
+                  </div>
+                  <CardTitle className="font-headline text-xl text-primary">{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">{feature.description}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </main>
+    </>
   );
 }

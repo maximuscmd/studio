@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { useBranding } from '@/contexts/branding-context';
 
 const LOGO_STORAGE_KEY = 'company-logo';
 
@@ -25,6 +26,7 @@ export default function ReportPreviewPage() {
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const [logo, setLogo] = useState<string | null>(null);
   const { toast } = useToast();
+  const { branding, loading: brandingLoading } = useBranding();
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
 
@@ -201,7 +203,7 @@ export default function ReportPreviewPage() {
       </main>
   );
   
-  if (loading && !report) {
+  if ((loading || brandingLoading) && !report) {
     return renderLoadingSkeleton();
   }
 
@@ -253,7 +255,14 @@ export default function ReportPreviewPage() {
                 <header className="flex flex-col sm:flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
                     <div className="flex items-center gap-4">
                       {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                      <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                      <h1 
+                        className="font-semibold font-headline"
+                        style={{
+                            fontSize: `${branding.fontSize}px`,
+                            color: branding.color,
+                            fontFamily: branding.fontFamily,
+                        }}
+                      >{branding.text}</h1>
                     </div>
                     <div className="w-full sm:w-auto sm:text-right">
                         <h2 className="text-2xl font-bold text-foreground">{report.title}</h2>
@@ -396,7 +405,14 @@ export default function ReportPreviewPage() {
                   <header className="flex flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
                       <div className="flex items-center gap-4">
                         {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                        <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                        <h1 
+                            className="font-semibold"
+                            style={{
+                                fontSize: `${branding.fontSize}px`,
+                                color: branding.color,
+                                fontFamily: `'${branding.fontFamily}', sans-serif`,
+                            }}
+                        >{branding.text}</h1>
                       </div>
                       <div className="w-full sm:w-auto sm:text-right">
                           <h2 className="text-2xl font-bold text-black">{report.title}</h2>

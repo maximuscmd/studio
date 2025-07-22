@@ -21,6 +21,7 @@ import { formatCurrency, safeFormatDate } from '@/lib/utils';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { useBranding } from '@/contexts/branding-context';
 
 const LOGO_STORAGE_KEY = 'company-logo';
 
@@ -34,11 +35,12 @@ export default function ExpenseReportPreviewPage() {
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const [logo, setLogo] = useState<string | null>(null);
   const { toast } = useToast();
+  const { branding, loading: brandingLoading } = useBranding();
   
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const loading = expenseLoading || clientsLoading || engineersLoading;
+  const loading = expenseLoading || clientsLoading || engineersLoading || brandingLoading;
 
   useEffect(() => {
     if (!loading) {
@@ -320,7 +322,14 @@ export default function ExpenseReportPreviewPage() {
             <header className="flex justify-between items-start">
               <div className="flex items-center gap-4">
                 {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                <h1 className="text-4xl font-semibold text-primary font-headline">SOLNA</h1>
+                <h1 
+                    className="font-semibold font-headline"
+                    style={{
+                        fontSize: `${branding.fontSize}px`,
+                        color: branding.color,
+                        fontFamily: `'${branding.fontFamily}', sans-serif`,
+                    }}
+                >{branding.text}</h1>
               </div>
               <div className="text-right">
                 <h2 className="text-2xl font-bold text-black">{report.title}</h2>

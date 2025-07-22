@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { LayoutDashboard, Users, Wrench, FileText } from 'lucide-react';
 import { MainNav } from '@/components/main-nav';
+import { BrandingProvider } from '@/contexts/branding-context';
 
 
 export const metadata: Metadata = {
@@ -23,20 +24,22 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@400;700&family=Roboto+Mono:wght@400;700&family=Playfair+Display:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="antialiased">
-        <div className="flex flex-col min-h-screen">
-            <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                <div className="container flex h-16 items-center">
-                    <MainNav />
-                </div>
-            </header>
-            <main className="flex-1">
-                {children}
-            </main>
-        </div>
-        <Toaster />
+        <BrandingProvider>
+          <div className="flex flex-col min-h-screen">
+              <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                  <div className="container flex h-16 items-center">
+                      <MainNav />
+                  </div>
+              </header>
+              <main className="flex-1">
+                  {children}
+              </main>
+          </div>
+          <Toaster />
+        </BrandingProvider>
       </body>
     </html>
   );

@@ -6,12 +6,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useBranding } from '@/contexts/branding-context';
 
 const LOGO_STORAGE_KEY = 'company-logo';
 
 export function MainNav() {
   const pathname = usePathname();
   const [logo, setLogo] = useState<string | null>(null);
+  const { branding, loading } = useBranding();
 
   useEffect(() => {
     const handleStorageChange = () => {
@@ -43,7 +45,18 @@ export function MainNav() {
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center space-x-2">
           {logo && <Image src={logo} alt="Company Logo" width={36} height={36} className="rounded object-contain" />}
-          <span className="font-bold font-headline text-primary text-lg">SOLNA</span>
+          {!loading && (
+            <span 
+              className="font-bold font-headline"
+              style={{
+                color: branding.color,
+                fontSize: `${branding.fontSize * 0.6}px`, // Scale down for nav
+                fontFamily: branding.fontFamily,
+              }}
+            >
+              {branding.text}
+            </span>
+          )}
         </Link>
       </div>
       <nav className="hidden md:flex items-center gap-4 text-sm">
