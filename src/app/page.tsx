@@ -93,7 +93,7 @@ export default function Home() {
             className="hidden"
           />
           <div
-            className="w-14 h-14 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
+            className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
             onClick={() => fileInputRef.current?.click()}
             title="Click to upload logo"
           >
@@ -101,12 +101,12 @@ export default function Home() {
               <Image
                 src={logo}
                 alt="Company Logo"
-                width={56}
-                height={56}
+                width={80}
+                height={80}
                 className="rounded-md object-contain"
               />
             ) : (
-              <Upload className="w-6 h-6 text-muted-foreground" />
+              <Upload className="w-8 h-8 text-muted-foreground" />
             )}
           </div>
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">SOLNA</h1>
