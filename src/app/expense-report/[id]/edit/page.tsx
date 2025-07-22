@@ -29,13 +29,13 @@ import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon } from
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { cn, formatCurrency, safeFormatDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { expenseReportFormSchema, type ExpenseReportFormValues, type Transaction } from '@/lib/schema';
+import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/schema';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { categories, currencies } from '@/lib/categories';
+import { categories, currencies, getCategoryName } from '@/lib/categories';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -62,6 +62,7 @@ export default function EditExpenseReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
+  const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
   const [isFormReady, setIsFormReady] = useState(false);
 
   const reportId = params.id as string;
@@ -105,6 +106,7 @@ export default function EditExpenseReportPage() {
 
   const selectedClientId = watch('clientId');
   const selectedEngineerId = watch('engineerId');
+  const transactionValues = watch('transactions');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
@@ -340,18 +342,37 @@ export default function EditExpenseReportPage() {
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            <FormField
-                                                control={control}
-                                                name={`transactions.${index}.categoryId`}
-                                                render={({ field }) => (
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                        <SelectContent>
-                                                            {categories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
-                                            />
+                                            <Dialog open={openCategoryDialog[index]} onOpenChange={(isOpen) => setOpenCategoryDialog(prev => ({...prev, [index]: isOpen}))}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-start font-normal">
+                                                        {getCategoryName(transactionValues[index]?.categoryId) || "Select Category"}
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader><DialogTitle>Select Category</DialogTitle></DialogHeader>
+                                                    <Command>
+                                                        <CommandInput placeholder="Search category..." />
+                                                        <CommandList>
+                                                            <CommandEmpty>No category found.</CommandEmpty>
+                                                            <CommandGroup>
+                                                                {categories.map((cat) => (
+                                                                <CommandItem
+                                                                    key={cat.id}
+                                                                    value={cat.name}
+                                                                    onSelect={() => {
+                                                                        setValue(`transactions.${index}.categoryId`, cat.id);
+                                                                        setOpenCategoryDialog(prev => ({...prev, [index]: false}));
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.categoryId === cat.id ? "opacity-100" : "opacity-0")} />
+                                                                    {cat.name}
+                                                                </CommandItem>
+                                                                ))}
+                                                            </CommandGroup>
+                                                        </CommandList>
+                                                    </Command>
+                                                </DialogContent>
+                                            </Dialog>
                                         </TableCell>
                                         <TableCell>
                                             <FormField

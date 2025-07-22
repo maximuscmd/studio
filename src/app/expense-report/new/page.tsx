@@ -34,7 +34,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/schema';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { categories, currencies } from '@/lib/categories';
+import { categories, currencies, getCategoryName } from '@/lib/categories';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -58,6 +58,7 @@ export default function NewExpenseReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
+  const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
@@ -81,6 +82,7 @@ export default function NewExpenseReportPage() {
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
+  const transactionValues = watch('transactions');
 
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
@@ -132,227 +134,264 @@ export default function NewExpenseReportPage() {
         </h1>
       </div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <Card className="max-w-4xl mx-auto">
-            <CardHeader>
-              <CardTitle>Report Details</CardTitle>
-              <CardDescription>
-                Fill in the details for the new expense report.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4 rounded-md border p-4">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Title</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Project Alpha Kickoff" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
-                  <DialogTrigger asChild>
-                        <FormItem>
-                          <FormLabel>Client (Optional)</FormLabel>
-                          <Button variant="outline" className="w-full justify-start font-normal">
-                              {selectedClient ? selectedClient.name : "Select Client"}
-                          </Button>
-                      </FormItem>
-                  </DialogTrigger>
-                  <DialogContent>
-                      <DialogHeader>
-                          <DialogTitle>Select Client</DialogTitle>
-                      </DialogHeader>
-                      <Command>
-                          <CommandInput placeholder="Search client..." />
-                          <CommandList>
-                              <CommandEmpty>No client found.</CommandEmpty>
-                              <CommandGroup>
-                                  {clients.map((client) => (
-                                  <CommandItem
-                                      key={client.id}
-                                      value={client.name}
-                                      onSelect={() => {
-                                          setValue('clientId', client.id);
-                                          setOpenClientDialog(false);
-                                      }}
-                                  >
-                                      <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
-                                      {client.name}
-                                  </CommandItem>
-                                  ))}
-                              </CommandGroup>
-                          </CommandList>
-                      </Command>
-                  </DialogContent>
-                </Dialog>
-                <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
-                  <DialogTrigger asChild>
-                        <FormItem>
-                          <FormLabel>Engineer (Optional)</FormLabel>
-                          <Button variant="outline" className="w-full justify-start font-normal">
-                              {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
-                          </Button>
-                      </FormItem>
-                  </DialogTrigger>
-                  <DialogContent>
-                      <DialogHeader>
-                          <DialogTitle>Select Engineer</DialogTitle>
-                      </DialogHeader>
-                      <Command>
-                          <CommandInput placeholder="Search engineer..." />
-                          <CommandList>
-                              <CommandEmpty>No engineer found.</CommandEmpty>
-                              <CommandGroup>
-                                  {engineers.map((engineer) => (
-                                  <CommandItem
-                                      key={engineer.id}
-                                      value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                      onSelect={() => {
-                                          setValue('engineerId', engineer.id);
-                                          setOpenEngineerDialog(false);
-                                      }}
-                                  >
-                                      <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
-                                      {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                  </CommandItem>
-                                  ))}
-                              </CommandGroup>
-                          </CommandList>
-                      </Command>
-                  </DialogContent>
-                </Dialog>
-              </div>
-              <div className="space-y-4 rounded-md border p-4">
-                 <h3 className="text-lg font-medium mb-4">Transactions</h3>
-                 <div className="overflow-x-auto border rounded-md">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="min-w-[200px]">Description</TableHead>
-                                <TableHead className="min-w-[150px]">Date</TableHead>
-                                <TableHead className="min-w-[150px]">Category</TableHead>
-                                <TableHead className="min-w-[120px]">Type</TableHead>
-                                <TableHead className="min-w-[120px]">Amount</TableHead>
-                                <TableHead className="min-w-[120px]">Currency</TableHead>
-                                <TableHead className="w-[50px]"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                             {fields.map((field, index) => (
-                                <TableRow key={field.id}>
-                                    <TableCell>
-                                        <FormField
-                                            control={control}
-                                            name={`transactions.${index}.title`}
-                                            render={({ field }) => (
-                                                <Input {...field} placeholder="e.g., Lunch" />
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                         <FormField
-                                            control={control}
-                                            name={`transactions.${index}.date`}
-                                            render={({ field }) => (
-                                                <Popover>
-                                                    <PopoverTrigger asChild>
-                                                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                                            {field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}
-                                                        </Button>
-                                                    </PopoverTrigger>
-                                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
-                                                </Popover>
-                                            )}
-                                        />
-                                    </TableCell>
-                                     <TableCell>
-                                         <FormField
-                                            control={control}
-                                            name={`transactions.${index}.categoryId`}
-                                            render={({ field }) => (
-                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        {categories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                                    </SelectContent>
-                                                </Select>
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <FormField
-                                            control={control}
-                                            name={`transactions.${index}.type`}
-                                            render={({ field }) => (
-                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="income">Income</SelectItem>
-                                                        <SelectItem value="expense">Expense</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                         <FormField
-                                            control={control}
-                                            name={`transactions.${index}.amount`}
-                                            render={({ field }) => (
-                                                <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} placeholder="0" />
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <FormField
-                                            control={control}
-                                            name={`transactions.${index}.currency`}
-                                            render={({ field }) => (
-                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        {currencies.map(curr => <SelectItem key={curr.value} value={curr.value}>{curr.label}</SelectItem>)}
-                                                    </SelectContent>
-                                                </Select>
-                                            )}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                            <Trash2 className="h-4 w-4 text-destructive"/>
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                             ))}
-                        </TableBody>
-                    </Table>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div className="flex items-center justify-between gap-4 mb-8">
+                 <div className="flex-1"></div>
+                 <div className="flex justify-end gap-2">
+                    <Button type="button" variant="secondary" asChild>
+                        <Link href="/expense-report">Cancel</Link>
+                    </Button>
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {isSubmitting ? 'Saving...' : 'Save Report'}
+                    </Button>
                 </div>
-                 <Button type="button" variant="outline" size="sm" onClick={() => append(defaultTransaction)}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
-                </Button>
-                <FormField
-                  control={form.control}
-                  name="transactions"
-                  render={({ fieldState }) => (
-                    <FormMessage>{fieldState.error?.message}</FormMessage>
-                  )}
-                />
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button type="submit" disabled={isSubmitting} className="w-full">
-                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Report'}
-              </Button>
-            </CardFooter>
-          </Card>
+            </div>
+
+            <Card>
+                <CardHeader>
+                <CardTitle>Report Details</CardTitle>
+                <CardDescription>
+                    Fill in the details for the new expense report.
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                <div className="space-y-4 rounded-md border p-4">
+                    <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Title</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g. Project Alpha Kickoff" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    
+                    <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
+                    <DialogTrigger asChild>
+                            <FormItem>
+                            <FormLabel>Client (Optional)</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal">
+                                {selectedClient ? selectedClient.name : "Select Client"}
+                            </Button>
+                        </FormItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Select Client</DialogTitle>
+                        </DialogHeader>
+                        <Command>
+                            <CommandInput placeholder="Search client..." />
+                            <CommandList>
+                                <CommandEmpty>No client found.</CommandEmpty>
+                                <CommandGroup>
+                                    {clients.map((client) => (
+                                    <CommandItem
+                                        key={client.id}
+                                        value={client.name}
+                                        onSelect={() => {
+                                            setValue('clientId', client.id);
+                                            setOpenClientDialog(false);
+                                        }}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
+                                        {client.name}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </DialogContent>
+                    </Dialog>
+                    <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
+                    <DialogTrigger asChild>
+                            <FormItem>
+                            <FormLabel>Engineer (Optional)</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal">
+                                {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
+                            </Button>
+                        </FormItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Select Engineer</DialogTitle>
+                        </DialogHeader>
+                        <Command>
+                            <CommandInput placeholder="Search engineer..." />
+                            <CommandList>
+                                <CommandEmpty>No engineer found.</CommandEmpty>
+                                <CommandGroup>
+                                    {engineers.map((engineer) => (
+                                    <CommandItem
+                                        key={engineer.id}
+                                        value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
+                                        onSelect={() => {
+                                            setValue('engineerId', engineer.id);
+                                            setOpenEngineerDialog(false);
+                                        }}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
+                                        {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </DialogContent>
+                    </Dialog>
+                </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Transactions</CardTitle>
+                    <CardDescription>
+                        Add, edit, or remove transactions for this report.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="overflow-x-auto border rounded-md">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="min-w-[200px]">Description</TableHead>
+                                    <TableHead className="min-w-[150px]">Date</TableHead>
+                                    <TableHead className="min-w-[150px]">Category</TableHead>
+                                    <TableHead className="min-w-[120px]">Type</TableHead>
+                                    <TableHead className="min-w-[120px]">Amount</TableHead>
+                                    <TableHead className="min-w-[120px]">Currency</TableHead>
+                                    <TableHead className="w-[50px]"></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {fields.map((field, index) => (
+                                    <TableRow key={field.id}>
+                                        <TableCell>
+                                            <FormField
+                                                control={control}
+                                                name={`transactions.${index}.title`}
+                                                render={({ field }) => (
+                                                    <Input {...field} placeholder="e.g., Lunch" />
+                                                )}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <FormField
+                                                control={control}
+                                                name={`transactions.${index}.date`}
+                                                render={({ field }) => (
+                                                    <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                                {field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
+                                                    </Popover>
+                                                )}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Dialog open={openCategoryDialog[index]} onOpenChange={(isOpen) => setOpenCategoryDialog(prev => ({...prev, [index]: isOpen}))}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-start font-normal">
+                                                        {getCategoryName(transactionValues[index]?.categoryId) || "Select Category"}
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader><DialogTitle>Select Category</DialogTitle></DialogHeader>
+                                                    <Command>
+                                                        <CommandInput placeholder="Search category..." />
+                                                        <CommandList>
+                                                            <CommandEmpty>No category found.</CommandEmpty>
+                                                            <CommandGroup>
+                                                                {categories.map((cat) => (
+                                                                <CommandItem
+                                                                    key={cat.id}
+                                                                    value={cat.name}
+                                                                    onSelect={() => {
+                                                                        setValue(`transactions.${index}.categoryId`, cat.id);
+                                                                        setOpenCategoryDialog(prev => ({...prev, [index]: false}));
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.categoryId === cat.id ? "opacity-100" : "opacity-0")} />
+                                                                    {cat.name}
+                                                                </CommandItem>
+                                                                ))}
+                                                            </CommandGroup>
+                                                        </CommandList>
+                                                    </Command>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </TableCell>
+                                        <TableCell>
+                                            <FormField
+                                                control={control}
+                                                name={`transactions.${index}.type`}
+                                                render={({ field }) => (
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="income">Income</SelectItem>
+                                                            <SelectItem value="expense">Expense</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <FormField
+                                                control={control}
+                                                name={`transactions.${index}.amount`}
+                                                render={({ field }) => (
+                                                    <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} placeholder="0" />
+                                                )}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <FormField
+                                                control={control}
+                                                name={`transactions.${index}.currency`}
+                                                render={({ field }) => (
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                                                        <SelectContent>
+                                                            {currencies.map(curr => <SelectItem key={curr.value} value={curr.value}>{curr.label}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                                <Trash2 className="h-4 w-4 text-destructive"/>
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => append(defaultTransaction)} className='mt-4'>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
+                    </Button>
+                    <FormField
+                        control={form.control}
+                        name="transactions"
+                        render={({ fieldState }) => (
+                            <FormMessage>{fieldState.error?.message}</FormMessage>
+                        )}
+                        />
+                </CardContent>
+            </Card>
         </form>
       </Form>
     </main>
