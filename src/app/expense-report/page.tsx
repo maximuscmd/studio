@@ -5,11 +5,13 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Home, PlusCircle, Eye, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Home, PlusCircle, Eye, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import type { ExpenseReport } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatCurrency } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
@@ -20,12 +22,10 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
         setFormattedDate(new Date(report.createdAt).toLocaleDateString());
     }, [report.createdAt]);
     
-    const totalCost = report.transactions.reduce((acc, tx) => {
-        return tx.type === 'expense' ? acc + tx.amount : acc - tx.amount;
-    }, 0);
-    
+    const totalIncome = report.transactions.reduce((acc, tx) => (tx.type === 'income' ? acc + tx.amount : acc), 0);
+    const totalExpense = report.transactions.reduce((acc, tx) => (tx.type === 'expense' ? acc + tx.amount : acc), 0);
+    const balance = totalIncome - totalExpense;
     const currency = report.transactions.length > 0 ? report.transactions[0].currency : 'IDR';
-
 
     const handleDelete = () => {
         if (window.confirm(`Are you sure you want to delete "${report.title}"?`)) {
@@ -49,11 +49,24 @@ const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDele
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="flex-grow">
-                <div className="text-2xl font-bold">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(totalCost)}
+            <CardContent className="flex-grow space-y-4">
+                 <div className="space-y-2 text-sm">
+                     <div className="flex justify-between items-center">
+                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-green-500" /> Total Income</span>
+                        <span className="font-medium text-green-600">{formatCurrency(totalIncome, currency)}</span>
+                    </div>
+                     <div className="flex justify-between items-center">
+                        <span className="flex items-center gap-2 text-muted-foreground"><TrendingDown className="h-4 w-4 text-red-500" /> Total Expense</span>
+                        <span className="font-medium text-red-600">{formatCurrency(totalExpense, currency)}</span>
+                    </div>
+                     <div className="flex justify-between items-center pt-2 border-t">
+                        <span className="flex items-center gap-2 font-semibold"><DollarSign className="h-4 w-4 text-muted-foreground" /> Balance</span>
+                        <Badge variant={balance >= 0 ? 'secondary' : 'destructive'} className="text-base font-bold">
+                            {formatCurrency(balance, currency)}
+                        </Badge>
+                    </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground pt-2">
                     Created on: {formattedDate || '...'}
                 </p>
             </CardContent>
