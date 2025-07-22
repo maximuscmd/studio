@@ -40,8 +40,7 @@ import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { SignatureDialog } from '@/components/signature-dialog';
 import * as xlsx from 'xlsx';
-import { extractTransactionsFromExcel } from '@/ai/flows/extract-transactions-from-excel-flow';
-import { Transaction } from '@/lib/schema';
+import { extractTransactionsFromExcel, type ExtractTransactionsOutput } from '@/ai/flows/extract-transactions-from-excel-flow';
 
 const defaultTransaction = {
     title: '',
@@ -124,7 +123,7 @@ export default function NewExpenseReportPage() {
           return;
         }
 
-        const result = await extractTransactionsFromExcel({ excelData: JSON.stringify(allJsonData) });
+        const result: ExtractTransactionsOutput = await extractTransactionsFromExcel({ excelData: JSON.stringify(allJsonData) });
         
         if (result.transactions.length === 0) {
           toast({ title: 'Import Failed', description: 'Could not extract any transactions from the file.', variant: 'destructive'});
