@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys, delMany } from 'idb-keyval';
+import { get, set, del, keys } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
@@ -78,8 +78,12 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     
     const newReport: ExpenseReport = {
       id: uuidv4(),
-      ...reportData,
       reportId: `${titleSlug}-${dateString}-${randomSuffix}`,
+      title: reportData.title,
+      clientId: reportData.clientId,
+      engineerId: reportData.engineerId,
+      engineerSignature: reportData.engineerSignature,
+      transactions: reportData.transactions,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
