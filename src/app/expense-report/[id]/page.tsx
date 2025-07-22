@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -401,7 +401,7 @@ export default function ExpenseReportPreviewPage() {
 
             <div className="pt-8">
               <h3 className="font-bold mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-start text-sm w-1/3">
+              <div className="flex flex-col items-center text-sm w-1/3">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                       <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                   </div>
@@ -419,4 +419,3 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-
