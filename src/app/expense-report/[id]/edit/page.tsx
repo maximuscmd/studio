@@ -13,6 +13,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -462,13 +463,15 @@ export default function EditExpenseReportPage() {
                             Add, edit, or remove transactions for this report.
                         </CardDescription>
                     </div>
-                    <Button type="button" variant="outline" size="icon" onClick={() => setIsFullScreen(true)}>
+                     <Button type="button" variant="outline" size="icon" onClick={() => setIsFullScreen(true)}>
                         <Expand className="h-4 w-4" />
                         <span className="sr-only">Full Screen</span>
                     </Button>
                 </CardHeader>
                 <CardContent>
-                    <TransactionsTable form={form} isSubmitting={isSubmitting} />
+                    {!isFullScreen && (
+                      <TransactionsTable form={form} isSubmitting={isSubmitting} />
+                    )}
                 </CardContent>
             </Card>
         </form>
@@ -496,3 +499,4 @@ export default function EditExpenseReportPage() {
   );
 }
 
+    
