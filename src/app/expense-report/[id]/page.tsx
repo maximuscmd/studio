@@ -91,7 +91,7 @@ export default function ExpenseReportPreviewPage() {
     await Promise.all([...imagePromises, document.fonts.ready]);
     await new Promise(resolve => setTimeout(resolve, 500)); 
   
-    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdf = new jsPDF('p', 'a4', true); // use 'true' for compression
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
@@ -100,7 +100,7 @@ export default function ExpenseReportPreviewPage() {
     let currentY = MARGIN_MM;
     let pageNumber = 1;
   
-    const addElementToPdf = async (element: HTMLElement) => {
+    const addElementToPdf = async (element: HTMLElement, addGap = 0) => {
         const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
         const imgData = canvas.toDataURL('image/png', 1.0);
         const imgProps = pdf.getImageProperties(imgData);
@@ -113,14 +113,64 @@ export default function ExpenseReportPreviewPage() {
         }
 
         pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-        currentY += scaledHeight;
+        currentY += scaledHeight + addGap;
+    };
+
+    const addTableHeaderIfNeeded = async () => {
+        const tableHeaderEl = container.querySelector<HTMLElement>('[data-pdf-render-item="table-header"]');
+        if (!tableHeaderEl) return;
+
+        const canvas = await html2canvas(tableHeaderEl, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const imgProps = pdf.getImageProperties(imgData);
+        const headerHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
+
+        if (currentY + headerHeight > pageContentHeight + MARGIN_MM) {
+            pdf.addPage();
+            pageNumber++;
+            currentY = MARGIN_MM;
+        }
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, headerHeight, undefined, 'FAST');
+        currentY += headerHeight;
     };
     
     try {
-        const nodesToProcess = container.querySelectorAll<HTMLElement>('[data-pdf-render-item]');
-        
-        for (const element of Array.from(nodesToProcess)) {
+        const staticItems = container.querySelectorAll<HTMLElement>('[data-pdf-render-item="static"]');
+        for (const element of Array.from(staticItems)) {
             await addElementToPdf(element);
+        }
+        
+        const tableHeaderEl = container.querySelector<HTMLElement>('[data-pdf-render-item="table-header"]');
+        if (tableHeaderEl) {
+           await addElementToPdf(tableHeaderEl);
+        }
+
+        const transactionRows = container.querySelectorAll<HTMLElement>('[data-pdf-render-item="transaction-row"]');
+        for (const rowEl of Array.from(transactionRows)) {
+            const canvas = await html2canvas(rowEl, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            const imgProps = pdf.getImageProperties(imgData);
+            const rowHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
+            
+            if (currentY + rowHeight > pageContentHeight + MARGIN_MM) {
+                 pdf.addPage();
+                 pageNumber++;
+                 currentY = MARGIN_MM;
+                 await addTableHeaderIfNeeded();
+            }
+
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, rowHeight, undefined, 'FAST');
+            currentY += rowHeight;
+        }
+
+        const tableFooterEl = container.querySelector<HTMLElement>('[data-pdf-render-item="table-footer"]');
+        if (tableFooterEl) {
+            await addElementToPdf(tableFooterEl);
+        }
+        
+        const authEl = container.querySelector<HTMLElement>('[data-pdf-render-item="auth"]');
+        if(authEl) {
+            await addElementToPdf(authEl, 10); // add gap before signature
         }
 
         for (let i = 1; i <= pageNumber; i++) {
@@ -145,6 +195,7 @@ export default function ExpenseReportPreviewPage() {
         return null;
     }
   };
+
 
   const handleSaveAndDownload = async () => {
     setIsSaving(true);
@@ -308,7 +359,7 @@ export default function ExpenseReportPreviewPage() {
 
         <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 space-y-4">
             <div className="pdf-page-render bg-white shadow-lg mx-auto space-y-8" style={{width: '21cm'}}>
-                 <div className="p-12 pb-0">
+                <div className="p-12">
                     <header className="flex flex-row justify-between items-start pb-4">
                         <div className="flex items-center gap-4">
                             {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -330,10 +381,8 @@ export default function ExpenseReportPreviewPage() {
                         </div>
                     </header>
                     <Separator />
-                </div>
-                
-                 <div className="p-12 pt-0 pb-0">
-                    <section className="grid grid-cols-2 gap-6 text-sm">
+
+                    <section className="grid grid-cols-2 gap-6 text-sm pt-8">
                         {client && (
                             <div>
                                 <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><Building className="h-4 w-4 text-muted-foreground"/> Client</h3>
@@ -355,10 +404,8 @@ export default function ExpenseReportPreviewPage() {
                             </div>
                         )}
                     </section>
-                </div>
 
-                <div className="p-12 pt-0">
-                    <section>
+                    <section className="pt-8">
                          <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
                          <div className="border rounded-lg overflow-hidden">
                             <Table>
@@ -411,7 +458,6 @@ export default function ExpenseReportPreviewPage() {
                         <div className="pt-16">
                             <div className="flex flex-row justify-start items-start mt-16">
                                 <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                    <h4 className="font-semibold mb-2">Engineer</h4>
                                     <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                         <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                     </div>
@@ -431,9 +477,9 @@ export default function ExpenseReportPreviewPage() {
         {/* Hidden container for PDF rendering logic */}
         <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 opacity-0 bg-white" style={{ width: '21cm' }}>
             <div className="font-sans">
-                {/* Header Block */}
-                <div data-pdf-render-item>
-                    <div className="p-12 pb-8">
+                {/* Header & Details Block */}
+                <div data-pdf-render-item="static">
+                    <div className="p-12">
                        <header className="flex flex-row justify-between items-start pb-4">
                             <div className="flex items-center gap-4">
                                 {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -447,13 +493,7 @@ export default function ExpenseReportPreviewPage() {
                                 </div>
                             </div>
                         </header>
-                    </div>
-                    <div className="px-12"><div className="border-t border-gray-200"></div></div>
-                </div>
-
-                {/* Details Block */}
-                <div data-pdf-render-item>
-                    <div className="p-12 pt-8">
+                        <div className="border-t border-gray-200 w-full my-4"></div>
                         <section className="grid grid-cols-2 gap-6 text-sm">
                             {client && (
                                 <div>
@@ -476,58 +516,71 @@ export default function ExpenseReportPreviewPage() {
                                 </div>
                             )}
                         </section>
+                        <h3 className="text-lg font-semibold text-gray-800 mt-8 mb-4">Transactions</h3>
                     </div>
                 </div>
 
-                {/* Transactions Block */}
-                <div data-pdf-render-item>
-                     <div className="p-12">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
-                         <div className="border rounded-lg overflow-hidden">
+                {/* Table Header */}
+                 <div data-pdf-render-item="table-header" className="px-12">
+                     <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                        <thead className="bg-gray-50">
+                            <tr className="border-b">
+                                <th className="p-2 font-medium w-2/5">Description</th>
+                                <th className="p-2 font-medium w-1/5">Category</th>
+                                <th className="p-2 font-medium w-1/5">Type</th>
+                                <th className="p-2 font-medium text-right w-1/5">Amount</th>
+                            </tr>
+                        </thead>
+                     </table>
+                </div>
+
+                {/* Transaction Rows */}
+                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                    <React.Fragment key={`pdf-date-group-${dateKey}`}>
+                        <div data-pdf-render-item="transaction-row" className="px-12">
+                           <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                             <tbody>
+                                <tr className="bg-gray-100 font-semibold border-b">
+                                    <td colSpan={4} className="p-2">{safeFormatDate(dateKey, 'PPP')}</td>
+                                </tr>
+                             </tbody>
+                           </table>
+                        </div>
+                        {groupedTransactions[dateKey].map((tx, index) => (
+                           <div key={`pdf-tx-row-${dateKey}-${index}`} data-pdf-render-item="transaction-row" className="px-12">
                              <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                                <thead className="bg-gray-50">
-                                    <tr className="border-b">
-                                        <th className="p-2 font-medium">Description</th>
-                                        <th className="p-2 font-medium">Category</th>
-                                        <th className="p-2 font-medium">Type</th>
-                                        <th className="p-2 font-medium text-right">Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                                        <React.Fragment key={`pdf-date-group-${dateKey}`}>
-                                        <tr className="bg-gray-100 font-semibold border-b">
-                                            <td colSpan={4} className="p-2">{safeFormatDate(dateKey, 'PPP')}</td>
-                                        </tr>
-                                        {groupedTransactions[dateKey].map((tx, index) => (
-                                            <tr key={`pdf-tx-row-${dateKey}-${index}`} className="border-b">
-                                                <td className="p-2">{tx.title}</td>
-                                                <td className="p-2">{getCategoryName(tx.categoryId)}</td>
-                                                <td className="p-2 capitalize">{tx.type}</td>
-                                                <td className={`p-2 text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(tx.amount, tx.currency)}</td>
-                                            </tr>
-                                        ))}
-                                        </React.Fragment>
-                                    ))}
-                                </tbody>
-                                <tfoot>
-                                    <tr className="border-t-2"><td colSpan={3} className="p-2 text-right font-bold">Total Credit</td><td className="p-2 text-right text-green-600">{formatCurrency(totalCredit, currency)}</td></tr>
-                                    <tr><td colSpan={3} className="p-2 text-right font-bold">Total Debit</td><td className="p-2 text-right text-red-600">{formatCurrency(totalDebit, currency)}</td></tr>
-                                    <tr className="border-t font-bold"><td colSpan={3} className="p-2 text-right">Balance</td><td className="p-2 text-right">{formatCurrency(balance, currency)}</td></tr>
-                                </tfoot>
-                            </table>
-                         </div>
-                    </div>
+                              <tbody>
+                                <tr className="border-b">
+                                    <td className="p-2 w-2/5">{tx.title}</td>
+                                    <td className="p-2 w-1/5">{getCategoryName(tx.categoryId)}</td>
+                                    <td className="p-2 w-1/5 capitalize">{tx.type}</td>
+                                    <td className={`p-2 text-right w-1/5 ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                                </tr>
+                              </tbody>
+                             </table>
+                           </div>
+                        ))}
+                    </React.Fragment>
+                ))}
+
+                 {/* Table Footer */}
+                <div data-pdf-render-item="table-footer" className="px-12">
+                    <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                         <tfoot className="border-t-2">
+                            <tr><td colSpan={3} className="p-2 text-right font-bold">Total Credit</td><td className="p-2 text-right text-green-600 w-1/5">{formatCurrency(totalCredit, currency)}</td></tr>
+                            <tr><td colSpan={3} className="p-2 text-right font-bold">Total Debit</td><td className="p-2 text-right text-red-600 w-1/5">{formatCurrency(totalDebit, currency)}</td></tr>
+                            <tr className="border-t font-bold"><td colSpan={3} className="p-2 text-right">Balance</td><td className="p-2 text-right w-1/5">{formatCurrency(balance, currency)}</td></tr>
+                        </tfoot>
+                    </table>
                 </div>
 
                  {/* Authorization Block */}
                  {report.engineerSignature && (
-                     <div data-pdf-render-item>
+                     <div data-pdf-render-item="auth">
                          <div className="p-12">
                             <div className="pt-16">
                                 <div className="flex flex-row justify-start items-start mt-16">
                                     <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                        <h4 className="font-semibold mb-2">Engineer</h4>
                                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                             <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                         </div>
@@ -555,3 +608,5 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
+
+    
