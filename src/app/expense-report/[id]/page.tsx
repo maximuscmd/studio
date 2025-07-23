@@ -91,12 +91,12 @@ export default function ExpenseReportPreviewPage() {
     await Promise.all([...imagePromises, document.fonts.ready]);
     await new Promise(resolve => setTimeout(resolve, 500)); 
   
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const A4_WIDTH_MM = 210;
-    const A4_HEIGHT_MM = 297;
+    const pdf = new jsPDF('p', 'mm', 'a5');
+    const A5_WIDTH_MM = 148;
+    const A5_HEIGHT_MM = 210;
     const MARGIN_MM = 15;
-    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
-    const pageContentHeight = A4_HEIGHT_MM - MARGIN_MM * 2;
+    const CONTENT_WIDTH_MM = A5_WIDTH_MM - MARGIN_MM * 2;
+    const pageContentHeight = A5_HEIGHT_MM - MARGIN_MM * 2;
     let currentY = MARGIN_MM;
     let pageNumber = 1;
   
@@ -128,11 +128,11 @@ export default function ExpenseReportPreviewPage() {
       pdf.setTextColor(150);
   
       const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-      pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+      pdf.text(codeText, MARGIN_MM, A5_HEIGHT_MM - (MARGIN_MM / 2));
   
       const pageText = `Page ${i} of ${totalPages}`;
       const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-      pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+      pdf.text(pageText, A5_WIDTH_MM - MARGIN_MM - pageTextWidth, A5_HEIGHT_MM - (MARGIN_MM / 2));
     }
   
     const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
@@ -300,7 +300,7 @@ export default function ExpenseReportPreviewPage() {
         </header>
 
         <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 space-y-4">
-            <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+            <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '14.8cm', minHeight: '21cm'}}>
                 <div className="p-12 space-y-8">
                     <header className="flex flex-row justify-between items-start pb-4">
                         <div className="flex items-center gap-4">
@@ -400,7 +400,7 @@ export default function ExpenseReportPreviewPage() {
             </div>
             
             {report.engineerSignature && (
-                <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+                <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '14.8cm', minHeight: '21cm'}}>
                     <div className="p-12">
                         <div className="pt-16">
                             <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
@@ -424,7 +424,7 @@ export default function ExpenseReportPreviewPage() {
         </div>
 
         {/* Hidden container for PDF rendering logic */}
-        <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 opacity-0 bg-white" style={{ width: '21cm' }}>
+        <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 opacity-0 bg-white" style={{ width: '14.8cm' }}>
             <div className="font-sans">
                 {/* Header Block */}
                 <div data-pdf-render-item>
