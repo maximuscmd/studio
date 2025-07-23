@@ -133,7 +133,9 @@ export type Folder = {
   name: string;
   createdAt: Date;
   parentId?: string | null;
-}
+  // Add a type property to distinguish between folder types if needed in the future
+  // type: 'report' | 'expense' | 'pdf'; 
+};
 
 export type Category = {
   id: string;
@@ -151,13 +153,20 @@ export const transactionSchema = z.object({
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 
-const savedPdfSchema = z.object({
+// This schema is for tracking the PDF file itself in the archive
+export const archivedPdfSchema = z.object({
   id: z.string(),
   name: z.string(),
   dataUrl: z.string(),
   createdAt: z.date(),
+  folderId: z.string().optional(),
+  sourceReport: z.object({
+    id: z.string(),
+    title: z.string(),
+  }),
 });
-export type SavedPdf = z.infer<typeof savedPdfSchema>;
+export type ArchivedPdf = z.infer<typeof archivedPdfSchema>;
+
 
 export const expenseReportFormSchema = z.object({
   reportId: z.string().optional(),
@@ -166,7 +175,6 @@ export const expenseReportFormSchema = z.object({
   engineerId: z.string().optional(),
   engineerSignature: z.string().optional(),
   transactions: z.array(transactionSchema).min(1, { message: 'At least one transaction is required' }),
-  savedPdfs: z.array(savedPdfSchema).optional(),
 });
 export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
 

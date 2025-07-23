@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type ExpenseReport, type Transaction, type SavedPdf } from '@/lib/schema';
+import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, Download, Loader2, Save, FileArchive, Eye, Trash2, Folder } from 'lucide-react';
@@ -24,12 +24,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import { format } from 'date-fns';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { v4 as uuidv4 } from 'uuid';
 import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
+import { usePdfArchive } from '@/contexts/pdf-archive-context';
+
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
-  const { reports: expenseReports, loading: expenseLoading, addPdfToReport, deletePdfFromReport, updateReport } = useExpenseReports();
+  const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
+  const { addPdf, updatePdf } = usePdfArchive();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
 
@@ -41,6 +43,7 @@ export default function ExpenseReportPreviewPage() {
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
+  const [pdfToMove, setPdfToMove] = useState<string | null>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const loading = expenseLoading || clientsLoading || engineersLoading || brandingLoading;
@@ -133,25 +136,27 @@ export default function ExpenseReportPreviewPage() {
         setIsSaveDialogOpen(false);
     }
   };
-
-  const handleSaveAndArchive = async () => {
+  
+   const handleSaveAndArchive = async () => {
       if (!report) return;
       setIsSaving(true);
-      toast({ title: 'Saving PDF to Report...', description: 'Please wait while the PDF is being generated and attached.' });
+      toast({ title: 'Saving PDF to Archive...', description: 'Please wait while the PDF is being generated and archived.' });
       try {
           const { pdf, fileName } = await generatePdfData();
           const pdfDataUrl = pdf.output('datauristring');
           
-          await addPdfToReport(report.id, {
+          const newPdf = await addPdf({
               name: fileName,
               dataUrl: pdfDataUrl,
+              sourceReport: { id: report.id, title: report.title }
           });
 
-          toast({ title: 'PDF Saved', description: `A copy of the PDF has been saved with this report.` });
+          toast({ title: 'PDF Saved to Archive', description: `A copy of the PDF has been saved.` });
+          setPdfToMove(newPdf.id); // Set the PDF to be moved
           setIsMoveDialogOpen(true); // Open folder dialog after saving
       } catch (error) {
-          console.error("Error saving PDF to report:", error);
-          toast({ title: 'Error', description: 'Failed to save PDF to report.', variant: 'destructive' });
+          console.error("Error saving PDF to archive:", error);
+          toast({ title: 'Error', description: 'Failed to save PDF to archive.', variant: 'destructive' });
       } finally {
           setIsSaving(false);
           setIsSaveDialogOpen(false);
@@ -159,37 +164,20 @@ export default function ExpenseReportPreviewPage() {
   };
 
   const handleMoveToFolder = async (folderId: string | null) => {
-    if (!report) return;
+    if (!pdfToMove) return;
     setIsMoveDialogOpen(false);
     setIsSaving(true);
     try {
-        const updatedReport = {
-            ...report,
-            isArchived: true,
-            folderId: folderId ?? undefined,
-        };
-        await updateReport(report.id, updatedReport);
+        await updatePdf(pdfToMove, { folderId: folderId ?? undefined });
         toast({
-            title: 'Report Archived',
-            description: `Report has been moved to the archive.`,
+            title: 'PDF Moved',
+            description: `PDF has been moved to the selected folder.`,
         });
     } catch (error) {
-        toast({ title: 'Error', description: 'Failed to move report.', variant: 'destructive' });
+        toast({ title: 'Error', description: 'Failed to move PDF.', variant: 'destructive' });
     } finally {
         setIsSaving(false);
-    }
-  };
-
-
-  const handleDeletePdf = async (pdfId: string) => {
-    if (!report) return;
-    if (confirm("Are you sure you want to delete this saved PDF? This action cannot be undone.")) {
-      try {
-        await deletePdfFromReport(report.id, pdfId);
-        toast({ title: "PDF Deleted", description: "The saved PDF has been removed from this report." });
-      } catch (error) {
-        toast({ title: "Error", description: "Could not delete the saved PDF.", variant: 'destructive' });
-      }
+        setPdfToMove(null);
     }
   };
 
@@ -259,7 +247,7 @@ export default function ExpenseReportPreviewPage() {
                         </Button>
                         <Button onClick={handleSaveAndArchive} disabled={isSaving}>
                             <FileArchive className="mr-2 h-4 w-4" />
-                            Save & Archive
+                            Save to Archive
                         </Button>
                     </div>
                     <DialogFooter>
@@ -386,43 +374,6 @@ export default function ExpenseReportPreviewPage() {
                   )}
               </div>
             </div>
-          )}
-          {(report.savedPdfs && report.savedPdfs.length > 0) && (
-            <>
-              <Separator />
-              <div>
-                <h3 className="text-lg font-semibold text-foreground mb-4">Saved PDF Reports</h3>
-                <div className="border rounded-lg">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>File Name</TableHead>
-                        <TableHead>Date Saved</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {report.savedPdfs.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(pdf => (
-                        <TableRow key={pdf.id}>
-                          <TableCell className="font-medium">{pdf.name}</TableCell>
-                          <TableCell>{safeFormatDate(pdf.createdAt)}</TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="outline" size="sm" asChild>
-                              <a href={pdf.dataUrl} download={pdf.name}>
-                                <Eye className="mr-2 h-4 w-4" /> View/Download
-                              </a>
-                            </Button>
-                            <Button variant="ghost" size="icon" className="ml-2" onClick={() => handleDeletePdf(pdf.id)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </>
           )}
         </CardContent>
       </Card>

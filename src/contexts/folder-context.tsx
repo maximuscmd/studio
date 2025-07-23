@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys } from 'idb-keyval';
 import { useReports } from './report-context';
 import { useExpenseReports } from './expense-report-context';
+import { usePdfArchive } from './pdf-archive-context';
 
 const FOLDER_STORE_PREFIX = 'folder-';
 
@@ -40,6 +41,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   // Safely get contexts. They will be null if the provider is not present.
   const reportContext = useSafeContext(useReports.__Context);
   const expenseReportContext = useSafeContext(useExpenseReports.__Context);
+  const pdfArchiveContext = useSafeContext(usePdfArchive.__Context);
 
 
   const fetchFolders = useCallback(async () => {
@@ -108,16 +110,24 @@ export function FolderProvider({ children }: { children: ReactNode }) {
         }
       }
       
+      // Un-file PDFs from "PDF Archive" if context is available
+      if (pdfArchiveContext) {
+        const pdfsToUpdate = pdfArchiveContext.pdfs.filter(p => p.folderId === folderId);
+        for (const pdf of pdfsToUpdate) {
+            await pdfArchiveContext.updatePdf(pdf.id, { folderId: undefined });
+        }
+      }
+      
       // Then, delete the folder
       await del(`${FOLDER_STORE_PREFIX}${folderId}`);
       await fetchFolders();
-      toast({ title: 'Folder Deleted', description: 'The folder has been deleted. Reports inside have been un-filed.' });
+      toast({ title: 'Folder Deleted', description: 'The folder has been deleted. Items inside have been un-filed.' });
     } catch (error) {
       console.error("Error deleting folder: ", error);
       toast({ title: "Error", description: "Failed to delete folder.", variant: "destructive" });
       throw error;
     }
-  }, [fetchFolders, toast, reportContext, expenseReportContext]);
+  }, [fetchFolders, toast, reportContext, expenseReportContext, pdfArchiveContext]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);

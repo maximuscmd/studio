@@ -6,30 +6,29 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { ArrowLeft, Loader2, RotateCw, Folder, FolderPlus, Archive, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Folder, FolderPlus, Archive, Trash2, Download, Delete, FileText, FolderOpen } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseReports } from '@/contexts/expense-report-context';
-import type { ExpenseReport, Folder as FolderType } from '@/lib/schema';
+import type { ArchivedPdf, Folder as FolderType } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useFolders } from '@/contexts/folder-context';
 import { FolderDialog } from '@/components/folder-dialog';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ExpenseReportActions } from '@/components/expense-report-actions';
-import { ArchivedExpenseReportCard } from '@/components/archived-expense-report-card';
+import { usePdfArchive } from '@/contexts/pdf-archive-context';
+import { safeFormatDate } from '@/lib/utils';
 
 
 const FolderCard = ({ folder }: { folder: FolderType }) => {
   const { deleteFolder } = useFolders();
-  const { reports } = useExpenseReports();
+  const { pdfs } = usePdfArchive();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+  const pdfCount = pdfs.filter(p => p.folderId === folder.id).length;
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will not be deleted.`)) {
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? PDFs inside will not be deleted.`)) {
       setIsDeleting(true);
       try {
         await deleteFolder(folder.id);
@@ -51,7 +50,7 @@ const FolderCard = ({ folder }: { folder: FolderType }) => {
           <CardTitle>{folder.name}</CardTitle>
         </CardHeader>
         <CardContent className="flex-grow">
-          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+          <p className="text-sm text-muted-foreground">{pdfCount} PDF(s)</p>
         </CardContent>
       </Link>
       <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
@@ -63,30 +62,67 @@ const FolderCard = ({ folder }: { folder: FolderType }) => {
   );
 };
 
+const PdfCard = ({ pdf }: { pdf: ArchivedPdf }) => {
+    const { deletePdf } = usePdfArchive();
+    const { toast } = useToast();
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleDelete = async () => {
+        if (confirm(`Are you sure you want to delete the PDF "${pdf.name}"?`)) {
+            setIsDeleting(true);
+            try {
+                await deletePdf(pdf.id);
+                toast({ title: "PDF Deleted" });
+            } catch (error) {
+                toast({ title: "Error", description: "Failed to delete PDF.", variant: "destructive" });
+            } finally {
+                setIsDeleting(false);
+            }
+        }
+    };
+    
+    return (
+        <Card className="flex flex-col group">
+            <CardHeader>
+                <div className="flex items-start gap-2">
+                    <FileText className="h-6 w-6 text-muted-foreground mt-1" />
+                    <div className="flex-1">
+                        <CardTitle className="text-base break-words">{pdf.name}</CardTitle>
+                        <CardDescription>Saved: {safeFormatDate(pdf.createdAt)}</CardDescription>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent className="flex-grow">
+                 <Link href={`/expense-report/${pdf.sourceReport.id}`} className="text-sm flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
+                    <FolderOpen className="h-4 w-4" />
+                    Source: {pdf.sourceReport.title}
+                </Link>
+            </CardContent>
+            <CardFooter className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <a href={pdf.dataUrl} download={pdf.name}>
+                    <Download className="mr-2 h-4 w-4" /> Download
+                  </a>
+                </Button>
+                <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
+                  {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Delete className="mr-2 h-4 w-4" />}
+                  Delete
+                </Button>
+            </CardFooter>
+        </Card>
+    );
+};
+
 
 export default function FolderDetailPage() {
   const params = useParams();
   const folderId = params.folderId as string;
-  const { reports, loading: reportsLoading } = useExpenseReports();
+  const { pdfs, loading: pdfsLoading } = usePdfArchive();
   const { folders, getFolderById, loading: foldersLoading } = useFolders();
   const [folder, setFolder] = useState<FolderType | null>(null);
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
-  const [selectedReports, setSelectedReports] = useState<ExpenseReport[]>([]);
 
-  const loading = reportsLoading || foldersLoading;
-  
-  const handleSelectionChange = (reportId: string, checked: boolean) => {
-    setSelectedReports(prev => {
-        if (checked) {
-            const reportToAdd = reports.find(r => r.id === reportId);
-            return reportToAdd ? [...prev, reportToAdd] : prev;
-        } else {
-            return prev.filter(r => r.id !== reportId);
-        }
-    });
-  };
-
-  const clearSelection = () => setSelectedReports([]);
+  const loading = pdfsLoading || foldersLoading;
 
   useEffect(() => {
     if (folderId && !foldersLoading) {
@@ -97,9 +133,8 @@ export default function FolderDetailPage() {
     }
   }, [folderId, getFolderById, foldersLoading]);
 
-  const reportsInFolder = reports.filter(r => r.folderId === folderId);
+  const pdfsInFolder = pdfs.filter(p => p.folderId === folderId);
   const subfolders = folders.filter(f => f.parentId === folderId);
-  const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
   if (loading) {
     return (
@@ -176,40 +211,28 @@ export default function FolderDetailPage() {
               <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>Reports in "{folder.name}"</CardTitle>
+                      <CardTitle>PDFs in "{folder.name}"</CardTitle>
                       <CardDescription>
-                          These reports are stored in this folder. You can move, restore, or delete them.
+                          These PDFs are stored in this folder.
                       </CardDescription>
                     </div>
-                    {selectedReports.length > 0 && (
-                      <ExpenseReportActions 
-                        selectedReports={selectedReports}
-                        onActionComplete={clearSelection}
-                        context="archived"
-                      />
-                    )}
                   </div>
               </CardHeader>
               <CardContent>
-                {reportsInFolder.length === 0 && subfolders.length === 0 ? (
+                {pdfsInFolder.length === 0 && subfolders.length === 0 ? (
                   <div className="text-center py-12">
                       <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
                       <h3 className="mt-4 text-lg font-medium">This Folder is Empty</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">Move reports or create a subfolder.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Save PDFs or create a subfolder.</p>
                   </div>
-                ) : reportsInFolder.length === 0 ? (
+                ) : pdfsInFolder.length === 0 ? (
                     <div className="text-center py-12">
-                         <p className="text-muted-foreground">No reports in this folder.</p>
+                         <p className="text-muted-foreground">No PDFs in this folder.</p>
                     </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {reportsInFolder.map((report) => (
-                        <ArchivedExpenseReportCard 
-                          key={report.id} 
-                          report={report} 
-                          isSelected={selectedReportIds.has(report.id)}
-                          onSelectionChange={handleSelectionChange}
-                        />
+                    {pdfsInFolder.map((pdf) => (
+                        <PdfCard key={pdf.id} pdf={pdf} />
                     ))}
                   </div>
                 )}

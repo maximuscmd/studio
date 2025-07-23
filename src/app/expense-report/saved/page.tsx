@@ -1,41 +1,23 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ArrowLeft, Download, FileText, FolderOpen } from 'lucide-react';
-import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { safeFormatDate } from '@/lib/utils';
-import type { ExpenseReport, SavedPdf } from '@/lib/schema';
-
-type SavedPdfWithReportInfo = SavedPdf & {
-    reportTitle: string;
-    reportId: string;
-};
+import { usePdfArchive } from '@/contexts/pdf-archive-context';
 
 export default function SavedReportsPage() {
-    const { reports, loading } = useExpenseReports();
+    const { pdfs, loading } = usePdfArchive();
 
     const allSavedPdfs = useMemo(() => {
         if (loading) return [];
-        const pdfs: SavedPdfWithReportInfo[] = [];
-        reports.forEach(report => {
-            if (report.savedPdfs && report.savedPdfs.length > 0) {
-                report.savedPdfs.forEach(pdf => {
-                    pdfs.push({
-                        ...pdf,
-                        reportTitle: report.title,
-                        reportId: report.id
-                    });
-                });
-            }
-        });
         return pdfs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }, [reports, loading]);
+    }, [pdfs, loading]);
 
     const renderLoadingSkeleton = () => (
         <Table>
@@ -87,7 +69,7 @@ export default function SavedReportsPage() {
                             <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
                             <h3 className="mt-4 text-lg font-medium">No Saved Reports Found</h3>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                You can save a report by using the "Save to Report" option on a report's detail page.
+                                You can save a report by using the "Save to Archive" option on a report's detail page.
                             </p>
                         </div>
                     ) : (
@@ -96,7 +78,7 @@ export default function SavedReportsPage() {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>File Name</TableHead>
-                                        <TableHead>Parent Report</TableHead>
+                                        <TableHead>Source Report</TableHead>
                                         <TableHead>Date Saved</TableHead>
                                         <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
@@ -106,9 +88,9 @@ export default function SavedReportsPage() {
                                         <TableRow key={pdf.id}>
                                             <TableCell className="font-medium">{pdf.name}</TableCell>
                                             <TableCell>
-                                                <Link href={`/expense-report/${pdf.reportId}`} className="hover:underline flex items-center gap-1">
+                                                <Link href={`/expense-report/${pdf.sourceReport.id}`} className="hover:underline flex items-center gap-1">
                                                     <FolderOpen className="h-4 w-4 text-muted-foreground" />
-                                                    {pdf.reportTitle}
+                                                    {pdf.sourceReport.title}
                                                 </Link>
                                             </TableCell>
                                             <TableCell>{safeFormatDate(pdf.createdAt)}</TableCell>
