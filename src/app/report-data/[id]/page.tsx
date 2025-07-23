@@ -58,16 +58,16 @@ export default function ReportPreviewPage() {
     });
     
     await Promise.all([ ...imagePromises, document.fonts.ready ]);
-    await new Promise(resolve => setTimeout(resolve, 300)); // Extra delay for rendering buffer
+    await new Promise(resolve => setTimeout(resolve, 500)); // Extra delay for rendering buffer
 
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
-    const MARGIN_MM = 15;
+    const MARGIN_MM = 20; // Increased margin
     const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
+    const pageContentHeight = A4_HEIGHT_MM - 2 * MARGIN_MM;
     
     const pdf = new jsPDF('p', 'mm', 'a4');
     let currentY = MARGIN_MM;
-    const pageContentHeight = A4_HEIGHT_MM - 2 * MARGIN_MM;
 
     const addElementToPdf = async (element: HTMLElement) => {
         const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
