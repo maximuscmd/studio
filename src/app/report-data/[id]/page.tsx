@@ -303,8 +303,8 @@ export default function ReportPreviewPage() {
 
             {/* Signature Page */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8 flex flex-col" style={{width: '21cm', minHeight: '29.7cm'}}>
-                    <div className="flex-grow flex flex-col justify-between">
+                <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8" style={{width: '21cm', minHeight: '29.7cm'}}>
+                    <div className="flex-grow flex flex-col justify-between h-full">
                          <div>
                             <h3 className="font-semibold text-xl text-gray-800 mb-4">Signature Authorization</h3>
                             <div className="text-sm mt-1 mb-2 text-gray-500 leading-tight">
@@ -316,31 +316,35 @@ export default function ReportPreviewPage() {
                             </p>
                          </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 py-8 mt-16">
-                            <div className="flex flex-col items-center text-center text-sm">
+                        <div className="flex flex-row justify-around items-end py-8 flex-grow">
+                            <div className="flex flex-col items-center text-center text-sm w-1/3">
                                 <h4 className="font-semibold mb-2">Engineer</h4>
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 border-b border-gray-300">
+                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                     {report.signature ? <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                                 </div>
-                                {report.works?.[0]?.engineer && (
-                                    <div className="pt-2 text-center mt-2">
-                                        <p className="font-medium leading-none text-gray-900">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                        <p className="text-gray-500 text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
-                                    </div>
-                                )}
+                                <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
+                                    {report.works?.[0]?.engineer && (
+                                        <>
+                                          <p className="font-medium leading-none text-gray-900 pt-2">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
+                                          <p className="text-gray-500 text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                             {(report.approvals || []).map((approval, index) => (
-                                <div key={index} className="flex flex-col items-center text-center text-sm">
+                                <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
                                     <h4 className="font-semibold mb-2">Client</h4>
-                                    <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 border-b border-gray-300">
+                                    <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                         {approval.signature ? <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} /> : <span className="text-xs text-gray-400">No Signature</span>}
                                     </div>
-                                    {(approval.name || approval.position) && (
-                                        <div className="pt-2 text-center mt-2">
-                                            <p className="font-medium leading-none text-gray-900">{approval.name || ' '}</p>
+                                    <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
+                                        {(approval.name || approval.position) && (
+                                          <>
+                                            <p className="font-medium leading-none text-gray-900 pt-2">{approval.name || ' '}</p>
                                             <p className="text-gray-500 text-xs">{approval.position || ' '}</p>
-                                        </div>
-                                    )}
+                                          </>
+                                        )}
+                                    </div>
                                 </div>
                             ))}
                         </div>
