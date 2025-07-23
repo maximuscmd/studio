@@ -52,7 +52,7 @@ export default function ExpenseReportPage() {
               {features.map((feature) => (
                 <Link 
                   href={feature.href} 
-                  key={feature.href} 
+                  key={feature.title} 
                   className={`focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg ${feature.href === '#' ? 'cursor-not-allowed' : ''}`}
                   onClick={(e) => { if (feature.href === '#') e.preventDefault(); }}
                 >
