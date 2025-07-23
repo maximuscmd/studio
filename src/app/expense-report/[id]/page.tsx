@@ -91,7 +91,7 @@ export default function ExpenseReportPreviewPage() {
     await Promise.all([...imagePromises, document.fonts.ready]);
     await new Promise(resolve => setTimeout(resolve, 500)); 
   
-    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdf = new jsPDF('p', 'a4');
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
@@ -172,13 +172,16 @@ export default function ExpenseReportPreviewPage() {
         currentY += scaledHeight;
     }
 
-    // Render authorization block on a new page
     const authBlock = container.querySelector<HTMLElement>('[data-pdf-render-item="authorization"]');
     if (authBlock) {
-        pdf.addPage();
-        pageNumber++;
-        currentY = MARGIN_MM;
-        await addElementToPdf(authBlock);
+        const canvas = await html2canvas(authBlock, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/png');
+        const imgProps = pdf.getImageProperties(imgData);
+        const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
+        
+        await addPageIfNeeded(scaledHeight, false);
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
+        currentY += scaledHeight;
     }
   
     const totalPages = pdf.getNumberOfPages();
@@ -456,12 +459,8 @@ export default function ExpenseReportPreviewPage() {
                             </Table>
                          </div>
                     </section>
-                </div>
-            </div>
-            
-            {report.engineerSignature && (
-                <div className="pdf-page-render bg-white shadow-lg mx-auto mt-4" style={{width: '21cm', minHeight: '29.7cm'}}>
-                    <div className="p-12">
+                    
+                    {report.engineerSignature && (
                         <div className="pt-16">
                             <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
                             <div className="flex flex-row justify-around items-start mt-16">
@@ -478,9 +477,9 @@ export default function ExpenseReportPreviewPage() {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    )}
                 </div>
-            )}
+            </div>
         </div>
 
         {/* Hidden container for PDF rendering logic */}
@@ -655,3 +654,5 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
+
+    
