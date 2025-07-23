@@ -23,8 +23,8 @@ export default function ExpenseReportPage() {
         },
         {
           title: "Saved Report",
-          description: "Access your saved and archived reports. (Coming Soon)",
-          href: "#",
+          description: "Access your saved and archived reports.",
+          href: "/expense-report/saved",
           icon: <Archive className="w-8 h-8 text-primary" />,
         }
     ];
