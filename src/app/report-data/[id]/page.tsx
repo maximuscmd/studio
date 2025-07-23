@@ -312,7 +312,7 @@ export default function ReportPreviewPage() {
 
             {/* Signature Page */}
             {(report.signature || allApprovals.length > 0) && (
-                <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-12 flex flex-col justify-between" style={{width: '21cm', minHeight: '29.7cm'}}>
+                <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-12 flex flex-col" style={{width: '21cm', minHeight: '29.7cm'}}>
                     <div>
                         <h3 className="font-semibold text-xl text-gray-800 mb-4">Signature Authorization</h3>
                         <div className="text-sm mt-1 mb-2 text-gray-500 leading-tight">
@@ -324,7 +324,7 @@ export default function ReportPreviewPage() {
                         </p>
                     </div>
 
-                    <div className="flex flex-row justify-around items-end py-8 flex-grow">
+                    <div className="flex flex-row justify-around items-end mt-16">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Engineer</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
@@ -356,8 +356,6 @@ export default function ReportPreviewPage() {
                             </div>
                         ))}
                     </div>
-
-                    <div></div>
                 </div>
             )}
         </div>
