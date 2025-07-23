@@ -109,10 +109,6 @@ export default function ExpenseReportPreviewPage() {
         currentY = MARGIN_MM;
       }
       
-      const wrappedElement = document.createElement('div');
-      wrappedElement.style.padding = '1px';
-      wrappedElement.appendChild(element.cloneNode(true));
-      
       pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
       currentY += scaledHeight + 2; 
     };
@@ -340,9 +336,9 @@ export default function ExpenseReportPreviewPage() {
                             </div>
                         )}
                         {engineer && (
-                            <div>
-                                <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Engineer</h3>
-                                <div className="pl-6 text-gray-600 space-y-1">
+                            <div className="text-right">
+                                <h3 className="font-semibold text-gray-800 flex items-center justify-end gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Engineer</h3>
+                                <div className="pr-6 text-gray-600 space-y-1">
                                     <p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>
                                     {engineer.specialization && <p>{engineer.specialization}</p>}
                                     {engineer.email && <p>{engineer.email}</p>}
@@ -453,7 +449,7 @@ export default function ExpenseReportPreviewPage() {
                     <div className="p-1">
                         <section className="grid grid-cols-2 gap-6 text-sm">
                             {client && (<div><h3 className="font-semibold text-gray-800 mb-2">Client</h3><div className="pl-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{client.name}</p>{client.address && <p>{client.address}</p>}{client.email && <p>{client.email}</p>}</div></div>)}
-                            {engineer && (<div><h3 className="font-semibold text-gray-800 mb-2">Engineer</h3><div className="pl-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>{engineer.specialization && <p>{engineer.specialization}</p>}{engineer.email && <p>{engineer.email}</p>}</div></div>)}
+                            {engineer && (<div className="text-right"><h3 className="font-semibold text-gray-800 flex justify-end items-center gap-2 mb-2">Engineer</h3><div className="pr-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>{engineer.specialization && <p>{engineer.specialization}</p>}{engineer.email && <p>{engineer.email}</p>}</div></div>)}
                         </section>
                     </div>
                 </div>
@@ -511,5 +507,3 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-
-    
