@@ -409,8 +409,7 @@ export default function ExpenseReportPreviewPage() {
                     
                     {report.engineerSignature && (
                         <div className="pt-16">
-                            <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
-                            <div className="flex flex-row justify-around items-start mt-16">
+                            <div className="flex flex-row justify-start items-start mt-16">
                                 <div className="flex flex-col items-center text-center text-sm w-1/3">
                                     <h4 className="font-semibold mb-2">Engineer</h4>
                                     <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
@@ -526,8 +525,7 @@ export default function ExpenseReportPreviewPage() {
                      <div data-pdf-render-item>
                          <div className="p-12">
                             <div className="pt-16">
-                                <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
-                                <div className="flex flex-row justify-around items-start mt-16">
+                                <div className="flex flex-row justify-start items-start mt-16">
                                     <div className="flex flex-col items-center text-center text-sm w-1/3">
                                         <h4 className="font-semibold mb-2">Engineer</h4>
                                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
