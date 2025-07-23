@@ -24,7 +24,7 @@ export default function ExpenseReportPage() {
         {
           title: "Saved Expense",
           description: "Access your saved and archived reports.",
-          href: "/expense-report/saved",
+          href: "/expense-report/archive",
           icon: <Archive className="w-8 h-8 text-primary" />,
         }
     ];
