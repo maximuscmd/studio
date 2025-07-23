@@ -418,6 +418,7 @@ export default function ExpenseReportPreviewPage() {
             <div data-pdf-render="true" className="px-4 pt-12">
               <div className="text-left">
                   <h3 className="font-bold mb-1">Authorization</h3>
+                   <p className="text-sm">Report ID: {report.reportId || 'N/A'}</p>
                   <p className="text-sm">Financial report for the month of {currentMonthYear}</p>
               </div>
               <div className="flex flex-col items-start space-y-8 mt-4">
