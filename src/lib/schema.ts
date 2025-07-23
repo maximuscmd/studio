@@ -82,7 +82,7 @@ export const activitySchema = z.object({
 });
 export type Activity = z.infer<typeof activitySchema>;
 
-const workSchema = z.object({
+export const workSchema = z.object({
   date: z.date({ required_error: "A work date is required." }),
   machineName: z.string().optional(),
   engineer: manualEngineerSchema,

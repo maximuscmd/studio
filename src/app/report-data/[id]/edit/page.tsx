@@ -247,7 +247,7 @@ const WorkEntryDialog = ({
 }) => {
     const form = useForm<WorkFormValues>({
         resolver: zodResolver(workSchema),
-        defaultValues: initialData || { ...defaultWorkEntry, date: new Date() },
+        defaultValues: initialData || { date: new Date(), machineName: '', engineer: { firstName: '', lastName: '', specialization: '' }, activities: [{content: '', startTime: '', endTime: '', totalTime: '', attachments: []}] },
     });
     const { engineers } = useEngineers();
     const [openPopovers, setOpenPopovers] = useState<{ engineer: boolean }>({ engineer: false });
@@ -262,7 +262,7 @@ const WorkEntryDialog = ({
 
     useEffect(() => {
         if (isOpen) {
-            form.reset(initialData || { ...defaultWorkEntry, date: initialData?.date || new Date() });
+            form.reset(initialData || { date: initialData?.date || new Date(), machineName: '', engineer: { firstName: '', lastName: '', specialization: '' }, activities: [{content: '', startTime: '', endTime: '', totalTime: '', attachments: []}] });
         }
     }, [isOpen, initialData, form]);
     
@@ -578,7 +578,7 @@ export default function EditReportPage() {
                                           {client.name}
                                         </CommandItem>
                                       ))}
-                               </CommandGroup></CommandList></Command></PopoverContent>
+                                </CommandGroup></CommandList></Command></PopoverContent>
                             </Popover><FormMessage /></FormItem>
                         )}/>
                        <FormField control={form.control} name="reportCode" render={({ field }) => (
@@ -608,7 +608,7 @@ export default function EditReportPage() {
                         {fields.map((work, index) => (
                             <div key={work.id} className="flex justify-between items-center p-2 border rounded-md">
                                 <div className="flex-1 truncate pr-4">
-                                    <p className="font-medium text-sm">Work on {format(work.date, 'PPP')} for {work.machineName || 'N/A'}</p>
+                                    <p className="font-medium text-sm">Work on {work.date ? format(new Date(work.date), 'PPP') : 'Invalid Date'} for {work.machineName || 'N/A'}</p>
                                     <p className="text-xs text-muted-foreground">by {work.engineer?.firstName || 'N/A'} - {work.activities?.length || 0} activities</p>
                                 </div>
                                 <div className="flex items-center gap-1">
