@@ -76,33 +76,62 @@ export default function ExpenseReportPreviewPage() {
 
   const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string }> => {
     if (!report || !pdfContainerRef.current) throw new Error("Report data or PDF container not available");
-    
+  
+    const pdfContainer = pdfContainerRef.current;
+    const originalWidth = pdfContainer.style.width;
+    pdfContainer.style.width = '794px'; // A4 width in pixels at 96 DPI
+
+    const canvas = await html2canvas(pdfContainer, {
+      scale: 2, // Higher scale for better quality
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+    });
+  
+    pdfContainer.style.width = originalWidth; // Reset width
+  
+    const imgData = canvas.toDataURL('image/png');
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+  
     const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
-    const MARGIN_X_MM = 15;
-    const MARGIN_Y_MM = 20;
-    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
-    const renderScale = 2;
-
-    let currentY = MARGIN_Y_MM;
-
-    const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
+    const MARGIN_MM = 15;
+    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
+  
+    const contentWidthPx = (canvas.width / CONTENT_WIDTH_MM) * A4_WIDTH_MM;
+    const pageHeightPx = (imgWidth / CONTENT_WIDTH_MM) * A4_HEIGHT_MM;
     
-    for (const element of renderElements) {
-        const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
-        const imgHeight = canvas.height;
-        let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / canvas.width;
-        
-        if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-            pdf.addPage();
-            currentY = MARGIN_Y_MM;
-        }
-        
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-        currentY += scaledHeight;
+    let yPos = 0;
+    let pageNum = 1;
+  
+    while (yPos < imgHeight) {
+      if (pageNum > 1) {
+        pdf.addPage();
+      }
+      
+      const pageCanvas = document.createElement('canvas');
+      const pageCanvasCtx = pageCanvas.getContext('2d');
+      if (!pageCanvasCtx) continue;
+  
+      const remainingHeight = imgHeight - yPos;
+      const currentPageHeight = Math.min(pageHeightPx, remainingHeight);
+      
+      pageCanvas.width = imgWidth;
+      pageCanvas.height = currentPageHeight;
+      
+      pageCanvasCtx.drawImage(canvas, 0, yPos, imgWidth, currentPageHeight, 0, 0, imgWidth, currentPageHeight);
+  
+      const pageImgData = pageCanvas.toDataURL('image/png');
+      const scaledHeight = (currentPageHeight * CONTENT_WIDTH_MM) / imgWidth;
+      
+      pdf.addImage(pageImgData, 'PNG', MARGIN_MM, MARGIN_MM, CONTENT_WIDTH_MM, scaledHeight);
+      
+      yPos += pageHeightPx;
+      pageNum++;
     }
-
+  
     const totalPages = pdf.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
         pdf.setPage(i);
@@ -110,13 +139,13 @@ export default function ExpenseReportPreviewPage() {
         pdf.setTextColor(150);
         
         const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-        pdf.text(codeText, MARGIN_X_MM, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
+        pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
         
         const pageText = `Page ${i} of ${totalPages}`;
         const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(pageText, A4_WIDTH_MM - MARGIN_X_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
+        pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
     }
-    
+  
     const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
     return { pdf, fileName };
   };
@@ -387,118 +416,98 @@ export default function ExpenseReportPreviewPage() {
     />
 
     {/* Hidden container for PDF rendering */}
-    <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans text-black">
+    <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white font-sans text-black" style={{ width: '794px' }}>
       <div ref={pdfContainerRef}>
         {report && (
-          <>
-            <div data-pdf-render="true" className="p-4">
-                <header className="flex justify-between items-start">
-                  <div className="flex items-center gap-4">
-                    {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                    <h1 
-                        className="font-semibold font-headline"
-                        style={{
-                            fontSize: `${branding.fontSize}px`,
-                            color: branding.color,
-                            fontFamily: `'${branding.fontFamily}', sans-serif`,
-                        }}
-                    >{branding.text}</h1>
-                  </div>
-                  <div className="text-right">
-                    <h2 className="text-2xl font-bold">{report.title}</h2>
-                    <p className="text-sm">Report ID: {report.reportId}</p>
-                    <p className="text-sm">Date: {safeFormatDate(report.createdAt)}</p>
-                  </div>
-                </header>
-                <div className="mt-4 border-t"></div>
-            </div>
-            
-            <div data-pdf-render="true" className="p-4">
-                <div className="grid grid-cols-2 gap-6 text-sm">
-                    <div>
-                        <h3 className="font-bold mb-1">Client</h3>
-                        {client ? (
-                          <>
-                            <p>{client.name}</p>
-                            <p>{client.address}</p>
-                            <p>{client.email}</p>
-                          </>
-                        ) : <p>N/A</p>}
-                    </div>
-                     <div className="text-left">
-                        <h3 className="font-bold mb-1">Engineer</h3>
-                         {engineer ? (
-                          <>
-                            <p>{engineer.firstName} {engineer.lastName || ''}</p>
-                            <p>{engineer.companyName}</p>
-                            <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
-                          </>
-                        ) : <p>N/A</p>}
-                    </div>
-                </div>
-            </div>
-
-            <div data-pdf-render="true" className="px-4">
-                <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                    <thead>
-                        <tr className="border-b">
-                            <th className="py-2 px-4 font-bold">Description</th>
-                            <th className="py-2 px-4 font-bold">Category</th>
-                            <th className="py-2 px-4 font-bold">Type</th>
-                            <th className="py-2 px-4 font-bold text-right">Amount</th>
-                        </tr>
-                    </thead>
-                </table>
-            </div>
-            
-            {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                <div key={`pdf-date-${dateKey}`} data-pdf-render="true" className="px-4">
-                    <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                        <tbody>
-                            <tr className="bg-gray-100">
-                                <td colSpan={4} className="py-1 px-4 font-semibold">
-                                    {safeFormatDate(dateKey, 'PPP')}
-                                </td>
-                            </tr>
-                            {groupedTransactions[dateKey].map((tx, index) => (
-                                <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
-                                    <td className="py-2 px-4">{tx.title}</td>
-                                    <td className="py-2 px-4">{getCategoryName(tx.categoryId)}</td>
-                                    <td className="py-2 px-4 capitalize">{tx.type}</td>
-                                    <td className="py-2 px-4 text-right">{formatCurrency(tx.amount, tx.currency)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            ))}
-            
-            <div data-pdf-render="true" className="px-4">
-                <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                    <tfoot>
-                        <tr className="border-t">
-                            <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Credit</td>
-                            <td className="py-2 px-4 text-right">{formatCurrency(totalCredit, currency)}</td>
-                        </tr>
-                        <tr>
-                            <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Debit</td>
-                            <td className="py-2 px-4 text-right">{formatCurrency(totalDebit, currency)}</td>
-                        </tr>
-                        <tr className="border-t font-bold">
-                            <td colSpan={3} className="py-2 px-4 text-right">Balance</td>
-                            <td className="py-2 px-4 text-right">{formatCurrency(balance, currency)}</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-
-            <div data-pdf-render="true" className="px-4 pt-12">
-              <div className="text-left">
-                  <h3 className="font-bold mb-1">Authorization</h3>
-                   <p className="text-sm">Report ID: {report.reportId || 'N/A'}</p>
-                  <p className="text-sm">Financial report for the month of {currentMonthYear}</p>
+          <div className="p-8">
+            <header className="flex justify-between items-start mb-8">
+              <div className="flex items-center gap-4">
+                {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                <h1 
+                    className="font-semibold font-headline"
+                    style={{
+                        fontSize: `${branding.fontSize}px`,
+                        color: branding.color,
+                        fontFamily: `'${branding.fontFamily}', sans-serif`,
+                    }}
+                >{branding.text}</h1>
               </div>
-              <div className="flex flex-col items-start space-y-8 mt-4">
+              <div className="text-right">
+                <h2 className="text-2xl font-bold">{report.title}</h2>
+                <p className="text-sm">Report ID: {report.reportId}</p>
+                <p className="text-sm">Date: {safeFormatDate(report.createdAt)}</p>
+              </div>
+            </header>
+            
+            <div className="border-t my-8"></div>
+            
+            <div className="grid grid-cols-2 gap-6 text-sm mb-8">
+                <div>
+                    <h3 className="font-bold mb-1">Client</h3>
+                    {client ? (
+                      <>
+                        <p>{client.name}</p>
+                        <p>{client.address}</p>
+                        <p>{client.email}</p>
+                      </>
+                    ) : <p>N/A</p>}
+                </div>
+                 <div className="text-left">
+                    <h3 className="font-bold mb-1">Engineer</h3>
+                     {engineer ? (
+                      <>
+                        <p>{engineer.firstName} {engineer.lastName || ''}</p>
+                        <p>{engineer.companyName}</p>
+                        <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
+                      </>
+                    ) : <p>N/A</p>}
+                </div>
+            </div>
+            
+            <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                <thead>
+                    <tr className="border-b">
+                        <th className="py-2 px-1 font-bold">Description</th>
+                        <th className="py-2 px-1 font-bold">Category</th>
+                        <th className="py-2 px-1 font-bold">Type</th>
+                        <th className="py-2 px-1 font-bold text-right">Amount</th>
+                    </tr>
+                </thead>
+                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                  <tbody key={`pdf-date-${dateKey}`}>
+                      <tr className="bg-gray-100">
+                          <td colSpan={4} className="py-1 px-1 font-semibold">
+                              {safeFormatDate(dateKey, 'PPP')}
+                          </td>
+                      </tr>
+                      {groupedTransactions[dateKey].map((tx, index) => (
+                          <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
+                              <td className="py-2 px-1">{tx.title}</td>
+                              <td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td>
+                              <td className="py-2 px-1 capitalize">{tx.type}</td>
+                              <td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td>
+                          </tr>
+                      ))}
+                  </tbody>
+                ))}
+                <tfoot>
+                    <tr className="border-t-2 border-black">
+                        <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Credit</td>
+                        <td className="py-2 px-1 text-right">{formatCurrency(totalCredit, currency)}</td>
+                    </tr>
+                    <tr>
+                        <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Debit</td>
+                        <td className="py-2 px-1 text-right">{formatCurrency(totalDebit, currency)}</td>
+                    </tr>
+                    <tr className="border-t font-bold">
+                        <td colSpan={3} className="py-2 px-1 text-right">Balance</td>
+                        <td className="py-2 px-1 text-right">{formatCurrency(balance, currency)}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            
+            <div className="mt-24 pt-12">
+              <div className="flex flex-col items-start space-y-8">
                   <div className="flex flex-col items-center text-sm w-1/3 text-left">
                       <h3 className="font-bold mb-2 self-start">Engineer Signature</h3>
                       <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
@@ -506,15 +515,19 @@ export default function ExpenseReportPreviewPage() {
                       </div>
                       {engineer && (
                           <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
-                              <p className="font-medium leading-none text-foreground">{engineer.firstName} {engineer.lastName || ''}</p>
-                              <div className="mt-4 border-t w-full"></div>
+                              <p className="font-medium leading-none text-black">{engineer.firstName} {engineer.lastName || ''}</p>
+                              <div className="mt-4 border-t w-full border-black"></div>
                               <p className="text-xs">Signature</p>
                           </div>
                       )}
                   </div>
               </div>
+              <div className="mt-8 text-xs">
+                 <p>Report ID: {report.reportId || 'N/A'}</p>
+                 <p>Financial report for the month of {currentMonthYear}</p>
+              </div>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>
