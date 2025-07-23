@@ -74,74 +74,67 @@ export default function ExpenseReportPreviewPage() {
     return acc;
   }, {} as Record<string, Transaction[]>);
 
-  const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string } | null> => {
-    if (!report || !pdfContainerRef.current) {
-        toast({ title: 'Error', description: 'Report data or PDF container not available.', variant: 'destructive' });
-        return null;
+  const generatePdfData = async (): Promise<{ pdf: jsPDF; fileName: string } | null> => {
+    const container = pdfContainerRef.current;
+    if (!report || !container) {
+      toast({ title: 'Error', description: 'Report data or PDF container not available.', variant: 'destructive' });
+      return null;
     }
-
+  
+    const images = Array.from(container.querySelectorAll('img'));
+    const imagePromises = images.map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise(resolve => {
+        img.onload = resolve;
+        img.onerror = resolve; // Resolve on error too to not block forever
+      });
+    });
+  
+    await Promise.all([...imagePromises, document.fonts.ready]);
+    await new Promise(resolve => setTimeout(resolve, 300));
+  
     const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
     const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
     let currentY = MARGIN_MM;
-
-    const addContent = async (element: HTMLElement | null) => {
-        if (!element) return;
-        
-        // --- Pre-computation checks ---
-        const images = Array.from(element.querySelectorAll('img'));
-        const imagePromises = images.map(img => {
-            if (img.complete) return Promise.resolve();
-            return new Promise(resolve => {
-                img.onload = resolve;
-                img.onerror = resolve; // Resolve on error too to not block forever
-            });
-        });
-        
-        await Promise.all([ ...imagePromises, document.fonts.ready ]);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        // --- End of pre-computation ---
-        
-        const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
-        const imgData = canvas.toDataURL('image/png', 1.0);
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-        
-        if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
-           pdf.addPage();
-           currentY = MARGIN_MM;
-        }
-        
-        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-        currentY += scaledHeight + 2; // Add a small gap between elements
+  
+    const addContent = async (element: HTMLElement) => {
+      const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const imgData = canvas.toDataURL('image/png', 1.0);
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+      const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+  
+      if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+        pdf.addPage();
+        currentY = MARGIN_MM;
+      }
+  
+      pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
+      currentY += scaledHeight + 2; // Add a small gap
     };
-
-    const container = pdfContainerRef.current;
-    if (container) {
-         const nodesToProcess = Array.from(container.querySelectorAll('.pdf-render-item'));
-         for (const element of nodesToProcess) {
-            await addContent(element as HTMLElement);
-         }
+  
+    const nodesToProcess = Array.from(container.querySelectorAll<HTMLElement>('.pdf-render-item'));
+    for (const element of nodesToProcess) {
+      await addContent(element);
     }
-      
-    // Add footers to all pages
+  
     const totalPages = pdf.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
-        pdf.setPage(i);
-        pdf.setFontSize(8);
-        pdf.setTextColor(150);
-        
-        const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-        pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
-        
-        const pageText = `Page ${i} of ${totalPages}`;
-        const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+      pdf.setPage(i);
+      pdf.setFontSize(8);
+      pdf.setTextColor(150);
+  
+      const codeText = `Report ID: ${report.reportId || 'N/A'}`;
+      pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+  
+      const pageText = `Page ${i} of ${totalPages}`;
+      const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+      pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
     }
-
+  
     const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
     return { pdf, fileName };
   };
