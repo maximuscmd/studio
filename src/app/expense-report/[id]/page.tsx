@@ -75,108 +75,75 @@ export default function ExpenseReportPreviewPage() {
   }, {} as Record<string, Transaction[]>);
 
   const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string } | null> => {
-      if (!report || !pdfContainerRef.current) {
+    if (!report || !pdfContainerRef.current) {
         toast({ title: 'Error', description: 'Report data or PDF container not available.', variant: 'destructive' });
         return null;
-      }
-      
-      const pdfContainer = pdfContainerRef.current;
-      
-      // --- Pre-computation checks ---
-      // 1. Wait for all images to load
-      const images = Array.from(pdfContainer.querySelectorAll('img'));
-      const imagePromises = images.map(img => {
-          if (img.complete) return Promise.resolve();
-          return new Promise(resolve => {
-              img.onload = resolve;
-              img.onerror = resolve; // Resolve on error too to not block forever
-          });
-      });
-      
-      // 2. Wait for all fonts to be ready
-      await Promise.all([
-          ...imagePromises,
-          document.fonts.ready,
-      ]);
+    }
 
-      // 3. Brief delay to allow final rendering paint
-      await new Promise(resolve => setTimeout(resolve, 300));
-      // --- End of pre-computation ---
-      
-      const canvas = await html2canvas(pdfContainer, {
-        scale: 2, // Use a higher scale for better quality
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-      });
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const A4_WIDTH_MM = 210;
+    const A4_HEIGHT_MM = 297;
+    const MARGIN_MM = 15;
+    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
+    let currentY = MARGIN_MM;
 
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const margin = 15;
-      const contentWidth = pdfWidth - margin * 2;
-      const contentHeight = pdfHeight - margin * 2;
-
-      const imgWidth = canvas.width;
-      const imgHeight = canvas.height;
-      
-      // Calculate the height of the full image in the PDF's units, maintaining aspect ratio
-      const imgRatio = imgHeight / imgWidth;
-      const totalPdfHeight = contentWidth * imgRatio;
-
-      // Calculate how many pages are needed
-      const pageCount = Math.ceil(totalPdfHeight / contentHeight);
-
-      for (let i = 0; i < pageCount; i++) {
-        // Create a temporary canvas for each page slice
-        const tempCanvas = document.createElement('canvas');
-        // The height of one PDF page, converted back to source canvas pixels
-        const sliceHeightPx = contentHeight * (imgWidth / contentWidth);
-        tempCanvas.width = imgWidth;
-        tempCanvas.height = sliceHeightPx;
+    const addContent = async (element: HTMLElement | null) => {
+        if (!element) return;
         
-        const tempCtx = tempCanvas.getContext('2d');
-        if (tempCtx) {
-            // Draw the slice of the original canvas onto the temporary canvas
-            const sourceY = sliceHeightPx * i;
-            tempCtx.drawImage(
-                canvas,
-                0, // sourceX
-                sourceY, // sourceY
-                imgWidth, // sourceWidth
-                sliceHeightPx, // sourceHeight
-                0, // destX
-                0, // destY
-                imgWidth, // destWidth
-                sliceHeightPx // destHeight
-            );
-
-            const pageDataUrl = tempCanvas.toDataURL('image/png', 1.0);
-            
-            if (i > 0) {
-                pdf.addPage();
-            }
-            
-            pdf.addImage(pageDataUrl, 'PNG', margin, margin, contentWidth, contentHeight, undefined, 'FAST');
+        // --- Pre-computation checks ---
+        const images = Array.from(element.querySelectorAll('img'));
+        const imagePromises = images.map(img => {
+            if (img.complete) return Promise.resolve();
+            return new Promise(resolve => {
+                img.onload = resolve;
+                img.onerror = resolve; // Resolve on error too to not block forever
+            });
+        });
+        
+        await Promise.all([ ...imagePromises, document.fonts.ready ]);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        // --- End of pre-computation ---
+        
+        const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+        
+        if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+           pdf.addPage();
+           currentY = MARGIN_MM;
         }
-      }
-      
-      // Add footers to all pages
-      for (let i = 1; i <= pageCount; i++) {
-          pdf.setPage(i);
-          pdf.setFontSize(8);
-          pdf.setTextColor(150);
-          
-          const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-          pdf.text(codeText, margin, pdfHeight - (margin / 2));
-          
-          const pageText = `Page ${i} of ${pageCount}`;
-          const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-          pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
-      }
+        
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
+        currentY += scaledHeight + 2; // Add a small gap between elements
+    };
 
-      const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
-      return { pdf, fileName };
+    const container = pdfContainerRef.current;
+    if (container) {
+         const nodesToProcess = Array.from(container.querySelectorAll('.pdf-render-item'));
+         for (const element of nodesToProcess) {
+            await addContent(element as HTMLElement);
+         }
+    }
+      
+    // Add footers to all pages
+    const totalPages = pdf.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(150);
+        
+        const codeText = `Report ID: ${report.reportId || 'N/A'}`;
+        pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+        
+        const pageText = `Page ${i} of ${totalPages}`;
+        const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+    }
+
+    const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
+    return { pdf, fileName };
   };
 
   const handleSaveAndDownload = async () => {

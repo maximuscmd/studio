@@ -38,54 +38,94 @@ export default function ReportPreviewPage() {
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
 
- const handleSaveAsPdf = async () => {
+  const handleSaveAsPdf = async () => {
     if (!report || !pdfContainerRef.current) return;
 
     setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
     
-    // Ensure fonts and images are loaded
-    await document.fonts.ready;
-    const images = Array.from(pdfContainerRef.current.querySelectorAll('img'));
-    await Promise.all(images.map(img => {
-      if (img.complete) return Promise.resolve();
-      return new Promise(resolve => { img.onload = img.onerror = resolve; });
-    }));
-    await new Promise(res => setTimeout(res, 500)); // Extra render delay
+    // --- Pre-computation checks ---
+    // 1. Wait for all images to load
+    const pdfContainer = pdfContainerRef.current;
+    const images = Array.from(pdfContainer.querySelectorAll('img'));
+    const imagePromises = images.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+            img.onload = resolve;
+            img.onerror = resolve; // Resolve on error too to not block forever
+        });
+    });
+    
+    // 2. Wait for all fonts to be ready
+    await Promise.all([
+        ...imagePromises,
+        document.fonts.ready,
+    ]);
+
+    // 3. Brief delay to allow final rendering paint
+    await new Promise(resolve => setTimeout(resolve, 300));
+    // --- End of pre-computation ---
 
     try {
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const A4_WIDTH_MM = 210;
-        const A4_HEIGHT_MM = 297;
-        const MARGIN_MM = 15;
-        const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
-        
-        let currentY = MARGIN_MM;
+        const canvas = await html2canvas(pdfContainer, {
+          scale: 2, // Use a higher scale for better quality
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+        });
 
-        const addContent = async (element: HTMLElement) => {
-            const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
-            const imgData = canvas.toDataURL('image/png', 1.0);
-            const imgWidth = canvas.width;
-            const imgHeight = canvas.height;
-            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-            
-            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
-               pdf.addPage();
-               currentY = MARGIN_MM;
-            }
-            
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-            currentY += scaledHeight + 2; // Add a small gap between elements
-        };
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 15;
+        const contentWidth = pdfWidth - margin * 2;
+        const contentHeight = pdfHeight - margin * 2;
+
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
         
-        if (pdfContainerRef.current) {
-             const nodesToProcess = Array.from(pdfContainerRef.current.querySelectorAll('.pdf-render-item'));
-             for (const element of nodesToProcess) {
-                await addContent(element as HTMLElement);
-             }
+        // Calculate the height of the full image in the PDF's units, maintaining aspect ratio
+        const imgRatio = imgHeight / imgWidth;
+        const totalPdfHeight = contentWidth * imgRatio;
+
+        // Calculate how many pages are needed
+        const pageCount = Math.ceil(totalPdfHeight / contentHeight);
+
+        for (let i = 0; i < pageCount; i++) {
+          // Create a temporary canvas for each page slice
+          const tempCanvas = document.createElement('canvas');
+          // The height of one PDF page, converted back to source canvas pixels
+          const sliceHeightPx = contentHeight * (imgWidth / contentWidth);
+          tempCanvas.width = imgWidth;
+          tempCanvas.height = sliceHeightPx;
+          
+          const tempCtx = tempCanvas.getContext('2d');
+          if (tempCtx) {
+              // Draw the slice of the original canvas onto the temporary canvas
+              const sourceY = sliceHeightPx * i;
+              tempCtx.drawImage(
+                  canvas,
+                  0, // sourceX
+                  sourceY, // sourceY
+                  imgWidth, // sourceWidth
+                  sliceHeightPx, // sourceHeight
+                  0, // destX
+                  0, // destY
+                  imgWidth, // destWidth
+                  sliceHeightPx // destHeight
+              );
+
+              const pageDataUrl = tempCanvas.toDataURL('image/png', 1.0);
+              
+              if (i > 0) {
+                  pdf.addPage();
+              }
+              
+              pdf.addImage(pageDataUrl, 'PNG', margin, margin, contentWidth, contentHeight, undefined, 'FAST');
+          }
         }
         
-        // Add footer to all pages
+        // Add footers to all pages
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
             pdf.setPage(i);
@@ -93,11 +133,11 @@ export default function ReportPreviewPage() {
             pdf.setTextColor(150);
             
             const codeText = `Report Code: ${reportCodeText}`;
-            pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+            pdf.text(codeText, margin, pdfHeight - (margin / 2));
             
             const pageText = `Page ${i} of ${totalPages}`;
             const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-            pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+            pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
         }
 
         const fileName = `${reportCodeText.replace(/\//g, '-') || 'report'}.pdf`;
@@ -346,10 +386,11 @@ export default function ReportPreviewPage() {
       </main>
       
       {/* Hidden container for PDF rendering */}
-      <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans">
+      <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans text-black">
         <div ref={pdfContainerRef}>
+          <div className="p-8">
             {report && (
-            <div className="p-4">
+            <>
                 <div className="pdf-render-item">
                   <header className="flex flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
                       <div className="flex items-center gap-4">
@@ -481,7 +522,8 @@ export default function ReportPreviewPage() {
                                 {report.works?.[0]?.engineer && (
                                     <div className="pt-2 text-center mt-2">
                                         <p className="font-medium leading-none text-black">{(report.works[0].engineer.firstName + ' ' + (report.works[0].engineer.lastName || '')).trim()}</p>
-                                        <p className="text-muted-foreground text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
+                                        <div className="mt-4 border-t w-full border-black"></div>
+                                        <p className="text-xs">{(report.works[0].engineer.specialization || 'Engineer').trim()}</p>
                                     </div>
                                 )}
                             </div>
@@ -494,6 +536,7 @@ export default function ReportPreviewPage() {
                                 {(approval.name || approval.position) && (
                                     <div className="pt-2 text-center mt-2">
                                         <p className="font-medium leading-none text-black">{approval.name || ' '}</p>
+                                        <div className="mt-4 border-t w-full border-black"></div>
                                         <p className="text-xs text-black">{approval.position || ' '}</p>
                                     </div>
                                 )}
@@ -502,8 +545,9 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                 </div>
-            </div>
+            </>
             )}
+          </div>
         </div>
       </div>
     </>
