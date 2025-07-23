@@ -174,4 +174,6 @@ export type ExpenseReport = ExpenseReportFormValues & {
   id: string;
   createdAt: Date;
   updatedAt: Date;
+  isArchived?: boolean;
+  folderId?: string;
 }

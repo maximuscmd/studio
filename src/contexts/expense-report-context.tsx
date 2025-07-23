@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues, SavedPdf } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
+import { get, set, del, keys, delMany } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
@@ -14,8 +14,10 @@ interface ExpenseReportContextType {
   reports: ExpenseReport[];
   loading: boolean;
   addReport: (newReport: ExpenseReportFormValues) => Promise<void>;
-  updateReport: (reportId: string, updatedReport: ExpenseReportFormValues) => Promise<void>;
+  updateReport: (reportId: string, updatedReport: Partial<ExpenseReport>) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
+  deleteReports: (reportIds: string[]) => Promise<void>;
+  setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
   getReportById: (reportId: string) => ExpenseReport | undefined;
   addPdfToReport: (reportId: string, pdfData: Omit<SavedPdf, 'id' | 'createdAt'>) => Promise<void>;
   deletePdfFromReport: (reportId: string, pdfId: string) => Promise<void>;
@@ -49,6 +51,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
 
       const parsedReports = storedReports.map((r: any) => ({
         ...r,
+        isArchived: r.isArchived || false,
         createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
         updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
         transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || [],
@@ -84,6 +87,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       createdAt: new Date(),
       updatedAt: new Date(),
       savedPdfs: [],
+      isArchived: false,
     };
     try {
       await set(`${EXPENSE_REPORT_STORE_PREFIX}${newReport.id}`, newReport);
@@ -95,7 +99,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast, fetchReportsFromIndexedDB]);
 
-  const updateReport = useCallback(async (reportId: string, reportData: ExpenseReportFormValues) => {
+  const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
     try {
         const existingReport: ExpenseReport | undefined = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
         if (!existingReport) {
@@ -125,6 +129,34 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       console.error("Error deleting expense report: ", error);
       toast({ title: "Error", description: "Failed to delete expense report.", variant: "destructive" });
       throw error;
+    }
+  }, [toast, fetchReportsFromIndexedDB]);
+
+  const deleteReports = useCallback(async (reportIds: string[]) => {
+     try {
+      const keysToDelete = reportIds.map(id => `${EXPENSE_REPORT_STORE_PREFIX}${id}`);
+      await delMany(keysToDelete);
+      await fetchReportsFromIndexedDB();
+    } catch (error) {
+      console.error("Error deleting reports: ", error);
+      toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
+      throw error;
+    }
+  }, [toast, fetchReportsFromIndexedDB]);
+
+  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
+    try {
+        const existingReport: ExpenseReport | undefined = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
+        if (!existingReport) throw new Error("Report not found");
+
+        const updatedReport: ExpenseReport = { ...existingReport, isArchived, updatedAt: new Date() };
+
+        await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+        await fetchReportsFromIndexedDB();
+    } catch (error) {
+        console.error("Error updating archive status: ", error);
+        toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
+        throw error;
     }
   }, [toast, fetchReportsFromIndexedDB]);
   
@@ -175,7 +207,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
 
 
   return (
-    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById, addPdfToReport, deletePdfFromReport }}>
+    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, getReportById, addPdfToReport, deletePdfFromReport, setReportArchived }}>
       {children}
     </ExpenseReportContext.Provider>
   );
