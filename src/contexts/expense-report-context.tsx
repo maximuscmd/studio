@@ -220,3 +220,6 @@ export function useExpenseReports() {
   }
   return context;
 }
+
+// Expose the context for safe consumption
+useExpenseReports.__Context = ExpenseReportContext;

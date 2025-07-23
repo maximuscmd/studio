@@ -158,3 +158,6 @@ export function useReports() {
   }
   return context;
 }
+
+// Expose the context for safe consumption
+useReports.__Context = ReportContext;

@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys } from 'idb-keyval';
 import { useReports } from './report-context';
+import { useExpenseReports } from './expense-report-context';
 
 const FOLDER_STORE_PREFIX = 'folder-';
 
@@ -20,11 +21,26 @@ interface FolderContextType {
 
 const FolderContext = createContext<FolderContextType | undefined>(undefined);
 
+// Helper to safely get a context, returns null if not in a provider
+const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => {
+  try {
+    const ctx = useContext(context);
+    return ctx || null;
+  } catch (e) {
+    // This can happen if the context provider is not an ancestor
+    return null;
+  }
+};
+
 export function FolderProvider({ children }: { children: ReactNode }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const reportContext = useReports();
+
+  // Safely get contexts. They will be null if the provider is not present.
+  const reportContext = useSafeContext(useReports.__Context);
+  const expenseReportContext = useSafeContext(useExpenseReports.__Context);
+
 
   const fetchFolders = useCallback(async () => {
     setLoading(true);
@@ -76,12 +92,19 @@ export function FolderProvider({ children }: { children: ReactNode }) {
 
   const deleteFolder = useCallback(async (folderId: string) => {
     try {
-      // First, find all reports in this folder and unset their folderId
+      // Un-file reports from "Report Data" if context is available
       if (reportContext) {
         const reportsToUpdate = reportContext.reports.filter(r => r.folderId === folderId);
         for (const report of reportsToUpdate) {
-            const { id, ...reportFormData } = { ...report, folderId: undefined };
-            await reportContext.updateReport(id, reportFormData);
+            await reportContext.updateReport(report.id, { ...report, folderId: undefined });
+        }
+      }
+
+      // Un-file reports from "Expense Report" if context is available
+      if (expenseReportContext) {
+        const expenseReportsToUpdate = expenseReportContext.reports.filter(r => r.folderId === folderId);
+         for (const report of expenseReportsToUpdate) {
+            await expenseReportContext.updateReport(report.id, { ...report, folderId: undefined });
         }
       }
       
@@ -94,7 +117,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       toast({ title: "Error", description: "Failed to delete folder.", variant: "destructive" });
       throw error;
     }
-  }, [fetchFolders, toast, reportContext]);
+  }, [fetchFolders, toast, reportContext, expenseReportContext]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);
@@ -114,3 +137,5 @@ export function useFolders() {
   }
   return context;
 }
+// Expose the context for safe consumption
+useFolders.__Context = FolderContext;
