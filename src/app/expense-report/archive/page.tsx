@@ -98,6 +98,11 @@ const PdfCard = ({ pdf }: { pdf: ArchivedPdf }) => {
                 </Link>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
+                <Button variant="secondary" size="sm" asChild>
+                  <a href={pdf.dataUrl} target="_blank" rel="noopener noreferrer">
+                    <Eye className="mr-2 h-4 w-4" /> Preview
+                  </a>
+                </Button>
                 <Button variant="outline" size="sm" asChild>
                   <a href={pdf.dataUrl} download={pdf.name}>
                     <Download className="mr-2 h-4 w-4" /> Download

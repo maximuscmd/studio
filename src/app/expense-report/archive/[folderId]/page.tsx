@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Folder, FolderPlus, Archive, Trash2, Download, Delete, FileText, FolderOpen } from 'lucide-react';
+import { ArrowLeft, Loader2, Folder, FolderPlus, Archive, Trash2, Download, Delete, FileText, FolderOpen, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import type { ArchivedPdf, Folder as FolderType } from '@/lib/schema';
@@ -99,6 +99,11 @@ const PdfCard = ({ pdf }: { pdf: ArchivedPdf }) => {
                 </Link>
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
+                 <Button variant="secondary" size="sm" asChild>
+                  <a href={pdf.dataUrl} target="_blank" rel="noopener noreferrer">
+                    <Eye className="mr-2 h-4 w-4" /> Preview
+                  </a>
+                </Button>
                 <Button variant="outline" size="sm" asChild>
                   <a href={pdf.dataUrl} download={pdf.name}>
                     <Download className="mr-2 h-4 w-4" /> Download
