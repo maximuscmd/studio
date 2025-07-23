@@ -88,24 +88,25 @@ export default function ExpenseReportPreviewPage() {
             const imgData = canvas.toDataURL('image/png');
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
-            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-
-            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM && currentY > MARGIN_Y_MM) {
-                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
+            let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+            
+            // Check if content needs a new page, but only if it's not the very first element
+            if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
+                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) { // Check if the content itself is not larger than a page
                     pdf.addPage();
                     currentY = MARGIN_Y_MM;
-                }
+                 }
             }
             
             pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            return scaledHeight;
+            currentY += scaledHeight; // Add height of the element
         };
 
         const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
         
-        for (const element of renderElements) {
-            const elementHeight = await addContentToPage(element);
-            currentY += elementHeight;
+        for (let i = 0; i < renderElements.length; i++) {
+            const element = renderElements[i];
+            await addContentToPage(element);
         }
 
         const totalPages = pdf.getNumberOfPages();
@@ -427,19 +428,6 @@ export default function ExpenseReportPreviewPage() {
                             </div>
                         )}
                     </div>
-
-                    <div className="flex flex-col items-center text-sm w-1/3 text-left">
-                        <h3 className="font-bold mb-2 self-start">Client Approval</h3>
-                        {/* This section is left for client signature, currently not in data model */}
-                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
-                           {/* Placeholder for client signature */}
-                        </div>
-                        <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
-                            <p className="font-medium leading-none">&nbsp;</p>
-                            <div className="mt-4 border-t w-full"></div>
-                            <p className="text-xs">Signature</p>
-                        </div>
-                    </div>
                 </div>
             </div>
           </>
@@ -449,3 +437,4 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
+
