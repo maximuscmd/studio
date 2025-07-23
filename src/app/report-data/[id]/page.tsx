@@ -280,20 +280,20 @@ export default function ReportPreviewPage() {
 
             {/* Attachments Pages */}
             {report.works?.flatMap(work => work.activities || []).flatMap(activity => activity.attachments || []).length > 0 &&
-                chunkAttachments(report.works?.flatMap(work => work.activities || []).flatMap(activity => activity.attachments || []), 8).map((attachmentChunk, chunkIndex) => (
+                chunkAttachments(report.works?.flatMap(work => work.activities || []).flatMap(activity => activity.attachments || []), 15).map((attachmentChunk, chunkIndex) => (
                     <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8" style={{width: '21cm', minHeight: '29.7cm'}} key={`attachment-page-${chunkIndex}`}>
                         <h3 className="font-semibold text-xl text-gray-800 mb-6">Attachments (Page {chunkIndex + 1})</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-5 gap-4">
                             {attachmentChunk.map((att, attIndex) => (
-                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-2">
+                                <div key={`preview-att-${attIndex}`} className="flex flex-col gap-1">
                                     <a href={att.url} target="_blank" rel="noopener noreferrer" className="block relative w-full aspect-square border border-gray-200 rounded-md overflow-hidden hover:opacity-80 transition-opacity">
                                         {att.type.startsWith('image/') ? (
-                                            <Image src={att.url} alt={att.comment || att.name} width={150} height={150} className="object-cover w-full h-full" />
+                                            <Image src={att.url} alt={att.comment || att.name} width={120} height={120} className="object-cover w-full h-full" />
                                         ) : (
-                                            <div className="flex flex-col items-center justify-center p-4 h-full bg-gray-50"><FileText className="w-8 h-8 text-gray-400" /></div>
+                                            <div className="flex flex-col items-center justify-center p-2 h-full bg-gray-50"><FileText className="w-6 h-6 text-gray-400" /></div>
                                         )}
                                     </a>
-                                    {att.comment && <div className="text-xs text-center text-gray-500 whitespace-pre-wrap">{att.comment}</div>}
+                                    {att.comment && <div className="text-[10px] text-center text-gray-500 whitespace-pre-wrap leading-tight">{att.comment}</div>}
                                 </div>
                             ))}
                         </div>
