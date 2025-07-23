@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { ExpenseReport, Transaction } from '@/lib/schema';
+import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, TrendingUp, TrendingDown, Briefcase, Save, Loader2 } from 'lucide-react';
@@ -417,8 +417,8 @@ export default function ExpenseReportPreviewPage() {
 
             <div data-pdf-render="true" className="px-4 pt-12">
               <div className="text-left">
-                  <h3 className="font-bold mb-1">Pengesahan</h3>
-                  <p className="text-sm">Laporan keuangan bulan {currentMonthYear}</p>
+                  <h3 className="font-bold mb-1">Authorization</h3>
+                  <p className="text-sm">Financial report for the month of {currentMonthYear}</p>
               </div>
               <div className="flex flex-col items-start space-y-8 mt-4">
                   <div className="flex flex-col items-center text-sm w-1/3 text-left">
