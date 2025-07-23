@@ -140,7 +140,7 @@ export default function ExpenseReportPage() {
                 </Button>
             </div>
              <Tabs defaultValue="report-expense" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 md:w-1/3 mb-4">
+              <TabsList className="grid w-full grid-cols-2 md:w-1/3 mb-4 bg-primary/20">
                 <TabsTrigger value="expense">Expense</TabsTrigger>
                 <TabsTrigger value="report-expense">Report Expense</TabsTrigger>
               </TabsList>
