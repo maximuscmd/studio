@@ -74,33 +74,60 @@ export default function ExpenseReportPreviewPage() {
     return acc;
   }, {} as Record<string, Transaction[]>);
 
-  const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string }> => {
-    if (!report || !pdfContainerRef.current) {
-        throw new Error("Report data or PDF container not available");
-    }
+  const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string } | null> => {
+      if (!report || !pdfContainerRef.current) {
+        toast({ title: 'Error', description: 'Report data or PDF container not available.', variant: 'destructive' });
+        return null;
+      }
+      
+      const pdfContainer = pdfContainerRef.current;
+      
+      // --- Pre-computation checks ---
+      // 1. Wait for all images to load
+      const images = Array.from(pdfContainer.querySelectorAll('img'));
+      const imagePromises = images.map(img => {
+          if (img.complete) return Promise.resolve();
+          return new Promise(resolve => {
+              img.onload = resolve;
+              img.onerror = resolve; // Resolve on error too to not block forever
+          });
+      });
+      
+      // 2. Wait for all fonts to be ready
+      await Promise.all([
+          ...imagePromises,
+          document.fonts.ready,
+      ]);
 
-    const pdfContainer = pdfContainerRef.current;
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
-    const margin = 15;
-    const contentWidth = pdfWidth - margin * 2;
-    const contentHeight = pdfHeight - margin * 2;
-    
-    // Use a higher scale for better quality
-    const canvas = await html2canvas(pdfContainer, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
-    
-    const imgWidth = canvas.width;
-    const imgHeight = canvas.height;
-    
-    // Calculate the height of the image in the PDF's units, maintaining aspect ratio
-    const imgRatio = imgHeight / imgWidth;
-    const totalPdfHeight = contentWidth * imgRatio;
+      // 3. Brief delay to allow final rendering paint
+      await new Promise(resolve => setTimeout(resolve, 300));
+      // --- End of pre-computation ---
+      
+      const canvas = await html2canvas(pdfContainer, {
+        scale: 2, // Use a higher scale for better quality
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
 
-    // Calculate how many pages are needed
-    const pageCount = Math.ceil(totalPdfHeight / contentHeight);
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pdfWidth - margin * 2;
+      const contentHeight = pdfHeight - margin * 2;
 
-    for (let i = 0; i < pageCount; i++) {
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+      
+      // Calculate the height of the full image in the PDF's units, maintaining aspect ratio
+      const imgRatio = imgHeight / imgWidth;
+      const totalPdfHeight = contentWidth * imgRatio;
+
+      // Calculate how many pages are needed
+      const pageCount = Math.ceil(totalPdfHeight / contentHeight);
+
+      for (let i = 0; i < pageCount; i++) {
         // Create a temporary canvas for each page slice
         const tempCanvas = document.createElement('canvas');
         // The height of one PDF page, converted back to source canvas pixels
@@ -111,7 +138,6 @@ export default function ExpenseReportPreviewPage() {
         const tempCtx = tempCanvas.getContext('2d');
         if (tempCtx) {
             // Draw the slice of the original canvas onto the temporary canvas
-            // The source Y position is the page number times the slice height in pixels
             const sourceY = sliceHeightPx * i;
             tempCtx.drawImage(
                 canvas,
@@ -131,36 +157,38 @@ export default function ExpenseReportPreviewPage() {
                 pdf.addPage();
             }
             
-            // Add the image slice to the PDF page, fitting the content width and height
             pdf.addImage(pageDataUrl, 'PNG', margin, margin, contentWidth, contentHeight, undefined, 'FAST');
         }
-    }
-    
-    // Add footers to all pages
-    for (let i = 1; i <= pageCount; i++) {
-        pdf.setPage(i);
-        pdf.setFontSize(8);
-        pdf.setTextColor(150);
-        
-        const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-        pdf.text(codeText, margin, pdfHeight - (margin / 2));
-        
-        const pageText = `Page ${i} of ${pageCount}`;
-        const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
-    }
+      }
+      
+      // Add footers to all pages
+      for (let i = 1; i <= pageCount; i++) {
+          pdf.setPage(i);
+          pdf.setFontSize(8);
+          pdf.setTextColor(150);
+          
+          const codeText = `Report ID: ${report.reportId || 'N/A'}`;
+          pdf.text(codeText, margin, pdfHeight - (margin / 2));
+          
+          const pageText = `Page ${i} of ${pageCount}`;
+          const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+          pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
+      }
 
-    const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
-    return { pdf, fileName };
+      const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
+      return { pdf, fileName };
   };
-  
+
   const handleSaveAndDownload = async () => {
     setIsSaving(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created for download.' });
     try {
-        const { pdf, fileName } = await generatePdfData();
-        pdf.save(fileName);
-        toast({ title: 'PDF Downloaded', description: `Successfully saved as ${fileName}` });
+        const result = await generatePdfData();
+        if (result) {
+            const { pdf, fileName } = result;
+            pdf.save(fileName);
+            toast({ title: 'PDF Downloaded', description: `Successfully saved as ${fileName}` });
+        }
     } catch (error) {
         console.error("Error generating PDF:", error);
         toast({ title: 'Error', description: 'Failed to generate PDF for download.', variant: 'destructive' });
@@ -175,20 +203,23 @@ export default function ExpenseReportPreviewPage() {
       setIsSaving(true);
       toast({ title: 'Saving PDF to Archive...', description: 'Please wait while the PDF is being generated and archived.' });
       try {
-          const { pdf, fileName } = await generatePdfData();
-          const pdfDataUrl = pdf.output('datauristring');
-          
-          await updateExpenseReport(report.id, { folderId: report.folderId });
+          const result = await generatePdfData();
+          if (result) {
+            const { pdf, fileName } = result;
+            const pdfDataUrl = pdf.output('datauristring');
+            
+            await updateExpenseReport(report.id, { folderId: report.folderId });
 
-          const newPdf = await addPdf({
-              name: fileName,
-              dataUrl: pdfDataUrl,
-              sourceReport: { id: report.id, title: report.title }
-          });
+            const newPdf = await addPdf({
+                name: fileName,
+                dataUrl: pdfDataUrl,
+                sourceReport: { id: report.id, title: report.title }
+            });
 
-          toast({ title: 'PDF Saved to Archive', description: `A copy of the PDF has been saved.` });
-          setPdfToMove(newPdf.id);
-          setIsMoveDialogOpen(true);
+            toast({ title: 'PDF Saved to Archive', description: `A copy of the PDF has been saved.` });
+            setPdfToMove(newPdf.id);
+            setIsMoveDialogOpen(true);
+          }
       } catch (error) {
           console.error("Error saving PDF to archive:", error);
           toast({ title: 'Error', description: 'Failed to save PDF to archive.', variant: 'destructive' });
