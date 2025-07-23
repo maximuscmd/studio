@@ -5,10 +5,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type ExpenseReport, type Transaction } from '@/lib/schema';
+import { type ExpenseReport, type Transaction, type SavedPdf } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, TrendingUp, TrendingDown, Briefcase, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, Download, Loader2, Save, FileArchive, Eye, Trash2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -23,19 +23,22 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import { format } from 'date-fns';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { v4 as uuidv4 } from 'uuid';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
-  const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
+  const { reports: expenseReports, loading: expenseLoading, addPdfToReport, deletePdfFromReport } = useExpenseReports();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
-  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
   
   const pdfContainerRef = useRef<HTMLDivElement>(null);
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const loading = expenseLoading || clientsLoading || engineersLoading || brandingLoading;
@@ -66,75 +69,112 @@ export default function ExpenseReportPreviewPage() {
     return acc;
   }, {} as Record<string, Transaction[]>);
 
- const handleSaveAsPdf = async () => {
-    if (!report || !pdfContainerRef.current) return;
+  const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string }> => {
+    if (!report || !pdfContainerRef.current) throw new Error("Report data or PDF container not available");
     
-    setIsSavingPdf(true);
-    toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const A4_WIDTH_MM = 210;
+    const A4_HEIGHT_MM = 297;
+    const MARGIN_X_MM = 15;
+    const MARGIN_Y_MM = 20;
+    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
+    const renderScale = 2;
 
-    try {
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const A4_WIDTH_MM = 210;
-        const A4_HEIGHT_MM = 297;
-        const MARGIN_X_MM = 15;
-        const MARGIN_Y_MM = 20;
-        const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
-        const MAX_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_Y_MM * 2;
-        const renderScale = 2;
+    let currentY = MARGIN_Y_MM;
 
-        let currentY = MARGIN_Y_MM;
-
-        const addContentToPage = async (element: HTMLElement) => {
-            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
-            const imgData = canvas.toDataURL('image/png');
-            const imgWidth = canvas.width;
-            const imgHeight = canvas.height;
-            let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-            
-            if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
-                    pdf.addPage();
-                    currentY = MARGIN_Y_MM;
-                 }
-            }
-            
-            pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight;
-        };
-
-        const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
+    const addContentToPage = async (element: HTMLElement) => {
+        const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
         
-        for (let i = 0; i < renderElements.length; i++) {
-            const element = renderElements[i];
-            await addContentToPage(element);
+        if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
+             if (scaledHeight <= (A4_HEIGHT_MM - MARGIN_Y_MM * 2)) {
+                pdf.addPage();
+                currentY = MARGIN_Y_MM;
+             }
         }
+        
+        pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+        currentY += scaledHeight;
+    };
 
-        const totalPages = pdf.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
-            pdf.setPage(i);
-            pdf.setFontSize(8);
-            pdf.setTextColor(150);
-            
-            const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-            pdf.text(codeText, MARGIN_X_MM, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
-            
-            const pageText = `Page ${i} of ${totalPages}`;
-            const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-            pdf.text(pageText, A4_WIDTH_MM - MARGIN_X_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
-        }
+    const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
+    
+    for (let i = 0; i < renderElements.length; i++) {
+        const element = renderElements[i];
+        await addContentToPage(element);
+    }
 
-        const fileName = `${report.reportId || 'expense-report'}.pdf`;
+    const totalPages = pdf.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(150);
+        
+        const codeText = `Report ID: ${report.reportId || 'N/A'}`;
+        pdf.text(codeText, MARGIN_X_MM, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
+        
+        const pageText = `Page ${i} of ${totalPages}`;
+        const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(pageText, A4_WIDTH_MM - MARGIN_X_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_Y_MM / 2));
+    }
+    
+    const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
+    return { pdf, fileName };
+  };
+
+  const handleSaveAndDownload = async () => {
+    setIsSaving(true);
+    toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created for download.' });
+    try {
+        const { pdf, fileName } = await generatePdfData();
         pdf.save(fileName);
-        toast({ title: 'PDF Saved', description: `Successfully saved as ${fileName}` });
-
+        toast({ title: 'PDF Downloaded', description: `Successfully saved as ${fileName}` });
     } catch (error) {
         console.error("Error generating PDF:", error);
-        toast({ title: 'Error', description: 'Failed to generate PDF.', variant: 'destructive' });
+        toast({ title: 'Error', description: 'Failed to generate PDF for download.', variant: 'destructive' });
     } finally {
-        setIsSavingPdf(false);
+        setIsSaving(false);
+        setIsSaveDialogOpen(false);
     }
   };
 
+  const handleSaveToReport = async () => {
+      if (!report) return;
+      setIsSaving(true);
+      toast({ title: 'Saving PDF to Report...', description: 'Please wait while the PDF is being generated and attached.' });
+      try {
+          const { pdf, fileName } = await generatePdfData();
+          const pdfDataUrl = pdf.output('datauristring');
+          
+          await addPdfToReport(report.id, {
+              name: fileName,
+              dataUrl: pdfDataUrl,
+          });
+
+          toast({ title: 'PDF Saved to Report', description: `A copy of the PDF has been saved with this report.` });
+      } catch (error) {
+          console.error("Error saving PDF to report:", error);
+          toast({ title: 'Error', description: 'Failed to save PDF to report.', variant: 'destructive' });
+      } finally {
+          setIsSaving(false);
+          setIsSaveDialogOpen(false);
+      }
+  };
+
+  const handleDeletePdf = async (pdfId: string) => {
+    if (!report) return;
+    if (confirm("Are you sure you want to delete this saved PDF? This action cannot be undone.")) {
+      try {
+        await deletePdfFromReport(report.id, pdfId);
+        toast({ title: "PDF Deleted", description: "The saved PDF has been removed from this report." });
+      } catch (error) {
+        toast({ title: "Error", description: "Could not delete the saved PDF.", variant: 'destructive' });
+      }
+    }
+  };
 
   if (loading) {
     return (
@@ -183,10 +223,35 @@ export default function ExpenseReportPreviewPage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report Details</h1>
         </div>
         <div className="flex gap-2">
-           <Button onClick={handleSaveAsPdf} disabled={isSavingPdf}>
-              {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSavingPdf ? 'Saving...' : 'Save as PDF'}
-            </Button>
+            <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
+                <DialogTrigger asChild>
+                    <Button disabled={isSaving}>
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Save Options
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Save PDF</DialogTitle>
+                        <DialogDescription>Choose how you want to save the PDF report.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+                        <Button variant="secondary" onClick={handleSaveAndDownload} disabled={isSaving}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Save & Download
+                        </Button>
+                        <Button onClick={handleSaveToReport} disabled={isSaving}>
+                            <FileArchive className="mr-2 h-4 w-4" />
+                            Save to Report
+                        </Button>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline">Cancel</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
           <Button asChild>
             <Link href={`/expense-report/${report.id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -304,6 +369,43 @@ export default function ExpenseReportPreviewPage() {
                   )}
               </div>
             </div>
+          )}
+          {(report.savedPdfs && report.savedPdfs.length > 0) && (
+            <>
+              <Separator />
+              <div>
+                <h3 className="text-lg font-semibold text-foreground mb-4">Saved PDF Reports</h3>
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>File Name</TableHead>
+                        <TableHead>Date Saved</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {report.savedPdfs.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(pdf => (
+                        <TableRow key={pdf.id}>
+                          <TableCell className="font-medium">{pdf.name}</TableCell>
+                          <TableCell>{safeFormatDate(pdf.createdAt)}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="outline" size="sm" asChild>
+                              <a href={pdf.dataUrl} download={pdf.name}>
+                                <Eye className="mr-2 h-4 w-4" /> View/Download
+                              </a>
+                            </Button>
+                            <Button variant="ghost" size="icon" className="ml-2" onClick={() => handleDeletePdf(pdf.id)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

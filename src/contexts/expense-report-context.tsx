@@ -2,7 +2,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
+import type { ExpenseReport, ExpenseReportFormValues, SavedPdf } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys } from 'idb-keyval';
@@ -17,6 +17,8 @@ interface ExpenseReportContextType {
   updateReport: (reportId: string, updatedReport: ExpenseReportFormValues) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   getReportById: (reportId: string) => ExpenseReport | undefined;
+  addPdfToReport: (reportId: string, pdfData: Omit<SavedPdf, 'id' | 'createdAt'>) => Promise<void>;
+  deletePdfFromReport: (reportId: string, pdfId: string) => Promise<void>;
 }
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
@@ -49,7 +51,8 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         ...r,
         createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
         updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
-        transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || []
+        transactions: r.transactions?.map((t: any) => ({...t, date: safeParseDate(t.date)})) || [],
+        savedPdfs: r.savedPdfs?.map((p: any) => ({...p, createdAt: safeParseDate(p.createdAt)})) || [],
       }));
       
       const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.createdAt).getTime() - safeParseDate(a.createdAt).getTime());
@@ -80,6 +83,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       ...reportData,
       createdAt: new Date(),
       updatedAt: new Date(),
+      savedPdfs: [],
     };
     try {
       await set(`${EXPENSE_REPORT_STORE_PREFIX}${newReport.id}`, newReport);
@@ -128,8 +132,50 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     return reports.find(r => r.id === reportId);
   }, [reports]);
 
+  const addPdfToReport = useCallback(async (reportId: string, pdfData: Omit<SavedPdf, 'id' | 'createdAt'>) => {
+    try {
+        const report = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
+        if (!report) throw new Error('Report not found');
+        
+        const newPdf: SavedPdf = {
+            ...pdfData,
+            id: uuidv4(),
+            createdAt: new Date(),
+        };
+
+        const updatedPdfs = [...(report.savedPdfs || []), newPdf];
+        const updatedReport = { ...report, savedPdfs: updatedPdfs, updatedAt: new Date() };
+
+        await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+        await fetchReportsFromIndexedDB();
+
+    } catch (error) {
+        console.error("Error adding PDF to report: ", error);
+        toast({ title: "Error", description: "Failed to save PDF to the report.", variant: "destructive" });
+        throw error;
+    }
+  }, [fetchReportsFromIndexedDB, toast]);
+
+  const deletePdfFromReport = useCallback(async (reportId: string, pdfId: string) => {
+     try {
+        const report = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
+        if (!report) throw new Error('Report not found');
+
+        const updatedPdfs = (report.savedPdfs || []).filter((pdf: SavedPdf) => pdf.id !== pdfId);
+        const updatedReport = { ...report, savedPdfs: updatedPdfs, updatedAt: new Date() };
+
+        await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
+        await fetchReportsFromIndexedDB();
+     } catch (error) {
+        console.error("Error deleting PDF from report: ", error);
+        toast({ title: "Error", description: "Failed to delete PDF from the report.", variant: "destructive" });
+        throw error;
+     }
+  }, [fetchReportsFromIndexedDB, toast]);
+
+
   return (
-    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById }}>
+    <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, getReportById, addPdfToReport, deletePdfFromReport }}>
       {children}
     </ExpenseReportContext.Provider>
   );
