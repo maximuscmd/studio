@@ -86,38 +86,37 @@ export default function ExpenseReportPreviewPage() {
     const margin = 15;
     const contentWidth = pdfWidth - margin * 2;
     const contentHeight = pdfHeight - margin * 2;
-
-    const canvas = await html2canvas(pdfContainer, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff'
-    });
     
-    const imgData = canvas.toDataURL('image/png');
+    // Use a higher scale for better quality
+    const canvas = await html2canvas(pdfContainer, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+    
     const imgWidth = canvas.width;
     const imgHeight = canvas.height;
     
-    // Calculate the image's height in the PDF's units
-    const ratio = imgHeight / imgWidth;
-    const totalPdfHeight = contentWidth * ratio;
+    // Calculate the height of the image in the PDF's units, maintaining aspect ratio
+    const imgRatio = imgHeight / imgWidth;
+    const totalPdfHeight = contentWidth * imgRatio;
 
+    // Calculate how many pages are needed
     const pageCount = Math.ceil(totalPdfHeight / contentHeight);
 
     for (let i = 0; i < pageCount; i++) {
         // Create a temporary canvas for each page slice
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = imgWidth;
-        // Calculate the height of the slice in pixels
+        // The height of one PDF page, converted back to source canvas pixels
         const sliceHeightPx = contentHeight * (imgWidth / contentWidth);
+        tempCanvas.width = imgWidth;
         tempCanvas.height = sliceHeightPx;
+        
         const tempCtx = tempCanvas.getContext('2d');
-
         if (tempCtx) {
             // Draw the slice of the original canvas onto the temporary canvas
+            // The source Y position is the page number times the slice height in pixels
+            const sourceY = sliceHeightPx * i;
             tempCtx.drawImage(
                 canvas,
                 0, // sourceX
-                sliceHeightPx * i, // sourceY
+                sourceY, // sourceY
                 imgWidth, // sourceWidth
                 sliceHeightPx, // sourceHeight
                 0, // destX
@@ -132,6 +131,7 @@ export default function ExpenseReportPreviewPage() {
                 pdf.addPage();
             }
             
+            // Add the image slice to the PDF page, fitting the content width and height
             pdf.addImage(pageDataUrl, 'PNG', margin, margin, contentWidth, contentHeight, undefined, 'FAST');
         }
     }
