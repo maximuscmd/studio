@@ -62,7 +62,8 @@ export default function ReportPreviewPage() {
     const A4_WIDTH_MM = 210;
     const MARGIN_MM = 15;
     const A4_HEIGHT_MM = 297;
-    const CONTENT_WIDTH = A4_WIDTH_MM - MARGIN_MM * 2;
+    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
+    const PAGE_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_MM * 2;
     
     const pageNodes = container.querySelectorAll('.pdf-page-render');
 
@@ -81,29 +82,21 @@ export default function ReportPreviewPage() {
         
         const imgData = canvas.toDataURL('image/png');
         const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = CONTENT_WIDTH;
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        const pdfImageHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
 
-        let position = MARGIN_MM;
-        let heightLeft = pdfHeight;
-        let isFirstPage = true;
+        let heightLeft = pdfImageHeight;
+        let position = 0;
 
-        const addPageContent = () => {
-            if (!isFirstPage) {
-                pdf.addPage();
-            }
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, isFirstPage ? position : MARGIN_MM, pdfWidth, pdfHeight, undefined, 'FAST');
-            heightLeft -= (A4_HEIGHT_MM - MARGIN_MM * 2);
-            position -= (A4_HEIGHT_MM - MARGIN_MM * 2);
-            isFirstPage = false;
-        };
+        // Add the first page (or part of it)
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, CONTENT_WIDTH_MM, pdfImageHeight);
+        heightLeft -= PAGE_CONTENT_HEIGHT_MM;
 
-        if (pdfHeight > (A4_HEIGHT_MM - MARGIN_MM * 2)) {
-            while (heightLeft > 0) {
-                addPageContent();
-            }
-        } else {
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, pdfWidth, pdfHeight, undefined, 'FAST');
+        // Add more pages if the content is taller than one page
+        while (heightLeft > 0) {
+            position += PAGE_CONTENT_HEIGHT_MM;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, -position + MARGIN_MM, CONTENT_WIDTH_MM, pdfImageHeight);
+            heightLeft -= PAGE_CONTENT_HEIGHT_MM;
         }
     }
     
@@ -251,9 +244,9 @@ export default function ReportPreviewPage() {
                 </section>
                 
                 {allWorkEntries.map((work, workIndex) => (
-                    <div className="mt-8" key={`work-${workIndex}`}>
+                    <div className="mt-8 space-y-6" key={`work-${workIndex}`}>
                         <div className="border-t border-gray-200"></div>
-                        <section className="pt-8">
+                        <section>
                             <div className="flex justify-between items-start mb-4">
                                 <h3 className="font-semibold text-xl text-gray-800">Work Entry #{workIndex + 1}</h3>
                                 {work.date && <p className="text-sm text-gray-500">Date: {format(safeDate(work.date), 'PPP')}</p>}
@@ -324,7 +317,7 @@ export default function ReportPreviewPage() {
                         </p>
                     </div>
 
-                    <div className="flex flex-row justify-around items-end mt-16">
+                    <div className="flex flex-row justify-around items-start mt-16">
                         <div className="flex flex-col items-center text-center text-sm w-1/3">
                             <h4 className="font-semibold mb-2">Engineer</h4>
                             <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
@@ -361,5 +354,4 @@ export default function ReportPreviewPage() {
         </div>
     </main>
   );
-
 }
