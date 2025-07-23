@@ -83,43 +83,61 @@ export default function ExpenseReportPreviewPage() {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
-    const margin = 15; // in mm
+    const margin = 15;
     const contentWidth = pdfWidth - margin * 2;
+    const contentHeight = pdfHeight - margin * 2;
 
     const canvas = await html2canvas(pdfContainer, {
-        scale: 2, // Higher scale for better quality
-        useCORS: true,
-        backgroundColor: '#ffffff'
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff'
     });
-
+    
     const imgData = canvas.toDataURL('image/png');
     const imgWidth = canvas.width;
     const imgHeight = canvas.height;
     
-    // Calculate the height of the image in the PDF's units (mm)
+    // Calculate the image's height in the PDF's units
     const ratio = imgHeight / imgWidth;
-    const imgHeightInPdf = contentWidth * ratio;
+    const totalPdfHeight = contentWidth * ratio;
 
-    // Calculate how many pages are needed
-    const pageContentHeight = pdfHeight - margin * 2;
-    const totalPages = Math.ceil(imgHeightInPdf / pageContentHeight);
-    
-    let heightLeft = imgHeightInPdf;
-    let position = 0;
+    const pageCount = Math.ceil(totalPdfHeight / contentHeight);
 
-    // Add the first page
-    pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeightInPdf);
-    heightLeft -= pageContentHeight;
+    for (let i = 0; i < pageCount; i++) {
+        // Create a temporary canvas for each page slice
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = imgWidth;
+        // Calculate the height of the slice in pixels
+        const sliceHeightPx = contentHeight * (imgWidth / contentWidth);
+        tempCanvas.height = sliceHeightPx;
+        const tempCtx = tempCanvas.getContext('2d');
 
-    // Add subsequent pages if needed
-    for (let i = 2; i <= totalPages; i++) {
-        position = -(pageContentHeight * (i - 1));
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, imgHeightInPdf);
+        if (tempCtx) {
+            // Draw the slice of the original canvas onto the temporary canvas
+            tempCtx.drawImage(
+                canvas,
+                0, // sourceX
+                sliceHeightPx * i, // sourceY
+                imgWidth, // sourceWidth
+                sliceHeightPx, // sourceHeight
+                0, // destX
+                0, // destY
+                imgWidth, // destWidth
+                sliceHeightPx // destHeight
+            );
+
+            const pageDataUrl = tempCanvas.toDataURL('image/png', 1.0);
+            
+            if (i > 0) {
+                pdf.addPage();
+            }
+            
+            pdf.addImage(pageDataUrl, 'PNG', margin, margin, contentWidth, contentHeight, undefined, 'FAST');
+        }
     }
     
     // Add footers to all pages
-    for (let i = 1; i <= totalPages; i++) {
+    for (let i = 1; i <= pageCount; i++) {
         pdf.setPage(i);
         pdf.setFontSize(8);
         pdf.setTextColor(150);
@@ -127,7 +145,7 @@ export default function ExpenseReportPreviewPage() {
         const codeText = `Report ID: ${report.reportId || 'N/A'}`;
         pdf.text(codeText, margin, pdfHeight - (margin / 2));
         
-        const pageText = `Page ${i} of ${totalPages}`;
+        const pageText = `Page ${i} of ${pageCount}`;
         const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
     }
