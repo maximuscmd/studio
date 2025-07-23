@@ -91,7 +91,7 @@ export default function ExpenseReportPreviewPage() {
     await Promise.all([...imagePromises, document.fonts.ready]);
     await new Promise(resolve => setTimeout(resolve, 500)); 
   
-    const pdf = new jsPDF('p', 'a4', true); // use 'true' for compression
+    const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
@@ -358,8 +358,8 @@ export default function ExpenseReportPreviewPage() {
         </header>
 
         <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 space-y-4">
-            <div className="pdf-page-render bg-white shadow-lg mx-auto space-y-8" style={{width: '21cm'}}>
-                <div className="p-12">
+            <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+                <div className="p-12 space-y-8">
                     <header className="flex flex-row justify-between items-start pb-4">
                         <div className="flex items-center gap-4">
                             {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -382,7 +382,7 @@ export default function ExpenseReportPreviewPage() {
                     </header>
                     <Separator />
 
-                    <section className="grid grid-cols-2 gap-6 text-sm pt-8">
+                    <section className="grid grid-cols-2 gap-6 text-sm">
                         {client && (
                             <div>
                                 <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><Building className="h-4 w-4 text-muted-foreground"/> Client</h3>
@@ -405,7 +405,7 @@ export default function ExpenseReportPreviewPage() {
                         )}
                     </section>
 
-                    <section className="pt-8">
+                    <section>
                          <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
                          <div className="border rounded-lg overflow-hidden">
                             <Table>
@@ -455,8 +455,8 @@ export default function ExpenseReportPreviewPage() {
                     </section>
                     
                     {report.engineerSignature && (
-                        <div className="pt-16">
-                            <div className="flex flex-row justify-start items-start mt-16">
+                         <div className="pt-16">
+                            <div className="flex flex-row justify-start mt-16">
                                 <div className="flex flex-col items-center text-center text-sm w-1/3">
                                     <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                         <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
@@ -579,7 +579,7 @@ export default function ExpenseReportPreviewPage() {
                      <div data-pdf-render-item="auth">
                          <div className="p-12">
                             <div className="pt-16">
-                                <div className="flex flex-row justify-start items-start mt-16">
+                                <div className="flex flex-row justify-start mt-16">
                                     <div className="flex flex-col items-center text-center text-sm w-1/3">
                                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                             <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
