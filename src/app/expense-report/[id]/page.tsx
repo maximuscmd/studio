@@ -65,7 +65,7 @@ export default function ExpenseReportPreviewPage() {
     return acc;
   }, {} as Record<string, Transaction[]>);
 
-  const handleSaveAsPdf = async () => {
+ const handleSaveAsPdf = async () => {
     if (!report || !pdfContainerRef.current) return;
     
     setIsSavingPdf(true);
@@ -91,7 +91,7 @@ export default function ExpenseReportPreviewPage() {
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
             if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM && currentY > MARGIN_Y_MM) {
-                if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
+                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
                     pdf.addPage();
                     currentY = MARGIN_Y_MM;
                 }
@@ -133,6 +133,7 @@ export default function ExpenseReportPreviewPage() {
         setIsSavingPdf(false);
     }
   };
+
 
   if (loading) {
     return (
@@ -411,20 +412,35 @@ export default function ExpenseReportPreviewPage() {
                 </table>
             </div>
 
-            <div data-pdf-render="true" className="p-4 pt-12">
-              <h3 className="font-bold mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-center text-sm w-full">
-                  <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                      {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
-                  </div>
-                  {engineer && (
-                      <div className="pt-2 text-center mt-2 w-48 mx-auto">
-                          <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
-                          <div className="mt-4 border-t w-full"></div>
-                          <p className="text-xs">Signature</p>
-                      </div>
-                  )}
-              </div>
+            <div data-pdf-render="true" className="px-4 pt-12">
+                <div className="flex flex-col items-start space-y-8">
+                    <div className="flex flex-col items-center text-sm w-1/3 text-left">
+                        <h3 className="font-bold mb-2 self-start">Engineer Signature</h3>
+                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
+                            {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
+                        </div>
+                        {engineer && (
+                            <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
+                                <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                                <div className="mt-4 border-t w-full"></div>
+                                <p className="text-xs">Signature</p>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col items-center text-sm w-1/3 text-left">
+                        <h3 className="font-bold mb-2 self-start">Client Approval</h3>
+                        {/* This section is left for client signature, currently not in data model */}
+                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
+                           {/* Placeholder for client signature */}
+                        </div>
+                        <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
+                            <p className="font-medium leading-none">&nbsp;</p>
+                            <div className="mt-4 border-t w-full"></div>
+                            <p className="text-xs">Signature</p>
+                        </div>
+                    </div>
+                </div>
             </div>
           </>
         )}
