@@ -67,12 +67,10 @@ export function ExpenseReportActions({ selectedReports, onActionComplete, contex
     setIsMoveDialogOpen(false);
     handleAction(
         () => Promise.all(selectedReports.map(report => {
-            const updatedReport = {
-                ...report,
+            return updateReport(report.id, {
                 isArchived: true,
                 folderId: folderId ?? undefined,
-            };
-            return updateReport(report.id, updatedReport);
+            });
         })),
         { title: 'Reports Moved', description: `${selectedReports.length} report(s) have been moved.` }
     );
