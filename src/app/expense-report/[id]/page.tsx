@@ -22,6 +22,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
+import { format } from 'date-fns';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
@@ -90,16 +91,15 @@ export default function ExpenseReportPreviewPage() {
             const imgHeight = canvas.height;
             let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
             
-            // Check if content needs a new page, but only if it's not the very first element
             if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) { // Check if the content itself is not larger than a page
+                 if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
                     pdf.addPage();
                     currentY = MARGIN_Y_MM;
                  }
             }
             
             pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight; // Add height of the element
+            currentY += scaledHeight;
         };
 
         const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
@@ -166,6 +166,8 @@ export default function ExpenseReportPreviewPage() {
       </main>
     );
   }
+
+  const currentMonthYear = format(new Date(), 'MMMM yyyy');
 
   return (
     <>
@@ -414,21 +416,25 @@ export default function ExpenseReportPreviewPage() {
             </div>
 
             <div data-pdf-render="true" className="px-4 pt-12">
-                <div className="flex flex-col items-start space-y-8">
-                    <div className="flex flex-col items-center text-sm w-1/3 text-left">
-                        <h3 className="font-bold mb-2 self-start">Engineer Signature</h3>
-                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
-                            {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
-                        </div>
-                        {engineer && (
-                            <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
-                                <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
-                                <div className="mt-4 border-t w-full"></div>
-                                <p className="text-xs">Signature</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
+              <div className="text-left">
+                  <h3 className="font-bold mb-1">Pengesahan</h3>
+                  <p className="text-sm">Laporan keuangan bulan {currentMonthYear}</p>
+              </div>
+              <div className="flex flex-col items-start space-y-8 mt-4">
+                  <div className="flex flex-col items-center text-sm w-1/3 text-left">
+                      <h3 className="font-bold mb-2 self-start">Engineer Signature</h3>
+                      <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
+                          {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
+                      </div>
+                      {engineer && (
+                          <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
+                              <p className="font-medium leading-none">{engineer.firstName} {engineer.lastName || ''}</p>
+                              <div className="mt-4 border-t w-full"></div>
+                              <p className="text-xs">Signature</p>
+                          </div>
+                      )}
+                  </div>
+              </div>
             </div>
           </>
         )}
@@ -437,4 +443,3 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-
