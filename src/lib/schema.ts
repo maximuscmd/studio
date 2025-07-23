@@ -73,8 +73,8 @@ const attachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
-const activitySchema = z.object({
-  content: z.string().min(10, { message: "The report content must be at least 10 characters." }),
+export const activitySchema = z.object({
+  content: z.string().min(1, { message: "The report content is required." }),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   totalTime: z.string().optional(),
