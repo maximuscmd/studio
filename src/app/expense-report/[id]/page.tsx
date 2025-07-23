@@ -113,20 +113,20 @@ export default function ExpenseReportPreviewPage() {
         }
 
         pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-        currentY += scaledHeight;
         return scaledHeight;
     };
   
-    const addPageIfNeeded = async (elementHeight: number) => {
+    const addPageIfNeeded = async (elementHeight: number, isTablePart: boolean = false) => {
       if (currentY + elementHeight > pageContentHeight + MARGIN_MM) {
         pdf.addPage();
         pageNumber++;
         currentY = MARGIN_MM;
-        // Add header to new page if needed (e.g., for tables)
-        const tableHeaderElement = container.querySelector<HTMLElement>('[data-pdf-table-header]');
-        if (tableHeaderElement) {
-          const headerHeight = await addElementToPdf(tableHeaderElement);
-          currentY += headerHeight;
+        if (isTablePart) {
+            const tableHeaderElement = container.querySelector<HTMLElement>('[data-pdf-table-header]');
+            if (tableHeaderElement) {
+              const headerHeight = await addElementToPdf(tableHeaderElement);
+              currentY += headerHeight;
+            }
         }
       }
     };
@@ -154,7 +154,7 @@ export default function ExpenseReportPreviewPage() {
         const imgProps = pdf.getImageProperties(imgData);
         const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
         
-        await addPageIfNeeded(scaledHeight);
+        await addPageIfNeeded(scaledHeight, true);
         pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
         currentY += scaledHeight;
     }
@@ -167,7 +167,7 @@ export default function ExpenseReportPreviewPage() {
         const imgProps = pdf.getImageProperties(imgData);
         const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
         
-        await addPageIfNeeded(scaledHeight);
+        await addPageIfNeeded(scaledHeight, true);
         pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
         currentY += scaledHeight;
     }
