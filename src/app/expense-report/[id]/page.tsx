@@ -400,8 +400,9 @@ export default function ExpenseReportPreviewPage() {
         isMoving={isSaving}
     />
 
-    <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white font-sans text-black" style={{ width: '794px' }}>
-      <div ref={pdfContainerRef}>
+    {/* Hidden container for PDF rendering */}
+    <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white" style={{ width: '794px' }}>
+      <div ref={pdfContainerRef} className='font-sans text-black'>
         {report && (
           <>
             <div className="pdf-render-item p-8">
