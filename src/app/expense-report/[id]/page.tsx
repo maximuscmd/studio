@@ -91,49 +91,23 @@ export default function ExpenseReportPreviewPage() {
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
             if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM && currentY > MARGIN_Y_MM) {
-                pdf.addPage();
-                currentY = MARGIN_Y_MM;
+                if (scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
+                    pdf.addPage();
+                    currentY = MARGIN_Y_MM;
+                }
             }
-
+            
             pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight;
+            return scaledHeight;
         };
 
-        const headerElement = pdfContainerRef.current.querySelector('[data-pdf-render="header"]');
-        if (headerElement) await addContentToPage(headerElement as HTMLElement);
-
-        const detailsElement = pdfContainerRef.current.querySelector('[data-pdf-render="details"]');
-        if (detailsElement) await addContentToPage(detailsElement as HTMLElement);
+        const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
         
-        const tableHeaderElement = pdfContainerRef.current.querySelector('[data-pdf-table-header="true"]');
-        const tableHeaderCanvas = tableHeaderElement ? await html2canvas(tableHeaderElement as HTMLElement, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true }) : null;
-        
-        if (tableHeaderElement) await addContentToPage(tableHeaderElement as HTMLElement);
-
-        const tableBodyChunks = pdfContainerRef.current.querySelectorAll('[data-pdf-table-body-chunk="true"]');
-
-        for (const chunk of Array.from(tableBodyChunks)) {
-            const chunkEl = chunk as HTMLElement;
-            const chunkCanvas = await html2canvas(chunkEl, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
-            const chunkHeight = (chunkCanvas.height * CONTENT_WIDTH_MM) / chunkCanvas.width;
-            
-            if (currentY + chunkHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-                pdf.addPage();
-                currentY = MARGIN_Y_MM;
-
-                if (headerElement) await addContentToPage(headerElement as HTMLElement);
-                if (tableHeaderElement) await addContentToPage(tableHeaderElement as HTMLElement);
-            }
-            
-            await addContentToPage(chunkEl);
+        for (const element of renderElements) {
+            const elementHeight = await addContentToPage(element);
+            currentY += elementHeight;
         }
-        
-        const tableFooterElement = pdfContainerRef.current.querySelector('[data-pdf-table-footer="true"]');
-        if (tableFooterElement) await addContentToPage(tableFooterElement as HTMLElement);
 
-        const signatureElement = pdfContainerRef.current.querySelector('[data-pdf-render="signature"]');
-        if (signatureElement) await addContentToPage(signatureElement as HTMLElement);
-        
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
             pdf.setPage(i);
@@ -336,7 +310,7 @@ export default function ExpenseReportPreviewPage() {
       <div ref={pdfContainerRef}>
         {report && (
           <>
-            <div data-pdf-render="header" className="p-4">
+            <div data-pdf-render="true" className="p-4">
                 <header className="flex justify-between items-start">
                   <div className="flex items-center gap-4">
                     {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -358,7 +332,7 @@ export default function ExpenseReportPreviewPage() {
                 <div className="mt-4 border-t"></div>
             </div>
             
-            <div data-pdf-render="details" className="p-4">
+            <div data-pdf-render="true" className="p-4">
                 <div className="grid grid-cols-2 gap-6 text-sm">
                     <div>
                         <h3 className="font-bold mb-1">Client</h3>
@@ -383,49 +357,61 @@ export default function ExpenseReportPreviewPage() {
                 </div>
             </div>
 
-            <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                <thead data-pdf-table-header="true">
-                    <tr className="border-b">
-                        <th className="py-2 px-4 font-bold">Description</th>
-                        <th className="py-2 px-4 font-bold">Category</th>
-                        <th className="py-2 px-4 font-bold">Type</th>
-                        <th className="py-2 px-4 font-bold text-right">Amount</th>
-                    </tr>
-                </thead>
-                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                    <tbody key={`pdf-date-${dateKey}`} data-pdf-table-body-chunk="true">
-                        <tr className="bg-gray-100">
-                            <td colSpan={4} className="py-1 px-4 font-semibold">
-                                {safeFormatDate(dateKey, 'PPP')}
-                            </td>
+            <div data-pdf-render="true" className="px-4">
+                <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                    <thead>
+                        <tr className="border-b">
+                            <th className="py-2 px-4 font-bold">Description</th>
+                            <th className="py-2 px-4 font-bold">Category</th>
+                            <th className="py-2 px-4 font-bold">Type</th>
+                            <th className="py-2 px-4 font-bold text-right">Amount</th>
                         </tr>
-                        {groupedTransactions[dateKey].map((tx, index) => (
-                            <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
-                                <td className="py-2 px-4">{tx.title}</td>
-                                <td className="py-2 px-4">{getCategoryName(tx.categoryId)}</td>
-                                <td className="py-2 px-4 capitalize">{tx.type}</td>
-                                <td className="py-2 px-4 text-right">{formatCurrency(tx.amount, tx.currency)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                ))}
-                <tfoot data-pdf-table-footer="true">
-                    <tr className="border-t">
-                        <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Credit</td>
-                        <td className="py-2 px-4 text-right">{formatCurrency(totalCredit, currency)}</td>
-                    </tr>
-                    <tr>
-                        <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Debit</td>
-                        <td className="py-2 px-4 text-right">{formatCurrency(totalDebit, currency)}</td>
-                    </tr>
-                     <tr className="border-t font-bold">
-                        <td colSpan={3} className="py-2 px-4 text-right">Balance</td>
-                        <td className="py-2 px-4 text-right">{formatCurrency(balance, currency)}</td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </thead>
+                </table>
+            </div>
             
-            <div data-pdf-render="signature" className="p-4 pt-12">
+            {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                <div key={`pdf-date-${dateKey}`} data-pdf-render="true" className="px-4">
+                    <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                        <tbody>
+                            <tr className="bg-gray-100">
+                                <td colSpan={4} className="py-1 px-4 font-semibold">
+                                    {safeFormatDate(dateKey, 'PPP')}
+                                </td>
+                            </tr>
+                            {groupedTransactions[dateKey].map((tx, index) => (
+                                <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
+                                    <td className="py-2 px-4">{tx.title}</td>
+                                    <td className="py-2 px-4">{getCategoryName(tx.categoryId)}</td>
+                                    <td className="py-2 px-4 capitalize">{tx.type}</td>
+                                    <td className="py-2 px-4 text-right">{formatCurrency(tx.amount, tx.currency)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ))}
+            
+            <div data-pdf-render="true" className="px-4">
+                <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                    <tfoot>
+                        <tr className="border-t">
+                            <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Credit</td>
+                            <td className="py-2 px-4 text-right">{formatCurrency(totalCredit, currency)}</td>
+                        </tr>
+                        <tr>
+                            <td colSpan={3} className="py-2 px-4 text-right font-bold">Total Debit</td>
+                            <td className="py-2 px-4 text-right">{formatCurrency(totalDebit, currency)}</td>
+                        </tr>
+                        <tr className="border-t font-bold">
+                            <td colSpan={3} className="py-2 px-4 text-right">Balance</td>
+                            <td className="py-2 px-4 text-right">{formatCurrency(balance, currency)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div data-pdf-render="true" className="p-4 pt-12">
               <h3 className="font-bold mb-2">Engineer Signature</h3>
               <div className="flex flex-col items-center text-sm w-full">
                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
