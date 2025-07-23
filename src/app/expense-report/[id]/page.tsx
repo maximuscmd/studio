@@ -6,9 +6,8 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, DollarSign, Download, Loader2, Save, FileArchive, Eye, Trash2, Folder } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -26,7 +25,6 @@ import { format } from 'date-fns';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
 import { usePdfArchive } from '@/contexts/pdf-archive-context';
-
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
@@ -86,12 +84,12 @@ export default function ExpenseReportPreviewPage() {
       if (img.complete) return Promise.resolve();
       return new Promise(resolve => {
         img.onload = resolve;
-        img.onerror = resolve; // Resolve on error too to not block forever
+        img.onerror = resolve; 
       });
     });
   
     await Promise.all([...imagePromises, document.fonts.ready]);
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise(resolve => setTimeout(resolve, 500)); 
   
     const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
@@ -101,22 +99,25 @@ export default function ExpenseReportPreviewPage() {
     let currentY = MARGIN_MM;
   
     const addContent = async (element: HTMLElement) => {
-      const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const canvas = await html2canvas(element, { scale: 3, backgroundColor: '#ffffff', logging: false, useCORS: true });
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const imgWidth = canvas.width;
-      const imgHeight = canvas.height;
-      const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+      const imgProps = pdf.getImageProperties(imgData);
+      const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
   
       if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
         pdf.addPage();
         currentY = MARGIN_MM;
       }
-  
+      
+      const wrappedElement = document.createElement('div');
+      wrappedElement.style.padding = '1px';
+      wrappedElement.appendChild(element.cloneNode(true));
+      
       pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-      currentY += scaledHeight + 2; // Add a small gap
+      currentY += scaledHeight + 2; 
     };
   
-    const nodesToProcess = Array.from(container.querySelectorAll<HTMLElement>('.pdf-render-item'));
+    const nodesToProcess = Array.from(container.querySelectorAll<HTMLElement>('[data-pdf-render-item]'));
     for (const element of nodesToProcess) {
       await addContent(element);
     }
@@ -208,26 +209,37 @@ export default function ExpenseReportPreviewPage() {
         setPdfToMove(null);
     }
   };
+  
+  const renderLoadingSkeleton = () => (
+      <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40">
+        <div className="flex items-center justify-between gap-4 mb-4">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-10 w-10 rounded-md" />
+            <Skeleton className="h-8 w-48" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-10 w-24" />
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto my-8">
+            <div className="bg-white p-8 shadow-lg rounded-lg border">
+                <Skeleton className="h-8 w-1/2 mb-4" />
+                <Skeleton className="h-4 w-3/4 mb-8" />
+                <Skeleton className="h-[500px] w-full" />
+            </div>
+        </div>
+      </main>
+  );
 
   if (loading) {
-    return (
-      <main className="flex-1 p-6 md:p-8">
-        <div className="flex items-center gap-4 mb-8">
-           <Skeleton className="h-10 w-10 rounded-md" />
-           <Skeleton className="h-8 w-64" />
-        </div>
-        <Card>
-            <CardHeader><Skeleton className="h-8 w-3/4" /></CardHeader>
-            <CardContent><Skeleton className="h-64 w-full" /></CardContent>
-        </Card>
-      </main>
-    );
+    return renderLoadingSkeleton();
   }
 
   if (!report) {
     return (
       <main className="flex-1 p-6 md:p-8 flex flex-col items-center justify-center text-center">
-        <DollarSign className="w-16 h-16 text-muted-foreground mb-4" />
+        <Calendar className="w-16 h-16 text-muted-foreground mb-4" />
         <h1 className="text-2xl font-bold mb-2">Report Not Found</h1>
         <p className="text-muted-foreground mb-4">The expense report you are looking for does not exist.</p>
         <Button asChild>
@@ -244,307 +256,260 @@ export default function ExpenseReportPreviewPage() {
 
   return (
     <>
-    <main className="flex-1 p-6 md:p-8">
-      <div className="flex items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/expense-report">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back to list</span>
-            </Link>
-          </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report Details</h1>
-        </div>
-        <div className="flex gap-2">
-            <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
-                <DialogTrigger asChild>
-                    <Button disabled={isSaving}>
-                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Save Options
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Save PDF</DialogTitle>
-                        <DialogDescription>Choose how you want to save the PDF report.</DialogDescription>
-                    </DialogHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
-                        <Button variant="secondary" onClick={handleSaveAndDownload} disabled={isSaving}>
-                            <Download className="mr-2 h-4 w-4" />
-                            Save & Download
-                        </Button>
-                        <Button onClick={handleSaveAndArchive} disabled={isSaving}>
-                            <FileArchive className="mr-2 h-4 w-4" />
-                            Save to Archive
-                        </Button>
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button variant="outline">Cancel</Button>
-                        </DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-          <Button asChild>
-            <Link href={`/expense-report/${report.id}/edit`}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{report.title}</CardTitle>
-          <CardDescription>Report ID: {report.reportId}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-             <div className="space-y-2">
-                <h3 className="font-semibold text-foreground">Associated Parties</h3>
-                {client && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <Building className="h-4 w-4" /> Client: <span className="text-foreground">{client.name}</span>
-                    </div>
-                )}
-                {engineer && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <User className="h-4 w-4" /> Engineer: <span className="text-foreground">{engineer.firstName} {engineer.lastName || ''}</span>
-                    </div>
-                )}
+    <main className="flex-1 flex flex-col font-sans">
+        <header className="bg-background/80 backdrop-blur-sm p-4 flex items-center justify-between gap-4 sticky top-0 z-10 border-b">
+             <div className="flex items-center gap-4">
+                <Button variant="outline" size="icon" asChild>
+                    <Link href="/expense-report">
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back to list</span>
+                    </Link>
+                </Button>
+                <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Expense Report Preview</h1>
              </div>
-             <div className="space-y-2">
-                <h3 className="font-semibold text-foreground">Report Dates</h3>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                    <Calendar className="h-4 w-4" /> Created: <span className="text-foreground">{safeFormatDate(report.createdAt)}</span>
-                </div>
-                 <div className="flex items-center gap-2 text-muted-foreground">
-                    <Calendar className="h-4 w-4" /> Last Updated: <span className="text-foreground">{safeFormatDate(report.updatedAt)}</span>
-                </div>
-             </div>
-          </div>
-          
-          <Separator />
+             <div className="flex gap-2">
+                <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button disabled={isSaving}>
+                            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                            Save Options
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Save PDF</DialogTitle>
+                            <DialogDescription>Choose how you want to save the PDF report.</DialogDescription>
+                        </DialogHeader>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+                            <Button variant="secondary" onClick={handleSaveAndDownload} disabled={isSaving}>
+                                <Download className="mr-2 h-4 w-4" />
+                                Save & Download
+                            </Button>
+                            <Button onClick={handleSaveAndArchive} disabled={isSaving}>
+                                <FileArchive className="mr-2 h-4 w-4" />
+                                Save to Archive
+                            </Button>
+                        </div>
+                        <DialogFooter><DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose></DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                <Button asChild>
+                    <Link href={`/expense-report/${report.id}/edit`}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit
+                    </Link>
+                </Button>
+            </div>
+        </header>
 
-          <div>
-            <h3 className="text-lg font-semibold text-foreground mb-4">Transactions</h3>
-            <div className="border rounded-lg">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                            <React.Fragment key={dateKey}>
-                            <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                <TableCell colSpan={4} className="font-semibold text-foreground">
-                                    {safeFormatDate(dateKey, 'PPP')}
-                                </TableCell>
-                            </TableRow>
-                            {groupedTransactions[dateKey].map((tx, index) => (
-                                <TableRow key={`${dateKey}-${index}`}>
-                                    <TableCell className="font-medium">{tx.title}</TableCell>
-                                    <TableCell>{getCategoryName(tx.categoryId)}</TableCell>
-                                    <TableCell>
-                                        <Badge variant={tx.type === 'credit' ? 'secondary' : 'destructive'} className="capitalize">
-                                           {tx.type}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className={`text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>
-                                        {formatCurrency(tx.amount, tx.currency)}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            </React.Fragment>
-                        ))}
-                         {(!groupedTransactions || Object.keys(groupedTransactions).length === 0) && (
-                            <TableRow>
-                                <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                                No transactions found for this report.
-                                </TableCell>
-                            </TableRow>
+        <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8">
+            <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+                <div className="p-12 space-y-8">
+                    <header className="flex flex-row justify-between items-start pb-4">
+                        <div className="flex items-center gap-4">
+                            {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                            <h1 
+                                className="font-semibold font-headline"
+                                style={{
+                                    fontSize: `${branding.fontSize}px`,
+                                    color: branding.color,
+                                    fontFamily: `'${branding.fontFamily}', sans-serif`,
+                                }}
+                            >{branding.text}</h1>
+                        </div>
+                        <div className="text-right">
+                            <h2 className="text-2xl font-bold text-gray-800">{report.title}</h2>
+                            <div className="text-gray-500 text-sm leading-tight">
+                                <div>Report ID: {report.reportId}</div>
+                                <div>Date: {safeFormatDate(report.createdAt)}</div>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <Separator />
+                    
+                    <section className="grid grid-cols-2 gap-6 text-sm">
+                        {client && (
+                            <div>
+                                <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><Building className="h-4 w-4 text-muted-foreground"/> Client</h3>
+                                <div className="pl-6 text-gray-600 space-y-1">
+                                    <p className="font-medium text-gray-900">{client.name}</p>
+                                    {client.address && <p>{client.address}</p>}
+                                    {client.email && <p>{client.email}</p>}
+                                </div>
+                            </div>
                         )}
-                    </TableBody>
-                    <TableFooter>
-                        <TableRow>
-                            <TableCell colSpan={3}>Total Credit</TableCell>
-                            <TableCell className="text-right text-green-600">{formatCurrency(totalCredit, currency)}</TableCell>
-                        </TableRow>
-                         <TableRow>
-                            <TableCell colSpan={3}>Total Debit</TableCell>
-                            <TableCell className="text-right text-red-600">{formatCurrency(totalDebit, currency)}</TableCell>
-                        </TableRow>
-                        <TableRow className="font-bold">
-                            <TableCell colSpan={3}>Balance</TableCell>
-                            <TableCell className="text-right">{formatCurrency(balance, currency)}</TableCell>
-                        </TableRow>
-                    </TableFooter>
-                </Table>
+                        {engineer && (
+                            <div>
+                                <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Engineer</h3>
+                                <div className="pl-6 text-gray-600 space-y-1">
+                                    <p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>
+                                    {engineer.specialization && <p>{engineer.specialization}</p>}
+                                    {engineer.email && <p>{engineer.email}</p>}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                    
+                    <section>
+                         <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
+                         <div className="border rounded-lg overflow-hidden">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Description</TableHead>
+                                        <TableHead>Category</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead className="text-right">Amount</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                                        <React.Fragment key={dateKey}>
+                                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                            <TableCell colSpan={4} className="font-semibold text-foreground">
+                                                {safeFormatDate(dateKey, 'PPP')}
+                                            </TableCell>
+                                        </TableRow>
+                                        {groupedTransactions[dateKey].map((tx, index) => (
+                                            <TableRow key={`${dateKey}-${index}`}>
+                                                <TableCell className="font-medium">{tx.title}</TableCell>
+                                                <TableCell>{getCategoryName(tx.categoryId)}</TableCell>
+                                                <TableCell>
+                                                    <Badge variant={tx.type === 'credit' ? 'secondary' : 'destructive'} className="capitalize">
+                                                    {tx.type}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className={`text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>
+                                                    {formatCurrency(tx.amount, tx.currency)}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                        </React.Fragment>
+                                    ))}
+                                    {(!groupedTransactions || Object.keys(groupedTransactions).length === 0) && (
+                                        <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No transactions</TableCell></TableRow>
+                                    )}
+                                </TableBody>
+                                <TableFooter>
+                                    <TableRow><TableCell colSpan={3}>Total Credit</TableCell><TableCell className="text-right text-green-600">{formatCurrency(totalCredit, currency)}</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={3}>Total Debit</TableCell><TableCell className="text-right text-red-600">{formatCurrency(totalDebit, currency)}</TableCell></TableRow>
+                                    <TableRow className="font-bold"><TableCell colSpan={3}>Balance</TableCell><TableCell className="text-right">{formatCurrency(balance, currency)}</TableCell></TableRow>
+                                </TableFooter>
+                            </Table>
+                         </div>
+                    </section>
+                    
+                     {report.engineerSignature && (
+                        <section className="pt-8">
+                            <h3 className="font-semibold text-gray-800 mb-2">Engineer Signature</h3>
+                            <div className="flex flex-col items-start text-sm">
+                                <div className="relative w-48 h-24 flex items-center justify-center p-2">
+                                    <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                </div>
+                                {engineer && (
+                                    <div className="pt-2 mt-2 border-t w-48">
+                                        <p className="font-medium leading-none text-gray-900 pt-2 text-center">{engineer.firstName} {engineer.lastName || ''}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+                    )}
+                </div>
             </div>
-          </div>
-          {report.engineerSignature && (
-            <div className='pt-8'>
-              <h3 className="font-semibold text-foreground mb-2">Engineer Signature</h3>
-              <div className="flex flex-col items-center text-center text-sm p-4 max-w-xs mx-auto">
-                  <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                      <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                  </div>
-                  {engineer && (
-                      <div className="pt-2 text-center mt-2">
-                          <p className="font-medium leading-none text-foreground">{engineer.firstName} {engineer.lastName || ''}</p>
-                      </div>
-                  )}
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+        </div>
 
+        {/* Hidden container for PDF rendering logic */}
+        <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 bg-white" style={{ width: '21cm' }}>
+            <div className="font-sans">
+                <div data-pdf-render-item className="p-12">
+                     <div className="p-1">
+                        <header className="flex flex-row justify-between items-start pb-4">
+                            <div className="flex items-center gap-4">
+                                {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
+                                <h1 
+                                    className="font-semibold font-headline"
+                                    style={{
+                                        fontSize: `${branding.fontSize}px`,
+                                        color: branding.color,
+                                        fontFamily: `'${branding.fontFamily}', sans-serif`,
+                                    }}
+                                >{branding.text}</h1>
+                            </div>
+                            <div className="text-right">
+                                <h2 className="text-2xl font-bold text-gray-800">{report.title}</h2>
+                                <div className="text-gray-500 text-sm leading-tight">
+                                    <div>Report ID: {report.reportId}</div>
+                                    <div>Date: {safeFormatDate(report.createdAt)}</div>
+                                </div>
+                            </div>
+                        </header>
+                    </div>
+                </div>
+
+                <div data-pdf-render-item className="px-12"><div className="p-1"><div className="border-t border-gray-200"></div></div></div>
+                
+                <div data-pdf-render-item className="p-12">
+                    <div className="p-1">
+                        <section className="grid grid-cols-2 gap-6 text-sm">
+                            {client && (<div><h3 className="font-semibold text-gray-800 mb-2">Client</h3><div className="pl-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{client.name}</p>{client.address && <p>{client.address}</p>}{client.email && <p>{client.email}</p>}</div></div>)}
+                            {engineer && (<div><h3 className="font-semibold text-gray-800 mb-2">Engineer</h3><div className="pl-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>{engineer.specialization && <p>{engineer.specialization}</p>}{engineer.email && <p>{engineer.email}</p>}</div></div>)}
+                        </section>
+                    </div>
+                </div>
+
+                <div data-pdf-render-item className="p-12">
+                     <div className="p-1">
+                        <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                            <thead><tr className="border-b"><th className="py-2 px-1 font-bold">Description</th><th className="py-2 px-1 font-bold">Category</th><th className="py-2 px-1 font-bold">Type</th><th className="py-2 px-1 font-bold text-right">Amount</th></tr></thead>
+                            {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                                <tbody key={`pdf-date-${dateKey}`}><tr className="bg-gray-100"><td colSpan={4} className="py-1 px-1 font-semibold">{safeFormatDate(dateKey, 'PPP')}</td></tr>
+                                {groupedTransactions[dateKey].map((tx, index) => (<tr key={`pdf-tx-${dateKey}-${index}`} className="border-b"><td className="py-2 px-1">{tx.title}</td><td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td><td className="py-2 px-1 capitalize">{tx.type}</td><td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td></tr>))}
+                                </tbody>
+                            ))}
+                            <tfoot>
+                                <tr className="border-t-2 border-black"><td colSpan={3} className="py-2 px-1 text-right font-bold">Total Credit</td><td className="py-2 px-1 text-right text-green-600">{formatCurrency(totalCredit, currency)}</td></tr>
+                                <tr><td colSpan={3} className="py-2 px-1 text-right font-bold">Total Debit</td><td className="py-2 px-1 text-right text-red-600">{formatCurrency(totalDebit, currency)}</td></tr>
+                                <tr className="border-t font-bold"><td colSpan={3} className="py-2 px-1 text-right">Balance</td><td className="py-2 px-1 text-right">{formatCurrency(balance, currency)}</td></tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                 {report.engineerSignature && (
+                    <div data-pdf-render-item className="break-before-page p-12">
+                         <div className="p-1">
+                            <div className="pt-16">
+                                <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
+                                <div className="flex flex-row justify-around items-start mt-16">
+                                    <div className="flex flex-col items-center text-center text-sm w-1/3">
+                                        <h4 className="font-semibold mb-2">Engineer</h4>
+                                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                            <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                        </div>
+                                        {engineer && (
+                                            <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
+                                                <p className="font-medium leading-none text-gray-900 pt-2">{engineer.firstName} {engineer.lastName || ''}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+
+    </main>
     <MoveToFolderDialog
         isOpen={isMoveDialogOpen}
         onClose={() => setIsMoveDialogOpen(false)}
         onMove={handleMoveToFolder}
         isMoving={isSaving}
     />
-
-    {/* Hidden container for PDF rendering */}
-    <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white" style={{ width: '794px' }}>
-      <div ref={pdfContainerRef} className='font-sans text-black p-8'>
-         <style>
-          {`
-            @import url('https://fonts.googleapis.com/css2?family=${branding.fontFamily.replace(/ /g, '+')}:wght@400;700&display=swap');
-          `}
-        </style>
-        {report && (
-          <>
-            <div className="pdf-render-item">
-              <header className="flex justify-between items-start mb-8">
-                <div className="flex items-center gap-4">
-                  {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
-                  <h1 
-                      className="font-semibold font-headline"
-                      style={{
-                          fontSize: `${branding.fontSize}px`,
-                          color: branding.color,
-                          fontFamily: `'${branding.fontFamily}', sans-serif`,
-                      }}
-                  >{branding.text}</h1>
-                </div>
-                <div className="text-right">
-                  <h2 className="text-2xl font-bold">{report.title}</h2>
-                  <p className="text-sm">Report ID: {report.reportId}</p>
-                  <p className="text-sm">Date: {safeFormatDate(report.createdAt)}</p>
-                </div>
-              </header>
-            </div>
-
-            <div className="pdf-render-item">
-              <div className="border-t my-8"></div>
-            </div>
-            
-            <div className="pdf-render-item">
-              <div className="grid grid-cols-2 gap-6 text-sm mb-8">
-                  <div>
-                      <h3 className="font-bold mb-1">Client</h3>
-                      {client ? (
-                        <>
-                          <p>{client.name}</p>
-                          <p>{client.address}</p>
-                          <p>{client.email}</p>
-                        </>
-                      ) : <p>N/A</p>}
-                  </div>
-                   <div className="text-left">
-                      <h3 className="font-bold mb-1">Engineer</h3>
-                       {engineer ? (
-                        <>
-                          <p>{engineer.firstName} {engineer.lastName || ''}</p>
-                          <p>{engineer.companyName}</p>
-                          <a href={`mailto:${engineer.email}`} className="text-blue-600 hover:underline">{engineer.email}</a>
-                        </>
-                      ) : <p>N/A</p>}
-                  </div>
-              </div>
-            </div>
-            
-            <div className="pdf-render-item">
-              <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                  <thead>
-                      <tr className="border-b">
-                          <th className="py-2 px-1 font-bold">Description</th>
-                          <th className="py-2 px-1 font-bold">Category</th>
-                          <th className="py-2 px-1 font-bold">Type</th>
-                          <th className="py-2 px-1 font-bold text-right">Amount</th>
-                      </tr>
-                  </thead>
-                  {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                    <tbody key={`pdf-date-${dateKey}`}>
-                        <tr className="bg-gray-100">
-                            <td colSpan={4} className="py-1 px-1 font-semibold">
-                                {safeFormatDate(dateKey, 'PPP')}
-                            </td>
-                        </tr>
-                        {groupedTransactions[dateKey].map((tx, index) => (
-                            <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
-                                <td className="py-2 px-1">{tx.title}</td>
-                                <td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td>
-                                <td className="py-2 px-1 capitalize">{tx.type}</td>
-                                <td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                  ))}
-                  <tfoot>
-                      <tr className="border-t-2 border-black">
-                          <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Credit</td>
-                          <td className="py-2 px-1 text-right">{formatCurrency(totalCredit, currency)}</td>
-                      </tr>
-                      <tr>
-                          <td colSpan={3} className="py-2 px-1 text-right font-bold">Total Debit</td>
-                          <td className="py-2 px-1 text-right">{formatCurrency(totalDebit, currency)}</td>
-                      </tr>
-                      <tr className="border-t font-bold">
-                          <td colSpan={3} className="py-2 px-1 text-right">Balance</td>
-                          <td className="py-2 px-1 text-right">{formatCurrency(balance, currency)}</td>
-                      </tr>
-                  </tfoot>
-              </table>
-            </div>
-
-            <div className="pdf-render-item" data-pdf-page-break-before="true">
-              <div className="mt-24 pt-12">
-                <div className="flex flex-col items-start space-y-8">
-                    <div className="flex flex-col items-center text-sm w-1/3 text-left">
-                        <h3 className="font-bold mb-2 self-start">Engineer Signature</h3>
-                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2 self-start ml-0">
-                            {report.engineerSignature && <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />}
-                        </div>
-                        {engineer && (
-                            <div className="pt-2 text-center mt-2 w-48 mx-auto self-start ml-0">
-                                <p className="font-medium leading-none text-black">{engineer.firstName} {engineer.lastName || ''}</p>
-                                <div className="mt-4 border-t w-full border-black"></div>
-                                <p className="text-xs">Signature</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-                <div className="mt-8 text-xs">
-                   <p>Report ID: {report.reportId || 'N/A'}</p>
-                   <p>Financial report for the month of {currentMonthYear}</p>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
     </>
   );
 }
+
+    
