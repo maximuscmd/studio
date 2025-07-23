@@ -91,7 +91,7 @@ export default function ExpenseReportPreviewPage() {
     await Promise.all([...imagePromises, document.fonts.ready]);
     await new Promise(resolve => setTimeout(resolve, 500)); 
   
-    const pdf = new jsPDF('p', 'a4');
+    const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
@@ -100,13 +100,13 @@ export default function ExpenseReportPreviewPage() {
     let currentY = MARGIN_MM;
     let pageNumber = 1;
   
-    const addElementToPdf = async (element: HTMLElement, isTableFooter: boolean = false) => {
+    const addElementToPdf = async (element: HTMLElement) => {
         const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
         const imgData = canvas.toDataURL('image/png', 1.0);
         const imgProps = pdf.getImageProperties(imgData);
         const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
 
-        if (!isTableFooter && currentY > MARGIN_MM && currentY + scaledHeight > pageContentHeight + MARGIN_MM) {
+        if (currentY > MARGIN_MM && currentY + scaledHeight > pageContentHeight + MARGIN_MM) {
             pdf.addPage();
             pageNumber++;
             currentY = MARGIN_MM;
@@ -118,7 +118,7 @@ export default function ExpenseReportPreviewPage() {
   
     const nodesToProcess = Array.from(container.querySelectorAll<HTMLElement>('[data-pdf-render-item]'));
     for (const element of nodesToProcess) {
-      await addElementToPdf(element, element.dataset.pdfRenderItem === 'table-footer');
+      await addElementToPdf(element);
     }
   
     const totalPages = pdf.getNumberOfPages();
@@ -400,7 +400,7 @@ export default function ExpenseReportPreviewPage() {
             </div>
             
             {report.engineerSignature && (
-                <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+                <div className="pdf-page-render bg-white shadow-lg mx-auto mt-4" style={{width: '21cm', minHeight: '29.7cm'}}>
                     <div className="p-12">
                         <div className="pt-16">
                             <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
@@ -486,26 +486,35 @@ export default function ExpenseReportPreviewPage() {
                 </div>
 
                 {/* Transaction Table Block */}
-                <div data-pdf-render-item>
-                    <div className="p-12">
-                      <div className="p-1">
-                        <section>
-                             <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
-                             <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                                <thead><tr className="border-b"><th className="py-2 px-1 font-bold">Description</th><th className="py-2 px-1 font-bold">Category</th><th className="py-2 px-1 font-bold">Type</th><th className="py-2 px-1 font-bold text-right">Amount</th></tr></thead>
-                                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                                    <tbody key={`pdf-date-${dateKey}`}><tr className="bg-gray-100"><td colSpan={4} className="py-1 px-1 font-semibold">{safeFormatDate(dateKey, 'PPP')}</td></tr>
-                                    {groupedTransactions[dateKey].map((tx, index) => (<tr key={`pdf-tx-${dateKey}-${index}`} className="border-b"><td className="py-2 px-1">{tx.title}</td><td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td><td className="py-2 px-1 capitalize">{tx.type}</td><td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td></tr>))}
-                                    </tbody>
-                                ))}
-                             </table>
-                        </section>
-                      </div>
-                    </div>
-                </div>
+                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                    <React.Fragment key={`pdf-date-group-${dateKey}`}>
+                        <div data-pdf-render-item>
+                            <div className="p-12">
+                                <div className="p-1">
+                                    <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                                        <thead>
+                                            <tr className="bg-gray-100"><th colSpan={4} className="py-1 px-1 font-semibold">{safeFormatDate(dateKey, 'PPP')}</th></tr>
+                                            <tr className="border-b"><th className="py-2 px-1 font-bold">Description</th><th className="py-2 px-1 font-bold">Category</th><th className="py-2 px-1 font-bold">Type</th><th className="py-2 px-1 font-bold text-right">Amount</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            {groupedTransactions[dateKey].map((tx, index) => (
+                                                <tr key={`pdf-tx-${dateKey}-${index}`} className="border-b">
+                                                    <td className="py-2 px-1">{tx.title}</td>
+                                                    <td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td>
+                                                    <td className="py-2 px-1 capitalize">{tx.type}</td>
+                                                    <td className={`py-2 px-1 text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(tx.amount, tx.currency)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </React.Fragment>
+                 ))}
                 
                 {/* Table Footer/Summary Block */}
-                <div data-pdf-render-item data-pdf-render-item-type="table-footer">
+                <div data-pdf-render-item>
                     <div className="p-12 pt-4">
                       <div className="p-1">
                          <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
@@ -556,4 +565,3 @@ export default function ExpenseReportPreviewPage() {
   );
 }
 
-    
