@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Home, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Edit, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Home, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Edit, UploadCloud, FileText } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -41,6 +41,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { SignatureDialog } from '@/components/signature-dialog';
 import * as xlsx from 'xlsx';
 import { extractTransactionsFromExcel, type ExtractTransactionsOutput } from '@/ai/flows/extract-transactions-from-excel-flow';
+import pdf from 'pdf-parse/lib/pdf-parse';
+import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
+
 
 const defaultTransaction = {
     title: '',
@@ -65,7 +68,8 @@ export default function NewExpenseReportPage() {
   const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
   const [openTypeDialog, setOpenTypeDialog] = useState<Record<number, boolean>>({});
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const excelFileInputRef = useRef<HTMLInputElement>(null);
+  const pdfFileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<ExpenseReportFormValues>({
     resolver: zodResolver(expenseReportFormSchema),
@@ -98,7 +102,7 @@ export default function NewExpenseReportPage() {
     { value: 'credit', label: 'Credit' },
   ];
 
-  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleExcelImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -152,6 +156,50 @@ export default function NewExpenseReportPage() {
     } finally {
         setIsImporting(false);
         if (event.target) event.target.value = ''; // Reset file input
+    }
+  };
+  
+   const handlePdfImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsImporting(true);
+    toast({ title: 'Importing PDF...', description: 'Reading PDF content, this may take a moment.' });
+
+    try {
+      const data = await file.arrayBuffer();
+      const pdfData = await pdf(data);
+      
+      toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
+      const result = await extractFromPdf({ pdfTextContent: pdfData.text });
+
+      if (!result || result.transactions.length === 0) {
+        toast({ title: 'Import Failed', description: 'AI could not extract any transactions from the PDF.', variant: 'destructive' });
+        return;
+      }
+      
+      const newTransactions = result.transactions.map(tx => ({
+        ...defaultTransaction,
+        ...tx,
+        date: tx.date ? new Date(tx.date) : new Date(),
+        amount: typeof tx.amount === 'number' ? tx.amount : 0,
+      }));
+        
+      replace(newTransactions);
+
+      toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
+
+    } catch (error: any) {
+      console.error("Error importing from PDF: ", error);
+      const errorMessage = error.message || 'Failed to process the PDF file.';
+      if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
+        toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again.', variant: 'destructive'});
+      } else {
+        toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
+      }
+    } finally {
+      setIsImporting(false);
+      if (event.target) event.target.value = ''; // Reset file input
     }
   };
 
@@ -353,18 +401,29 @@ export default function NewExpenseReportPage() {
                     <div>
                         <CardTitle>Transactions</CardTitle>
                         <CardDescription>
-                            Add transactions or import from an Excel file.
+                            Add transactions or import from a file.
                         </CardDescription>
                     </div>
-                    <div>
+                    <div className='flex gap-2'>
+                         <input
+                            type="file"
+                            ref={pdfFileInputRef}
+                            className="hidden"
+                            accept="application/pdf"
+                            onChange={handlePdfImport}
+                        />
+                         <Button type="button" variant="outline" onClick={() => pdfFileInputRef.current?.click()} disabled={isImporting}>
+                             {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
+                            Import from PDF
+                        </Button>
                         <input
                             type="file"
-                            ref={fileInputRef}
+                            ref={excelFileInputRef}
                             className="hidden"
                             accept=".xlsx, .xls"
-                            onChange={handleFileImport}
+                            onChange={handleExcelImport}
                         />
-                        <Button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
+                        <Button type="button" onClick={() => excelFileInputRef.current?.click()} disabled={isImporting}>
                              {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
                             Import from Excel
                         </Button>
@@ -388,7 +447,7 @@ export default function NewExpenseReportPage() {
                                 {fields.length === 0 && (
                                     <TableRow>
                                         <TableCell colSpan={7} className="h-24 text-center">
-                                            No transactions yet. Add one or import from Excel.
+                                            No transactions yet. Add one or import from a file.
                                         </TableCell>
                                     </TableRow>
                                 )}
