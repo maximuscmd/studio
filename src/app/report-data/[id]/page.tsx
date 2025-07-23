@@ -44,19 +44,17 @@ export default function ReportPreviewPage() {
     setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
     
-    // --- Pre-computation checks ---
     const images = Array.from(container.querySelectorAll('img'));
     const imagePromises = images.map(img => {
         if (img.complete) return Promise.resolve();
         return new Promise(resolve => {
             img.onload = resolve;
-            img.onerror = resolve; // Resolve on error too to not block forever
+            img.onerror = resolve; 
         });
     });
     
     await Promise.all([ ...imagePromises, document.fonts.ready ]);
     await new Promise(resolve => setTimeout(resolve, 300));
-    // --- End of pre-computation ---
 
     const pdf = new jsPDF('p', 'mm', 'a4');
     const A4_WIDTH_MM = 210;
@@ -66,38 +64,32 @@ export default function ReportPreviewPage() {
     const PAGE_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_MM * 2;
     
     const pageNodes = container.querySelectorAll('.pdf-page-render');
+    let pageIndex = 0;
 
-    for (let i = 0; i < pageNodes.length; i++) {
-        const pageNode = pageNodes[i] as HTMLElement;
-        if (i > 0) {
-            pdf.addPage();
+    for (const pageNode of Array.from(pageNodes)) {
+      const canvas = await html2canvas(pageNode as HTMLElement, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfImageHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
+
+      let consumedHeight = 0;
+
+      while (consumedHeight < pdfImageHeight) {
+        if (pageIndex > 0) {
+          pdf.addPage();
         }
-
-        const canvas = await html2canvas(pageNode, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-            logging: false,
-        });
         
-        const imgData = canvas.toDataURL('image/png');
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfImageHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
-
-        let heightLeft = pdfImageHeight;
-        let position = 0;
-
-        // Add the first page (or part of it)
-        pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, CONTENT_WIDTH_MM, pdfImageHeight);
-        heightLeft -= PAGE_CONTENT_HEIGHT_MM;
-
-        // Add more pages if the content is taller than one page
-        while (heightLeft > 0) {
-            position += PAGE_CONTENT_HEIGHT_MM;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, -position + MARGIN_MM, CONTENT_WIDTH_MM, pdfImageHeight);
-            heightLeft -= PAGE_CONTENT_HEIGHT_MM;
-        }
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, -consumedHeight + MARGIN_MM, CONTENT_WIDTH_MM, pdfImageHeight);
+        
+        consumedHeight += PAGE_CONTENT_HEIGHT_MM;
+        pageIndex++;
+      }
     }
     
     const totalPages = pdf.getNumberOfPages();
@@ -244,7 +236,7 @@ export default function ReportPreviewPage() {
                 </section>
                 
                 {allWorkEntries.map((work, workIndex) => (
-                    <div className="mt-8 space-y-6" key={`work-${workIndex}`}>
+                    <div className="mt-8 space-y-6 break-inside-avoid" key={`work-${workIndex}`}>
                         <div className="border-t border-gray-200"></div>
                         <section>
                             <div className="flex justify-between items-start mb-4">
