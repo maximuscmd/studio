@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -96,26 +96,29 @@ export default function ExpenseReportPreviewPage() {
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
     const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
+    const pageContentHeight = A4_HEIGHT_MM - MARGIN_MM * 2;
     let currentY = MARGIN_MM;
+    let pageNumber = 1;
   
-    const addContent = async (element: HTMLElement) => {
-      const canvas = await html2canvas(element, { scale: 3, backgroundColor: '#ffffff', logging: false, useCORS: true });
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const imgProps = pdf.getImageProperties(imgData);
-      const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
-  
-      if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
-        pdf.addPage();
-        currentY = MARGIN_MM;
-      }
-      
-      pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
-      currentY += scaledHeight + 2; 
+    const addElementToPdf = async (element: HTMLElement, isTableFooter: boolean = false) => {
+        const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const imgProps = pdf.getImageProperties(imgData);
+        const scaledHeight = (imgProps.height * CONTENT_WIDTH_MM) / imgProps.width;
+
+        if (!isTableFooter && currentY > MARGIN_MM && currentY + scaledHeight > pageContentHeight + MARGIN_MM) {
+            pdf.addPage();
+            pageNumber++;
+            currentY = MARGIN_MM;
+        }
+
+        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
+        currentY += scaledHeight;
     };
   
     const nodesToProcess = Array.from(container.querySelectorAll<HTMLElement>('[data-pdf-render-item]'));
     for (const element of nodesToProcess) {
-      await addContent(element);
+      await addElementToPdf(element, element.dataset.pdfRenderItem === 'table-footer');
     }
   
     const totalPages = pdf.getNumberOfPages();
@@ -421,10 +424,12 @@ export default function ExpenseReportPreviewPage() {
         </div>
 
         {/* Hidden container for PDF rendering logic */}
-        <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 bg-white" style={{ width: '21cm' }}>
+        <div ref={pdfContainerRef} className="fixed -z-[9999] -left-[9999px] top-0 opacity-0 bg-white" style={{ width: '21cm' }}>
             <div className="font-sans">
-                <div data-pdf-render-item className="p-12">
-                     <div className="p-1">
+                {/* Header Block */}
+                <div data-pdf-render-item>
+                    <div className="p-12 pb-8">
+                      <div className="p-1">
                         <header className="flex flex-row justify-between items-start pb-4">
                             <div className="flex items-center gap-4">
                                 {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -445,38 +450,76 @@ export default function ExpenseReportPreviewPage() {
                                 </div>
                             </div>
                         </header>
+                      </div>
                     </div>
+                    <div className="px-12"><div className="p-1"><div className="border-t border-gray-200"></div></div></div>
                 </div>
 
-                <div data-pdf-render-item className="px-12"><div className="p-1"><div className="border-t border-gray-200"></div></div></div>
-                
-                <div data-pdf-render-item className="p-12">
-                    <div className="p-1">
+                {/* Details Block */}
+                <div data-pdf-render-item>
+                    <div className="p-12 pt-8">
+                      <div className="p-1">
                         <section className="grid grid-cols-2 gap-6 text-sm">
-                            {client && (<div><h3 className="font-semibold text-gray-800 mb-2">Client</h3><div className="pl-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{client.name}</p>{client.address && <p>{client.address}</p>}{client.email && <p>{client.email}</p>}</div></div>)}
-                            {engineer && (<div className="text-right"><h3 className="font-semibold text-gray-800 flex justify-end items-center gap-2 mb-2">Engineer</h3><div className="pr-6 text-gray-600 space-y-1"><p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>{engineer.specialization && <p>{engineer.specialization}</p>}{engineer.email && <p>{engineer.email}</p>}</div></div>)}
+                            {client && (
+                                <div>
+                                    <h3 className="font-semibold text-gray-800 flex items-center gap-2 mb-2"><Building className="h-4 w-4 text-muted-foreground"/> Client</h3>
+                                    <div className="pl-6 text-gray-600 space-y-1">
+                                        <p className="font-medium text-gray-900">{client.name}</p>
+                                        {client.address && <p>{client.address}</p>}
+                                        {client.email && <p>{client.email}</p>}
+                                    </div>
+                                </div>
+                            )}
+                            {engineer && (
+                                <div className="text-right">
+                                    <h3 className="font-semibold text-gray-800 flex items-center justify-end gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Engineer</h3>
+                                    <div className="pr-6 text-gray-600 space-y-1">
+                                        <p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>
+                                        {engineer.specialization && <p>{engineer.specialization}</p>}
+                                        {engineer.email && <p>{engineer.email}</p>}
+                                    </div>
+                                </div>
+                            )}
                         </section>
+                      </div>
                     </div>
                 </div>
 
-                <div data-pdf-render-item className="p-12">
-                     <div className="p-1">
-                        <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
-                            <thead><tr className="border-b"><th className="py-2 px-1 font-bold">Description</th><th className="py-2 px-1 font-bold">Category</th><th className="py-2 px-1 font-bold">Type</th><th className="py-2 px-1 font-bold text-right">Amount</th></tr></thead>
-                            {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
-                                <tbody key={`pdf-date-${dateKey}`}><tr className="bg-gray-100"><td colSpan={4} className="py-1 px-1 font-semibold">{safeFormatDate(dateKey, 'PPP')}</td></tr>
-                                {groupedTransactions[dateKey].map((tx, index) => (<tr key={`pdf-tx-${dateKey}-${index}`} className="border-b"><td className="py-2 px-1">{tx.title}</td><td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td><td className="py-2 px-1 capitalize">{tx.type}</td><td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td></tr>))}
-                                </tbody>
-                            ))}
-                            <tfoot>
+                {/* Transaction Table Block */}
+                <div data-pdf-render-item>
+                    <div className="p-12">
+                      <div className="p-1">
+                        <section>
+                             <h3 className="text-lg font-semibold text-gray-800 mb-4">Transactions</h3>
+                             <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                                <thead><tr className="border-b"><th className="py-2 px-1 font-bold">Description</th><th className="py-2 px-1 font-bold">Category</th><th className="py-2 px-1 font-bold">Type</th><th className="py-2 px-1 font-bold text-right">Amount</th></tr></thead>
+                                {groupedTransactions && Object.keys(groupedTransactions).sort().map(dateKey => (
+                                    <tbody key={`pdf-date-${dateKey}`}><tr className="bg-gray-100"><td colSpan={4} className="py-1 px-1 font-semibold">{safeFormatDate(dateKey, 'PPP')}</td></tr>
+                                    {groupedTransactions[dateKey].map((tx, index) => (<tr key={`pdf-tx-${dateKey}-${index}`} className="border-b"><td className="py-2 px-1">{tx.title}</td><td className="py-2 px-1">{getCategoryName(tx.categoryId)}</td><td className="py-2 px-1 capitalize">{tx.type}</td><td className="py-2 px-1 text-right">{formatCurrency(tx.amount, tx.currency)}</td></tr>))}
+                                    </tbody>
+                                ))}
+                             </table>
+                        </section>
+                      </div>
+                    </div>
+                </div>
+                
+                {/* Table Footer/Summary Block */}
+                <div data-pdf-render-item data-pdf-render-item-type="table-footer">
+                    <div className="p-12 pt-4">
+                      <div className="p-1">
+                         <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
+                             <tfoot>
                                 <tr className="border-t-2 border-black"><td colSpan={3} className="py-2 px-1 text-right font-bold">Total Credit</td><td className="py-2 px-1 text-right text-green-600">{formatCurrency(totalCredit, currency)}</td></tr>
                                 <tr><td colSpan={3} className="py-2 px-1 text-right font-bold">Total Debit</td><td className="py-2 px-1 text-right text-red-600">{formatCurrency(totalDebit, currency)}</td></tr>
                                 <tr className="border-t font-bold"><td colSpan={3} className="py-2 px-1 text-right">Balance</td><td className="py-2 px-1 text-right">{formatCurrency(balance, currency)}</td></tr>
-                            </tfoot>
-                        </table>
+                             </tfoot>
+                         </table>
+                      </div>
                     </div>
                 </div>
 
+                 {/* Authorization Block */}
                  {report.engineerSignature && (
                     <div data-pdf-render-item className="break-before-page p-12">
                          <div className="p-1">
