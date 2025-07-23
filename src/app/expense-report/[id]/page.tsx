@@ -67,7 +67,7 @@ export default function ExpenseReportPreviewPage() {
 
   const handleSaveAsPdf = async () => {
     if (!report || !pdfContainerRef.current) return;
-
+    
     setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
 
@@ -79,56 +79,60 @@ export default function ExpenseReportPreviewPage() {
         const MARGIN_Y_MM = 20;
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_X_MM * 2;
         const MAX_CONTENT_HEIGHT_MM = A4_HEIGHT_MM - MARGIN_Y_MM * 2;
-
         const renderScale = 2;
+
         let currentY = MARGIN_Y_MM;
 
-        const addContent = async (element: HTMLElement, isChunk = false) => {
-          const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
-          const imgData = canvas.toDataURL('image/png');
-          const imgWidth = canvas.width;
-          const imgHeight = canvas.height;
-          const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
+        const addContentToPage = async (element: HTMLElement) => {
+            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
 
-          if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-             if(scaledHeight <= MAX_CONTENT_HEIGHT_MM) {
+            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM && currentY > MARGIN_Y_MM) {
                 pdf.addPage();
                 currentY = MARGIN_Y_MM;
+            }
 
-                // Add header again on new page for tables
-                if (isChunk) {
-                    const headerElement = pdfContainerRef.current?.querySelector('[data-pdf-render="header"]');
-                    const tableHeaderElement = pdfContainerRef.current?.querySelector('[data-pdf-table-header="true"]');
-                    if (headerElement) await addContent(headerElement as HTMLElement);
-                    if (tableHeaderElement) await addContent(tableHeaderElement as HTMLElement);
-                }
-
-             }
-          }
-
-          pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-          currentY += scaledHeight;
+            pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+            currentY += scaledHeight;
         };
 
         const headerElement = pdfContainerRef.current.querySelector('[data-pdf-render="header"]');
-        if (headerElement) await addContent(headerElement as HTMLElement);
+        if (headerElement) await addContentToPage(headerElement as HTMLElement);
 
         const detailsElement = pdfContainerRef.current.querySelector('[data-pdf-render="details"]');
-        if (detailsElement) await addContent(detailsElement as HTMLElement);
+        if (detailsElement) await addContentToPage(detailsElement as HTMLElement);
         
         const tableHeaderElement = pdfContainerRef.current.querySelector('[data-pdf-table-header="true"]');
-        if (tableHeaderElement) await addContent(tableHeaderElement as HTMLElement);
+        const tableHeaderCanvas = tableHeaderElement ? await html2canvas(tableHeaderElement as HTMLElement, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true }) : null;
         
-        const tableBodyElements = pdfContainerRef.current.querySelectorAll('[data-pdf-table-body-chunk="true"]');
-        for (const element of Array.from(tableBodyElements)) {
-            await addContent(element as HTMLElement, true);
+        if (tableHeaderElement) await addContentToPage(tableHeaderElement as HTMLElement);
+
+        const tableBodyChunks = pdfContainerRef.current.querySelectorAll('[data-pdf-table-body-chunk="true"]');
+
+        for (const chunk of Array.from(tableBodyChunks)) {
+            const chunkEl = chunk as HTMLElement;
+            const chunkCanvas = await html2canvas(chunkEl, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
+            const chunkHeight = (chunkCanvas.height * CONTENT_WIDTH_MM) / chunkCanvas.width;
+            
+            if (currentY + chunkHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
+                pdf.addPage();
+                currentY = MARGIN_Y_MM;
+
+                if (headerElement) await addContentToPage(headerElement as HTMLElement);
+                if (tableHeaderElement) await addContentToPage(tableHeaderElement as HTMLElement);
+            }
+            
+            await addContentToPage(chunkEl);
         }
         
         const tableFooterElement = pdfContainerRef.current.querySelector('[data-pdf-table-footer="true"]');
-        if (tableFooterElement) await addContent(tableFooterElement as HTMLElement);
+        if (tableFooterElement) await addContentToPage(tableFooterElement as HTMLElement);
 
         const signatureElement = pdfContainerRef.current.querySelector('[data-pdf-render="signature"]');
-        if (signatureElement) await addContent(signatureElement as HTMLElement);
+        if (signatureElement) await addContentToPage(signatureElement as HTMLElement);
         
         const totalPages = pdf.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
