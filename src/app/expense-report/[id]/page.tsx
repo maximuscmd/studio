@@ -30,7 +30,7 @@ import { usePdfArchive } from '@/contexts/pdf-archive-context';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
-  const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
+  const { reports: expenseReports, loading: expenseLoading, updateReport: updateExpenseReport } = useExpenseReports();
   const { addPdf, updatePdf } = usePdfArchive();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
@@ -84,7 +84,7 @@ export default function ExpenseReportPreviewPage() {
     const A4_HEIGHT_MM = 297;
     const MARGIN_MM = 15;
     const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
-    const renderScale = 2; // For better quality
+    const renderScale = 2;
 
     let currentY = MARGIN_MM;
 
@@ -95,7 +95,7 @@ export default function ExpenseReportPreviewPage() {
         const imgHeight = canvas.height;
         let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
         
-        if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+        if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
             pdf.addPage();
             currentY = MARGIN_MM;
         }
@@ -104,14 +104,11 @@ export default function ExpenseReportPreviewPage() {
         currentY += scaledHeight;
     };
     
-    // Process each child element marked for PDF rendering
     const elementsToRender = Array.from(pdfContainer.querySelectorAll<HTMLElement>('.pdf-render-item'));
     for (const element of elementsToRender) {
-      if (element.hasAttribute('data-pdf-page-break-before')) {
-          if (currentY > MARGIN_MM) {
-              pdf.addPage();
-              currentY = MARGIN_MM;
-          }
+      if (element.hasAttribute('data-pdf-page-break-before') && currentY > MARGIN_MM) {
+          pdf.addPage();
+          currentY = MARGIN_MM;
       }
       await addContent(element);
     }
@@ -158,6 +155,8 @@ export default function ExpenseReportPreviewPage() {
           const { pdf, fileName } = await generatePdfData();
           const pdfDataUrl = pdf.output('datauristring');
           
+          await updateExpenseReport(report.id, { folderId: report.folderId });
+
           const newPdf = await addPdf({
               name: fileName,
               dataUrl: pdfDataUrl,
@@ -165,8 +164,8 @@ export default function ExpenseReportPreviewPage() {
           });
 
           toast({ title: 'PDF Saved to Archive', description: `A copy of the PDF has been saved.` });
-          setPdfToMove(newPdf.id); // Set the PDF to be moved
-          setIsMoveDialogOpen(true); // Open folder dialog after saving
+          setPdfToMove(newPdf.id);
+          setIsMoveDialogOpen(true);
       } catch (error) {
           console.error("Error saving PDF to archive:", error);
           toast({ title: 'Error', description: 'Failed to save PDF to archive.', variant: 'destructive' });
@@ -177,11 +176,13 @@ export default function ExpenseReportPreviewPage() {
   };
 
   const handleMoveToFolder = async (folderId: string | null) => {
-    if (!pdfToMove) return;
+    if (!pdfToMove || !report) return;
     setIsMoveDialogOpen(false);
     setIsSaving(true);
     try {
         await updatePdf(pdfToMove, { folderId: folderId ?? undefined });
+        await updateExpenseReport(report.id, { folderId: folderId ?? undefined });
+
         toast({
             title: 'PDF Moved',
             description: `PDF has been moved to the selected folder.`,
@@ -399,8 +400,10 @@ export default function ExpenseReportPreviewPage() {
         isMoving={isSaving}
     />
 
-    {/* Hidden container for PDF rendering */}
     <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white font-sans text-black" style={{ width: '794px' }}>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bebas+Neue&family=Caveat&family=Cormorant+Garamond:wght@400;700&family=Dancing+Script&family=Inconsolata&family=Indie+Flower&family=Inter:wght@400;500;700&family=Lato:wght@400;700&family=Lobster&family=Lora&family=Merriweather&family=Montserrat&family=Nunito&family=Open+Sans&family=Oswald&family=PT+Serif&family=Pacifico&family=Playfair+Display:wght@400;700&family=Poppins&family=Raleway&family=Roboto+Mono:wght@400;700&family=Roboto:wght@400;700&family=Space+Grotesk:wght@400;700&family=Space+Mono&display=swap" rel="stylesheet" />
       <div ref={pdfContainerRef}>
         {report && (
           <>
@@ -528,5 +531,3 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-
-    
