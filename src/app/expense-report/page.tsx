@@ -12,6 +12,7 @@ import type { ExpenseReport } from '@/lib/schema';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ExpenseReportCard = ({ report, onDelete }: { report: ExpenseReport, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
@@ -138,27 +139,48 @@ export default function ExpenseReportPage() {
                     </Link>
                 </Button>
             </div>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Job Expense Overview</CardTitle>
-                    <CardDescription>Summary of expenses categorized by job or project.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {loading ? (
-                        renderLoadingSkeleton()
-                    ) : reports.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {reports.map(report => (
-                                <ExpenseReportCard key={report.id} report={report} onDelete={deleteReport} />
-                            ))}
-                        </div>
-                    ) : (
-                         <div className="text-center py-12">
-                            <p className="text-muted-foreground">No expense reports found. Click "New Report" to get started.</p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+             <Tabs defaultValue="report-expense">
+              <TabsList className="grid w-full grid-cols-2 md:w-1/3">
+                <TabsTrigger value="expense">Expense</TabsTrigger>
+                <TabsTrigger value="report-expense">Report Expense</TabsTrigger>
+              </TabsList>
+              <TabsContent value="expense">
+                 <Card>
+                  <CardHeader>
+                      <CardTitle>Expenses</CardTitle>
+                      <CardDescription>Manage individual expense entries here.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                       <div className="text-center py-12">
+                          <p className="text-muted-foreground">This feature is coming soon.</p>
+                      </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="report-expense">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Job Expense Overview</CardTitle>
+                        <CardDescription>Summary of expenses categorized by job or project.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {loading ? (
+                            renderLoadingSkeleton()
+                        ) : reports.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {reports.map(report => (
+                                    <ExpenseReportCard key={report.id} report={report} onDelete={deleteReport} />
+                                ))}
+                            </div>
+                        ) : (
+                             <div className="text-center py-12">
+                                <p className="text-muted-foreground">No expense reports found. Click "New Report" to get started.</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
         </main>
     );
 }
