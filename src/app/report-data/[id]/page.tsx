@@ -81,8 +81,8 @@ export default function ReportPreviewPage() {
         });
 
         const imgData = canvas.toDataURL('image/png', 1.0);
-        const pageHeightMM = (canvas.height * A4_WIDTH_MM) / canvas.width;
-        let finalHeight = pageHeightMM > A4_HEIGHT_MM ? A4_HEIGHT_MM - (MARGIN_MM * 2) : pageHeightMM;
+        const pageHeightMM = (canvas.height * (A4_WIDTH_MM - MARGIN_MM * 2)) / canvas.width;
+        let finalHeight = pageHeightMM > (A4_HEIGHT_MM - MARGIN_MM * 2) ? (A4_HEIGHT_MM - MARGIN_MM * 2) : pageHeightMM;
 
         pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, A4_WIDTH_MM - (MARGIN_MM * 2), finalHeight);
     }
@@ -194,9 +194,9 @@ export default function ReportPreviewPage() {
             </div>
         </header>
 
-        <div className="w-full max-w-[8.5in] mx-auto" ref={pdfContainerRef}>
+        <div className="w-full" ref={pdfContainerRef}>
             {/* Page 1: Header, Client Info, First Work Entry */}
-            <div className="pdf-page-render bg-white shadow-lg my-8 p-[1in] min-h-[11in]">
+            <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8" style={{width: '21cm', minHeight: '29.7cm'}}>
                 
                 <header className="flex flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
                     <div className="flex items-center gap-4">
@@ -281,7 +281,7 @@ export default function ReportPreviewPage() {
             {/* Attachments Pages */}
             {report.works?.flatMap(work => work.activities || []).flatMap(activity => activity.attachments || []).length > 0 &&
                 chunkAttachments(report.works?.flatMap(work => work.activities || []).flatMap(activity => activity.attachments || []), 8).map((attachmentChunk, chunkIndex) => (
-                    <div className="pdf-page-render bg-white shadow-lg my-8 p-[1in] min-h-[11in]" key={`attachment-page-${chunkIndex}`}>
+                    <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8" style={{width: '21cm', minHeight: '29.7cm'}} key={`attachment-page-${chunkIndex}`}>
                         <h3 className="font-semibold text-xl text-gray-800 mb-6">Attachments (Page {chunkIndex + 1})</h3>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
                             {attachmentChunk.map((att, attIndex) => (
@@ -303,7 +303,7 @@ export default function ReportPreviewPage() {
 
             {/* Signature Page */}
             {(report.signature || (report.approvals && report.approvals.length > 0)) && (
-                <div className="pdf-page-render bg-white shadow-lg my-8 p-[1in] min-h-[11in] flex flex-col">
+                <div className="pdf-page-render bg-white shadow-lg my-8 mx-auto p-8 flex flex-col" style={{width: '21cm', minHeight: '29.7cm'}}>
                     <div className="flex-grow flex flex-col justify-between">
                          <div>
                             <h3 className="font-semibold text-xl text-gray-800 mb-4">Signature Authorization</h3>
