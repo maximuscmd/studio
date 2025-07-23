@@ -82,29 +82,20 @@ export default function ExpenseReportPreviewPage() {
 
     let currentY = MARGIN_Y_MM;
 
-    const addContentToPage = async (element: HTMLElement) => {
-        const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-        
-        if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
-             if (scaledHeight <= (A4_HEIGHT_MM - MARGIN_Y_MM * 2)) {
-                pdf.addPage();
-                currentY = MARGIN_Y_MM;
-             }
-        }
-        
-        pdf.addImage(imgData, 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-        currentY += scaledHeight;
-    };
-
     const renderElements = Array.from(pdfContainerRef.current.querySelectorAll<HTMLElement>('[data-pdf-render="true"]'));
     
-    for (let i = 0; i < renderElements.length; i++) {
-        const element = renderElements[i];
-        await addContentToPage(element);
+    for (const element of renderElements) {
+        const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', useCORS: true });
+        const imgHeight = canvas.height;
+        let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / canvas.width;
+        
+        if (currentY > MARGIN_Y_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_Y_MM) {
+            pdf.addPage();
+            currentY = MARGIN_Y_MM;
+        }
+        
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', MARGIN_X_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
+        currentY += scaledHeight;
     }
 
     const totalPages = pdf.getNumberOfPages();
@@ -546,3 +537,5 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
+
+    
