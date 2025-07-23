@@ -75,62 +75,67 @@ export default function ExpenseReportPreviewPage() {
   }, {} as Record<string, Transaction[]>);
 
   const generatePdfData = async (): Promise<{ pdf: jsPDF, fileName: string }> => {
-    if (!report || !pdfContainerRef.current) throw new Error("Report data or PDF container not available");
-  
-    const pdfContainer = pdfContainerRef.current;
-    
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const A4_WIDTH_MM = 210;
-    const A4_HEIGHT_MM = 297;
-    const MARGIN_MM = 15;
-    const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
-    const renderScale = 2;
-
-    let currentY = MARGIN_MM;
-
-    const addContent = async (element: HTMLElement) => {
-        const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        let scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
-        
-        if (currentY > MARGIN_MM && currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
-            pdf.addPage();
-            currentY = MARGIN_MM;
-        }
-        
-        pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-        currentY += scaledHeight;
-    };
-    
-    const elementsToRender = Array.from(pdfContainer.querySelectorAll<HTMLElement>('.pdf-render-item'));
-    for (const element of elementsToRender) {
-      if (element.hasAttribute('data-pdf-page-break-before') && currentY > MARGIN_MM) {
-          pdf.addPage();
-          currentY = MARGIN_MM;
-      }
-      await addContent(element);
+    if (!report || !pdfContainerRef.current) {
+        throw new Error("Report data or PDF container not available");
     }
-  
-    const totalPages = pdf.getNumberOfPages();
+
+    const pdfContainer = pdfContainerRef.current;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const margin = 15; // in mm
+    const contentWidth = pdfWidth - margin * 2;
+
+    const canvas = await html2canvas(pdfContainer, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        backgroundColor: '#ffffff'
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+    
+    // Calculate the height of the image in the PDF's units (mm)
+    const ratio = imgHeight / imgWidth;
+    const imgHeightInPdf = contentWidth * ratio;
+
+    // Calculate how many pages are needed
+    const pageContentHeight = pdfHeight - margin * 2;
+    const totalPages = Math.ceil(imgHeightInPdf / pageContentHeight);
+    
+    let heightLeft = imgHeightInPdf;
+    let position = 0;
+
+    // Add the first page
+    pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeightInPdf);
+    heightLeft -= pageContentHeight;
+
+    // Add subsequent pages if needed
+    for (let i = 2; i <= totalPages; i++) {
+        position = -(pageContentHeight * (i - 1));
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, imgHeightInPdf);
+    }
+    
+    // Add footers to all pages
     for (let i = 1; i <= totalPages; i++) {
         pdf.setPage(i);
         pdf.setFontSize(8);
         pdf.setTextColor(150);
         
         const codeText = `Report ID: ${report.reportId || 'N/A'}`;
-        pdf.text(codeText, MARGIN_MM, A4_HEIGHT_MM - (MARGIN_MM / 2));
+        pdf.text(codeText, margin, pdfHeight - (margin / 2));
         
         const pageText = `Page ${i} of ${totalPages}`;
         const pageTextWidth = pdf.getStringUnitWidth(pageText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(pageText, A4_WIDTH_MM - MARGIN_MM - pageTextWidth, A4_HEIGHT_MM - (MARGIN_MM / 2));
+        pdf.text(pageText, pdfWidth - margin - pageTextWidth, pdfHeight - (margin / 2));
     }
-  
+
     const fileName = `${report.reportId || 'expense-report'}_${format(new Date(), 'yyyyMMddHHmmss')}.pdf`;
     return { pdf, fileName };
   };
-
+  
   const handleSaveAndDownload = async () => {
     setIsSaving(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created for download.' });
@@ -402,10 +407,15 @@ export default function ExpenseReportPreviewPage() {
 
     {/* Hidden container for PDF rendering */}
     <div className="fixed -z-[9999] -left-[9999px] top-0 bg-white" style={{ width: '794px' }}>
-      <div ref={pdfContainerRef} className='font-sans text-black'>
+      <div ref={pdfContainerRef} className='font-sans text-black p-8'>
+         <style>
+          {`
+            @import url('https://fonts.googleapis.com/css2?family=${branding.fontFamily.replace(/ /g, '+')}:wght@400;700&display=swap');
+          `}
+        </style>
         {report && (
           <>
-            <div className="pdf-render-item p-8">
+            <div className="pdf-render-item">
               <header className="flex justify-between items-start mb-8">
                 <div className="flex items-center gap-4">
                   {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -426,11 +436,11 @@ export default function ExpenseReportPreviewPage() {
               </header>
             </div>
 
-            <div className="pdf-render-item p-8 pt-0">
+            <div className="pdf-render-item">
               <div className="border-t my-8"></div>
             </div>
             
-            <div className="pdf-render-item p-8">
+            <div className="pdf-render-item">
               <div className="grid grid-cols-2 gap-6 text-sm mb-8">
                   <div>
                       <h3 className="font-bold mb-1">Client</h3>
@@ -455,7 +465,7 @@ export default function ExpenseReportPreviewPage() {
               </div>
             </div>
             
-            <div className="pdf-render-item p-8">
+            <div className="pdf-render-item">
               <table className="w-full text-left text-sm" style={{borderCollapse: 'collapse'}}>
                   <thead>
                       <tr className="border-b">
@@ -499,7 +509,7 @@ export default function ExpenseReportPreviewPage() {
               </table>
             </div>
 
-            <div className="pdf-render-item p-8" data-pdf-page-break-before="true">
+            <div className="pdf-render-item" data-pdf-page-break-before="true">
               <div className="mt-24 pt-12">
                 <div className="flex flex-col items-start space-y-8">
                     <div className="flex flex-col items-center text-sm w-1/3 text-left">
