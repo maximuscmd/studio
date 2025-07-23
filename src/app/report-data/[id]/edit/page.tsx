@@ -17,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
-import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData, type Client, activitySchema } from '@/lib/schema';
+import { reportFormSchema, type Attachment, type ManualEngineer, type ReportFormData, type Client, activitySchema, workSchema } from '@/lib/schema';
 import { ArrowLeft, CalendarIcon, Check, ChevronsUpDown, PlusCircle, Trash2, Paperclip, Loader2, Eye, Edit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -32,7 +32,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 type ActivityFormValues = z.infer<typeof activitySchema>;
-
+type WorkFormValues = z.infer<typeof workSchema>;
 
 const fileToDataUri = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -234,125 +234,119 @@ const ActivityDialog = ({
 };
 
 
-const WorkEntry = ({ control, workIndex, removeWorkEntry, openPopovers, setOpenPopovers }: any) => {
+const WorkEntryDialog = ({
+    isOpen,
+    onClose,
+    onSave,
+    initialData,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+    onSave: (data: WorkFormValues) => void;
+    initialData?: WorkFormValues | null;
+}) => {
+    const form = useForm<WorkFormValues>({
+        resolver: zodResolver(workSchema),
+        defaultValues: initialData || { ...defaultWorkEntry, date: new Date() },
+    });
     const { engineers } = useEngineers();
-    const { setValue, watch, trigger } = useFormContext<ReportFormValues>();
+    const [openPopovers, setOpenPopovers] = useState<{ engineer: boolean }>({ engineer: false });
     const [dialogState, setDialogState] = useState<{ isOpen: boolean; activityIndex: number | null }>({ isOpen: false, activityIndex: null });
-    
+
+    const { control, watch, setValue, trigger } = form;
+
     const { fields: activityFields, append: appendActivity, remove: removeActivity, update: updateActivity } = useFieldArray({
         control,
-        name: `works.${workIndex}.activities`
+        name: `activities`
     });
 
-    const handleOpenDialog = (index: number | null = null) => {
-        setDialogState({ isOpen: true, activityIndex: index });
-    };
-
+    useEffect(() => {
+        if (isOpen) {
+            form.reset(initialData || { ...defaultWorkEntry, date: initialData?.date || new Date() });
+        }
+    }, [isOpen, initialData, form]);
+    
+    const handleOpenActivityDialog = (index: number | null = null) => setDialogState({ isOpen: true, activityIndex: index });
+    
     const handleSaveActivity = (data: ActivityFormValues) => {
         if (dialogState.activityIndex !== null) {
             updateActivity(dialogState.activityIndex, data);
         } else {
             appendActivity(data);
         }
-        trigger(`works.${workIndex}.activities`);
+        trigger(`activities`);
+    };
+
+    const handleDialogSave = (data: WorkFormValues) => {
+        onSave(data);
+        onClose();
     };
     
-    const currentActivities = watch(`works.${workIndex}.activities`);
-    const initialDataForDialog = dialogState.activityIndex !== null ? currentActivities?.[dialogState.activityIndex] : null;
+    const currentActivities = watch('activities');
+    const initialDataForActivityDialog = dialogState.activityIndex !== null ? currentActivities?.[dialogState.activityIndex] : null;
+
+    if (!isOpen) return null;
 
     return (
-        <div className="space-y-6 rounded-md border p-4 relative">
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                onClick={() => removeWorkEntry(workIndex)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 <FormField control={control} name={`works.${workIndex}.date`} render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Work Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)}/>
-                 <FormField control={control} name={`works.${workIndex}.machineName`} render={({ field }) => ( <FormItem><FormLabel>Machine Name (Optional)</FormLabel><FormControl><Input placeholder="e.g. CNC Machine XYZ-123" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)}/>
-            </div>
-
-             <div className="space-y-4 rounded-md border p-4 relative">
-                <h3 className="text-lg font-medium">Engineer</h3>
-                <Controller
-                control={control}
-                name={`works.${workIndex}.engineer`}
-                render={({ field: { onChange, value } }) => (
-                    <FormItem className="flex flex-col">
-                    <FormLabel>Engineer Name</FormLabel>
-                     <Popover open={openPopovers.engineer[workIndex]} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [workIndex]: isOpen}}))}>
-                        <PopoverTrigger asChild>
-                        <FormControl>
-                            <div className="relative">
-                            <Input placeholder="Type or select an engineer" value={value?.firstName || ''} onChange={(e) => { const typedValue = e.target.value; const currentEngineer = watch(`works.${workIndex}.engineer`); onChange({ ...currentEngineer, firstName: typedValue }); if (!openPopovers.engineer[workIndex]) { setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [workIndex]: true}})); } }} className="pr-10" />
-                            <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                            </div>
-                        </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command><CommandInput placeholder="Search engineer..." /><CommandList><CommandEmpty>No engineer found. You can add a new one.</CommandEmpty><CommandGroup>
-                                {engineers.map((engineer) => (
-                                <CommandItem value={`${engineer.firstName} ${engineer.lastName || ''} - ${engineer.specialization || 'No Specialization'}`} key={engineer.id} onSelect={() => { const newEngineerValue: ManualEngineer = { firstName: engineer.firstName, lastName: engineer.lastName || '', specialization: engineer.specialization || '' }; onChange(newEngineerValue); setOpenPopovers(prev => ({...prev, engineer: {...prev.engineer, [workIndex]: false}})); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", value?.firstName === engineer.firstName && value?.lastName === engineer.lastName ? "opacity-100" : "opacity-0")} />
-                                    <div className="flex flex-col"><span>{`${engineer.firstName} ${engineer.lastName || ''}`}</span>{engineer.specialization && (<span className="text-xs text-muted-foreground">{engineer.specialization}</span>)}</div>
-                                </CommandItem>
-                                ))}
-                            </CommandGroup></CommandList></Command>
-                        </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                
-                <FormField control={control} name={`works.${workIndex}.engineer.specialization`} render={({ field }) => ( <FormItem><FormLabel>Occupation/Position</FormLabel><FormControl><Input placeholder="e.g. Lead Technician" {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>)}/>
-            </div>
-            
-            <div className="space-y-4 rounded-md border p-4">
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-medium">Activities</h3>
-                    <Button type="button" variant="outline" size="sm" onClick={() => handleOpenDialog()}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Activity
-                    </Button>
-                </div>
-                <div className="space-y-2">
-                    {activityFields.map((activity, index) => (
-                        <div key={activity.id} className="flex justify-between items-center p-2 border rounded-md">
-                            <div className="flex-1 truncate pr-4">
-                                <p className="font-medium text-sm">{activity.content || "Activity not described"}</p>
-                                <p className="text-xs text-muted-foreground">
-                                    {activity.attachments?.length || 0} attachments
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-1">
-                                <Button type="button" variant="ghost" size="icon" onClick={() => handleOpenDialog(index)}>
-                                    <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeActivity(index)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </div>
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>{initialData ? 'Edit Work Entry' : 'Add New Work Entry'}</DialogTitle>
+                </DialogHeader>
+                <FormProvider {...form}>
+                <form onSubmit={form.handleSubmit(handleDialogSave)} className="flex-grow flex flex-col space-y-4 overflow-hidden">
+                    <div className="flex-grow space-y-4 overflow-y-auto pr-2">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField control={control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Work Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)}/>
+                            <FormField control={control} name="machineName" render={({ field }) => ( <FormItem><FormLabel>Machine Name (Optional)</FormLabel><FormControl><Input placeholder="e.g. CNC Machine XYZ-123" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)}/>
                         </div>
-                    ))}
-                    {activityFields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No activities added yet.</p>}
-                </div>
-                <FormField control={control} name={`works.${workIndex}.activities`} render={({ fieldState }) => (<FormMessage>{fieldState.error?.message || (fieldState.error as any)?.root?.message}</FormMessage>)}/>
-            </div>
-            {dialogState.isOpen && (
-                <ActivityDialog
-                    isOpen={dialogState.isOpen}
-                    onClose={() => setDialogState({ isOpen: false, activityIndex: null })}
-                    onSave={handleSaveActivity}
-                    initialData={initialDataForDialog}
-                />
-            )}
-             {workIndex < watch('works').length - 1 && <Separator className="my-6"/>}
-        </div>
+
+                        <div className="space-y-4 rounded-md border p-4 relative">
+                            <h3 className="text-lg font-medium">Engineer</h3>
+                            <Controller control={control} name="engineer" render={({ field: { onChange, value } }) => (
+                                <FormItem className="flex flex-col"><FormLabel>Engineer Name</FormLabel>
+                                <Popover open={openPopovers.engineer} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, engineer: isOpen}))}>
+                                    <PopoverTrigger asChild><FormControl>
+                                        <div className="relative"><Input placeholder="Type or select an engineer" value={value?.firstName || ''} onChange={(e) => { const typedValue = e.target.value; onChange({ ...(value || {}), firstName: typedValue }); if (!openPopovers.engineer) { setOpenPopovers(prev => ({...prev, engineer: true})); } }} className="pr-10" /><ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" /></div>
+                                    </FormControl></PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search engineer..." /><CommandList><CommandEmpty>No engineer found. You can add a new one.</CommandEmpty><CommandGroup>
+                                            {engineers.map((engineer) => (<CommandItem value={`${engineer.firstName} ${engineer.lastName || ''}`} key={engineer.id} onSelect={() => { const newEngineerValue: ManualEngineer = { firstName: engineer.firstName, lastName: engineer.lastName || '', specialization: engineer.specialization || '' }; onChange(newEngineerValue); setOpenPopovers(prev => ({...prev, engineer: false})); }}>
+                                                <Check className={cn("mr-2 h-4 w-4", value?.firstName === engineer.firstName && value?.lastName === engineer.lastName ? "opacity-100" : "opacity-0")} />
+                                                <div className="flex flex-col"><span>{`${engineer.firstName} ${engineer.lastName || ''}`}</span>{engineer.specialization && (<span className="text-xs text-muted-foreground">{engineer.specialization}</span>)}</div>
+                                            </CommandItem>))}
+                                    </CommandGroup></CommandList></Command></PopoverContent>
+                                </Popover><FormMessage /></FormItem>)}
+                            />
+                            <FormField control={control} name="engineer.specialization" render={({ field }) => ( <FormItem><FormLabel>Occupation/Position</FormLabel><FormControl><Input placeholder="e.g. Lead Technician" {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>)}/>
+                        </div>
+                        
+                        <div className="space-y-4 rounded-md border p-4">
+                            <div className="flex justify-between items-center mb-4"><h3 className="text-lg font-medium">Activities</h3><Button type="button" variant="outline" size="sm" onClick={() => handleOpenActivityDialog()}><PlusCircle className="mr-2 h-4 w-4" /> Add Activity</Button></div>
+                            <div className="space-y-2">
+                                {activityFields.map((activity, index) => (
+                                    <div key={activity.id} className="flex justify-between items-center p-2 border rounded-md">
+                                        <div className="flex-1 truncate pr-4"><p className="font-medium text-sm">{activity.content || "Activity not described"}</p><p className="text-xs text-muted-foreground">{activity.attachments?.length || 0} attachments</p></div>
+                                        <div className="flex items-center gap-1">
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => handleOpenActivityDialog(index)}><Edit className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeActivity(index)}><Trash2 className="h-4 w-4" /></Button>
+                                        </div>
+                                    </div>
+                                ))}
+                                {activityFields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No activities added yet.</p>}
+                            </div>
+                            <FormField control={control} name="activities" render={({ fieldState }) => (<FormMessage>{fieldState.error?.message || (fieldState.error as any)?.root?.message}</FormMessage>)}/>
+                        </div>
+                        {dialogState.isOpen && (<ActivityDialog isOpen={dialogState.isOpen} onClose={() => setDialogState({ isOpen: false, activityIndex: null })} onSave={handleSaveActivity} initialData={initialDataForActivityDialog}/>)}
+                    </div>
+
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+                        <Button type="submit">Save Work Entry</Button>
+                    </DialogFooter>
+                </form>
+                </FormProvider>
+            </DialogContent>
+        </Dialog>
     );
 };
 
@@ -362,7 +356,6 @@ export default function EditReportPage() {
   const params = useParams();
   const { toast } = useToast();
   const { clients } = useClients();
-  const { engineers } = useEngineers();
   const { reports, loading: reportsLoading, updateReport } = useReports();
   
   const [report, setReport] = useState<ReportFormData | null>(null);
@@ -370,14 +363,9 @@ export default function EditReportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [signatureDialog, setSignatureDialog] = useState<{ open: boolean, type: 'engineer' | 'client', index?: number }>({ open: false, type: 'engineer' });
-  
-  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; engineer: { [key: number]: boolean }, approval: { [key: number]: boolean } }>({
-    client: false,
-    engineer: {},
-    approval: {},
-  });
-  
+  const [openPopovers, setOpenPopovers] = useState<{ client: boolean; approval: { [key: number]: boolean } }>({ client: false, approval: {} });
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [workDialogState, setWorkDialogState] = useState<{ isOpen: boolean; workIndex: number | null }>({ isOpen: false, workIndex: null });
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -392,7 +380,7 @@ export default function EditReportPage() {
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "works",
   });
@@ -402,11 +390,12 @@ export default function EditReportPage() {
     name: "approvals",
   });
 
-  const { watch, setValue, getValues, control } = form;
+  const { watch, setValue, getValues, control, trigger } = form;
   const clientName = watch('clientName');
   const firstEngineer = watch('works.0.engineer');
   const signatureValue = watch('signature');
   const approvalsValue = watch('approvals');
+  const worksValue = watch('works');
   
   useEffect(() => {
     const client = clients.find(c => c.name.toLowerCase() === (clientName || '').toLowerCase());
@@ -513,6 +502,22 @@ export default function EditReportPage() {
     }
     setSignatureDialog({ open: false, type: 'engineer' });
   };
+  
+  const handleOpenWorkDialog = (index: number | null = null) => {
+    setWorkDialogState({ isOpen: true, workIndex: index });
+  };
+
+  const handleSaveWorkEntry = (data: WorkFormValues) => {
+    if (workDialogState.workIndex !== null) {
+      update(workDialogState.workIndex, data);
+    } else {
+      append(data);
+    }
+    trigger('works');
+  };
+  
+  const initialDataForWorkDialog = workDialogState.workIndex !== null ? worksValue?.[workDialogState.workIndex] : null;
+
 
   if (loading || !report) {
     return (
@@ -561,158 +566,60 @@ export default function EditReportPage() {
                 <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium mb-4">Client</h3>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                       <FormField
-                        control={form.control}
-                        name="clientName"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-col">
-                            <FormLabel>Company Name</FormLabel>
+                       <FormField control={form.control} name="clientName" render={({ field }) => (
+                          <FormItem className="flex flex-col"><FormLabel>Company Name</FormLabel>
                              <Popover open={openPopovers.client} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, client: isOpen}))}>
-                              <PopoverTrigger asChild>
-                                <FormControl>
-                                    <div className="relative">
-                                        <Input
-                                            placeholder="Type or select a client"
-                                            {...field}
-                                            value={field.value || ''}
-                                            onChange={(e) => {
-                                                const typedValue = e.target.value;
-                                                field.onChange(typedValue);
-                                                if (!openPopovers.client) {
-                                                     setOpenPopovers(prev => ({...prev, client: true}));
-                                                }
-                                            }}
-                                            className="pr-10"
-                                        />
-                                        <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                    </div>
-                                </FormControl>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                  <CommandInput placeholder="Search client..." />
-                                  <CommandList>
-                                    <CommandEmpty>No client found. You can add a new one.</CommandEmpty>
-                                    <CommandGroup>
-                                      {clients.map((client) => (
-                                        <CommandItem
-                                          value={client.name}
-                                          key={client.id}
-                                          onSelect={() => {
-                                            form.setValue('clientName', client.name);
-                                            setOpenPopovers(prev => ({...prev, client: false}));
-                                          }}
-                                        >
-                                          <Check
-                                            className={cn(
-                                              "mr-2 h-4 w-4",
-                                              client.name.toLowerCase() === (form.getValues('clientName') || '').toLowerCase() ? "opacity-100" : "opacity-0"
-                                            )}
-                                          />
+                              <PopoverTrigger asChild><FormControl>
+                                    <div className="relative"><Input placeholder="Type or select a client" {...field} value={field.value || ''} onChange={(e) => { const typedValue = e.target.value; field.onChange(typedValue); if (!openPopovers.client) { setOpenPopovers(prev => ({...prev, client: true})); } }} className="pr-10" /><ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" /></div>
+                                </FormControl></PopoverTrigger>
+                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search client..." /><CommandList><CommandEmpty>No client found. You can add a new one.</CommandEmpty><CommandGroup>
+                                      {clients.map((client) => (<CommandItem value={client.name} key={client.id} onSelect={() => { form.setValue('clientName', client.name); setOpenPopovers(prev => ({...prev, client: false})); }}>
+                                          <Check className={cn("mr-2 h-4 w-4", client.name.toLowerCase() === (form.getValues('clientName') || '').toLowerCase() ? "opacity-100" : "opacity-0")} />
                                           {client.name}
                                         </CommandItem>
                                       ))}
-                                    </CommandGroup>
-                                  </CommandList>
-                                </Command>
-                              </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                       <FormField
-                        control={form.control}
-                        name="reportCode"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Report Code</FormLabel>
-                            <FormControl>
-                              <Input readOnly className="bg-muted" {...field} value={field.value || ''} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                       <FormField
-                        control={form.control}
-                        name="date"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                            <FormLabel>Report Date</FormLabel>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "w-full pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                    >
-                                    {field.value ? (
-                                        format(new Date(field.value), "PPP")
-                                    ) : (
-                                        <span>Pick a date</span>
-                                    )}
+                               </CommandGroup></CommandList></Command></PopoverContent>
+                            </Popover><FormMessage /></FormItem>
+                        )}/>
+                       <FormField control={form.control} name="reportCode" render={({ field }) => (
+                          <FormItem><FormLabel>Report Code</FormLabel><FormControl><Input readOnly className="bg-muted" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                       <FormField control={form.control} name="date" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Report Date</FormLabel>
+                            <Popover><PopoverTrigger asChild><FormControl>
+                                <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                    {field.value ? (format(new Date(field.value), "PPP")) : (<span>Pick a date</span>)}
                                     <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    mode="single"
-                                    selected={field.value ? new Date(field.value) : undefined}
-                                    onSelect={field.onChange}
-                                    disabled={(date) =>
-                                    date > new Date() || date < new Date("1900-01-01")
-                                    }
-                                    initialFocus
-                                />
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                      />
-                      <FormField
-                          control={form.control}
-                          name="title"
-                          render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>Report Title</FormLabel>
-                              <FormControl>
-                              <Input placeholder="e.g. Weekly Progress Report" {...field} value={field.value || ''}/>
-                              </FormControl>
-                              <FormMessage />
-                          </FormItem>
-                          )}
-                      />
+                                </Button>
+                            </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus/></PopoverContent></Popover><FormMessage /></FormItem>
+                        )}/>
+                      <FormField control={form.control} name="title" render={({ field }) => (
+                          <FormItem><FormLabel>Report Title</FormLabel><FormControl><Input placeholder="e.g. Weekly Progress Report" {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
+                      )}/>
                      </div>
                   </div>
                   <div className="space-y-4 rounded-md border p-4">
-                      <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-medium">Work Entries</h3>
-                          <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => append({ date: getValues('date'), machineName: '', engineer: { firstName: '', lastName: '', specialization: ''}, activities:[] })}
-                          >
-                              <PlusCircle className="mr-2 h-4 w-4" />
-                              Add Work Entry
-                          </Button>
-                      </div>
-                      {fields.map((workField, workIndex) => (
-                          <WorkEntry
-                              key={workField.id}
-                              control={control}
-                              workIndex={workIndex}
-                              removeWorkEntry={remove}
-                              openPopovers={openPopovers}
-                              setOpenPopovers={setOpenPopovers}
-                          />
-                      ))}
+                    <div className="flex justify-between items-center mb-4"><h3 className="text-lg font-medium">Work Entries</h3>
+                        <Button type="button" variant="outline" size="sm" onClick={() => handleOpenWorkDialog()}>
+                            <PlusCircle className="mr-2 h-4 w-4" />Add Work Entry
+                        </Button>
+                    </div>
+                    <div className="space-y-2">
+                        {fields.map((work, index) => (
+                            <div key={work.id} className="flex justify-between items-center p-2 border rounded-md">
+                                <div className="flex-1 truncate pr-4">
+                                    <p className="font-medium text-sm">Work on {format(work.date, 'PPP')} for {work.machineName || 'N/A'}</p>
+                                    <p className="text-xs text-muted-foreground">by {work.engineer?.firstName || 'N/A'} - {work.activities?.length || 0} activities</p>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => handleOpenWorkDialog(index)}><Edit className="h-4 w-4" /></Button>
+                                    <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                                </div>
+                            </div>
+                        ))}
+                        {fields.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No work entries added yet.</p>}
+                         <FormField control={control} name="works" render={({ fieldState }) => (<FormMessage>{fieldState.error?.message}</FormMessage>)}/>
+                    </div>
                   </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4 rounded-md border p-4">
@@ -745,28 +652,12 @@ export default function EditReportPage() {
                       <div className="space-y-4 rounded-md border p-4">
                           <div className="flex justify-between items-center mb-4">
                              <h3 className="text-lg font-medium">Client Approval</h3>
-                             <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => appendApproval({ signature: '', name: '', position: ''})}
-                              >
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Approval
-                              </Button>
+                             <Button type="button" variant="outline" size="sm" onClick={() => appendApproval({ signature: '', name: '', position: ''})}><PlusCircle className="mr-2 h-4 w-4" />Add Approval</Button>
                           </div>
                           <div className="space-y-4">
                             {approvalFields.map((field, index) => (
                               <div key={field.id} className="space-y-4 rounded-md border p-4 relative">
-                                 <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                                    onClick={() => removeApproval(index)}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
+                                 <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground hover:text-destructive" onClick={() => removeApproval(index)}><Trash2 className="h-4 w-4" /></Button>
                                   <div className="flex justify-between items-center">
                                       <FormLabel>Client</FormLabel>
                                       <Button type="button" variant="outline" size="sm" onClick={() => setSignatureDialog({open: true, type: 'client', index})}>
@@ -781,72 +672,25 @@ export default function EditReportPage() {
                                       <span className="text-sm text-muted-foreground">No signature provided</span>
                                       )}
                                   </div>
-                                   <Controller
-                                      control={control}
-                                      name={`approvals.${index}.name`}
-                                      render={({ field: { onChange, value } }) => (
-                                      <FormItem className="flex flex-col">
-                                          <FormLabel>Contact Person Name</FormLabel>
+                                   <Controller control={control} name={`approvals.${index}.name`} render={({ field: { onChange, value } }) => (
+                                      <FormItem className="flex flex-col"><FormLabel>Contact Person Name</FormLabel>
                                           <Popover open={openPopovers.approval[index]} onOpenChange={(isOpen) => setOpenPopovers(prev => ({...prev, approval: {...prev.approval, [index]: isOpen}}))}>
-                                          <PopoverTrigger asChild>
-                                              <FormControl>
-                                              <div className="relative">
-                                                  <Input
-                                                  placeholder="Type or select a contact"
-                                                  value={value || ''}
-                                                  onChange={(e) => onChange(e.target.value)}
-                                                  className="pr-10"
-                                                  />
-                                                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                              </div>
-                                              </FormControl>
-                                          </PopoverTrigger>
-                                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                              <Command>
-                                              <CommandInput placeholder="Search contact..." />
-                                              <CommandList>
-                                                  <CommandEmpty>No contact found for this client.</CommandEmpty>
-                                                  <CommandGroup>
+                                          <PopoverTrigger asChild><FormControl>
+                                              <div className="relative"><Input placeholder="Type or select a contact" value={value || ''} onChange={(e) => onChange(e.target.value)} className="pr-10" /><ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" /></div>
+                                          </FormControl></PopoverTrigger>
+                                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search contact..." /><CommandList><CommandEmpty>No contact found for this client.</CommandEmpty><CommandGroup>
                                                   {(selectedClient?.contactPersons || []).map((contact, contactIndex) => (
-                                                      <CommandItem
-                                                      value={`${contact.firstName || ''} ${contact.lastName || ''}`}
-                                                      key={contactIndex}
-                                                      onSelect={() => {
-                                                          onChange(`${contact.firstName || ''} ${contact.lastName || ''}`.trim());
-                                                          setValue(`approvals.${index}.position`, contact.occupation || '');
-                                                          setOpenPopovers(prev => ({...prev, approval: {...prev.approval, [index]: false}}));
-                                                      }}
-                                                      >
-                                                      <Check
-                                                          className={cn(
-                                                          "mr-2 h-4 w-4",
-                                                          value === `${contact.firstName || ''} ${contact.lastName || ''}`.trim() ? "opacity-100" : "opacity-0"
-                                                          )}
-                                                      />
+                                                      <CommandItem value={`${contact.firstName || ''} ${contact.lastName || ''}`} key={contactIndex} onSelect={() => { onChange(`${contact.firstName || ''} ${contact.lastName || ''}`.trim()); setValue(`approvals.${index}.position`, contact.occupation || ''); setOpenPopovers(prev => ({...prev, approval: {...prev.approval, [index]: false}})); }}>
+                                                      <Check className={cn("mr-2 h-4 w-4", value === `${contact.firstName || ''} ${contact.lastName || ''}`.trim() ? "opacity-100" : "opacity-0")} />
                                                       {`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
                                                       </CommandItem>
                                                   ))}
-                                                  </CommandGroup>
-                                              </CommandList>
-                                              </Command>
-                                          </PopoverContent>
-                                          </Popover>
-                                          <FormMessage />
-                                      </FormItem>
-                                      )}
-                                  />
-                                  <FormField
-                                    control={form.control}
-                                    name={`approvals.${index}.position`}
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>Position (Optional)</FormLabel>
-                                        <FormControl>
-                                          <Input placeholder="e.g. Project Manager" {...field} />
-                                        </FormControl>
-                                      </FormItem>
-                                    )}
-                                  />
+                                          </CommandGroup></CommandList></Command></PopoverContent>
+                                          </Popover><FormMessage /></FormItem>
+                                      )}/>
+                                  <FormField control={form.control} name={`approvals.${index}.position`} render={({ field }) => (
+                                      <FormItem><FormLabel>Position (Optional)</FormLabel><FormControl><Input placeholder="e.g. Project Manager" {...field} /></FormControl></FormItem>
+                                  )}/>
                               </div>
                             ))}
                           </div>
@@ -855,9 +699,7 @@ export default function EditReportPage() {
                    </div>
               </CardContent>
               <CardFooter className="flex justify-end gap-2">
-                <Button type="button" variant="secondary" asChild>
-                  <Link href="/report-data">Cancel</Link>
-                </Button>
+                <Button type="button" variant="secondary" asChild><Link href="/report-data">Cancel</Link></Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                   {isSubmitting ? 'Saving...' : 'Save Changes'}
@@ -874,6 +716,14 @@ export default function EditReportPage() {
         value={signatureDialog.type === 'engineer' ? signatureValue : (signatureDialog.index !== undefined ? approvalsValue?.[signatureDialog.index]?.signature : '')}
         onSave={handleSignatureSave}
       />
+    {workDialogState.isOpen && (
+        <WorkEntryDialog
+            isOpen={workDialogState.isOpen}
+            onClose={() => setWorkDialogState({ isOpen: false, workIndex: null })}
+            onSave={handleSaveWorkEntry}
+            initialData={initialDataForWorkDialog}
+        />
+    )}
     </>
   );
 }
