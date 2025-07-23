@@ -22,7 +22,7 @@ export default function ExpenseReportPage() {
           icon: <FileText className="w-8 h-8 text-primary" />,
         },
         {
-          title: "Saved Report",
+          title: "Saved Expense",
           description: "Access your saved and archived reports.",
           href: "/expense-report/saved",
           icon: <Archive className="w-8 h-8 text-primary" />,
