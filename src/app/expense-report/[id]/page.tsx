@@ -248,8 +248,6 @@ export default function ExpenseReportPreviewPage() {
     );
   }
 
-  const currentMonthYear = format(new Date(), 'MMMM yyyy');
-
   return (
     <>
     <main className="flex-1 flex flex-col font-sans">
@@ -298,7 +296,7 @@ export default function ExpenseReportPreviewPage() {
             </div>
         </header>
 
-        <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8">
+        <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 space-y-4">
             <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
                 <div className="p-12 space-y-8">
                     <header className="flex flex-row justify-between items-start pb-4">
@@ -395,24 +393,31 @@ export default function ExpenseReportPreviewPage() {
                             </Table>
                          </div>
                     </section>
-                    
-                     {report.engineerSignature && (
-                        <section className="pt-8">
-                            <h3 className="font-semibold text-gray-800 mb-2">Engineer Signature</h3>
-                            <div className="flex flex-col items-start text-sm">
-                                <div className="relative w-48 h-24 flex items-center justify-center p-2">
-                                    <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                </div>
-                                {engineer && (
-                                    <div className="pt-2 mt-2 border-t w-48">
-                                        <p className="font-medium leading-none text-gray-900 pt-2 text-center">{engineer.firstName} {engineer.lastName || ''}</p>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
-                    )}
                 </div>
             </div>
+            
+            {report.engineerSignature && (
+                <div className="pdf-page-render bg-white shadow-lg mx-auto" style={{width: '21cm', minHeight: '29.7cm'}}>
+                    <div className="p-12">
+                        <div className="pt-16">
+                            <h3 className="font-semibold text-xl text-gray-800 mb-6">Authorization</h3>
+                            <div className="flex flex-row justify-around items-start mt-16">
+                                <div className="flex flex-col items-center text-center text-sm w-1/3">
+                                    <h4 className="font-semibold mb-2">Engineer</h4>
+                                    <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                        <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                    </div>
+                                    {engineer && (
+                                        <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
+                                            <p className="font-medium leading-none text-gray-900 pt-2">{engineer.firstName} {engineer.lastName || ''}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
 
         {/* Hidden container for PDF rendering logic */}
