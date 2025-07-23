@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, ListChecks, FileText, PlusCircle } from 'lucide-react';
+import { Home, ListChecks, FileText, PlusCircle, Archive } from 'lucide-react';
 
 export default function ExpenseReportPage() {
     
@@ -21,6 +21,12 @@ export default function ExpenseReportPage() {
           href: "#",
           icon: <FileText className="w-8 h-8 text-primary" />,
         },
+        {
+          title: "Saved Report",
+          description: "Access your saved and archived reports. (Coming Soon)",
+          href: "#",
+          icon: <Archive className="w-8 h-8 text-primary" />,
+        }
     ];
 
     return (
