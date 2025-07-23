@@ -17,16 +17,13 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 
-const LOGO_STORAGE_KEY = 'company-logo';
-
 export default function ReportPreviewPage() {
   const params = useParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
-  const [logo, setLogo] = useState<string | null>(null);
   const { toast } = useToast();
-  const { branding, loading: brandingLoading } = useBranding();
+  const { branding, loading: brandingLoading, logo } = useBranding();
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
 
@@ -38,22 +35,6 @@ export default function ReportPreviewPage() {
       setReport(foundReport);
     }
   }, [reportId, reports]);
-
-  useEffect(() => {
-    const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-    if (storedLogo) {
-      setLogo(storedLogo);
-    }
-    const handleStorageChange = (e: StorageEvent) => {
-        if (e.key === LOGO_STORAGE_KEY) {
-            setLogo(e.newValue);
-        }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
 
@@ -62,6 +43,15 @@ export default function ReportPreviewPage() {
 
     setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created.' });
+    
+    // Ensure fonts and images are loaded
+    await document.fonts.ready;
+    const images = Array.from(pdfContainerRef.current.querySelectorAll('img'));
+    await Promise.all(images.map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise(resolve => { img.onload = img.onerror = resolve; });
+    }));
+    await new Promise(res => setTimeout(res, 500)); // Extra render delay
 
     try {
         const pdf = new jsPDF('p', 'mm', 'a4');
@@ -70,70 +60,28 @@ export default function ReportPreviewPage() {
         const MARGIN_MM = 15;
         const CONTENT_WIDTH_MM = A4_WIDTH_MM - MARGIN_MM * 2;
         
-        const renderScale = 2;
         let currentY = MARGIN_MM;
 
         const addContent = async (element: HTMLElement) => {
-            const canvas = await html2canvas(element, { scale: renderScale, backgroundColor: '#ffffff', logging: false, useCORS: true });
-            const imgData = canvas.toDataURL('image/png');
+            const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+            const imgData = canvas.toDataURL('image/png', 1.0);
             const imgWidth = canvas.width;
             const imgHeight = canvas.height;
             const scaledHeight = (imgHeight * CONTENT_WIDTH_MM) / imgWidth;
             
-            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM) {
-               if (scaledHeight <= A4_HEIGHT_MM - (MARGIN_MM * 2)) {
-                 pdf.addPage();
-                 currentY = MARGIN_MM;
-               }
+            if (currentY + scaledHeight > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
+               pdf.addPage();
+               currentY = MARGIN_MM;
             }
             
-            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight);
-            currentY += scaledHeight + 0;
-        };
-
-        const processNode = async (node: ChildNode) => {
-            if (node.nodeType === Node.ELEMENT_NODE) {
-                const element = node as HTMLElement;
-                
-                 if (element.hasAttribute('data-pdf-page-break-before')) {
-                    if (currentY > MARGIN_MM) {
-                        pdf.addPage();
-                        currentY = MARGIN_MM;
-                    }
-                }
-
-                if (element.classList.contains('pdf-render-item')) {
-                    const elementHeightInPixels = element.offsetHeight * renderScale;
-                    const scaledHeightInMM = (elementHeightInPixels * CONTENT_WIDTH_MM) / (element.offsetWidth * renderScale);
-                    
-                    if (currentY + scaledHeightInMM > A4_HEIGHT_MM - MARGIN_MM && currentY > MARGIN_MM) {
-                       if (scaledHeightInMM < (A4_HEIGHT_MM - MARGIN_MM * 2)) {
-                           pdf.addPage();
-                           currentY = MARGIN_MM;
-                       }
-                    }
-                    await addContent(element);
-                
-                } else {
-                    for (const childNode of Array.from(element.childNodes)) {
-                        await processNode(childNode);
-                    }
-                }
-            }
+            pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, CONTENT_WIDTH_MM, scaledHeight, undefined, 'FAST');
+            currentY += scaledHeight + 2; // Add a small gap between elements
         };
         
         if (pdfContainerRef.current) {
-            // Force a page break before the signature section
-            const signatureSection = pdfContainerRef.current.querySelector('[data-pdf-signature-section]');
-            if(signatureSection) {
-              const breakDiv = document.createElement('div');
-              breakDiv.setAttribute('data-pdf-page-break-before', 'true');
-              signatureSection.before(breakDiv);
-            }
-
-             const nodesToProcess = Array.from(pdfContainerRef.current.childNodes);
-             for (const childNode of nodesToProcess) {
-                await processNode(childNode);
+             const nodesToProcess = Array.from(pdfContainerRef.current.querySelectorAll('.pdf-render-item'));
+             for (const element of nodesToProcess) {
+                await addContent(element as HTMLElement);
              }
         }
         
@@ -176,6 +124,7 @@ export default function ReportPreviewPage() {
   
   const chunkAttachments = (attachments: any[], size: number) => {
       const chunks = [];
+      if (!attachments) return chunks;
       for (let i = 0; i < attachments.length; i += size) {
           chunks.push(attachments.slice(i, i + size));
       }
@@ -260,7 +209,7 @@ export default function ReportPreviewPage() {
                         style={{
                             fontSize: `${branding.fontSize}px`,
                             color: branding.color,
-                            fontFamily: branding.fontFamily,
+                            fontFamily: `'${branding.fontFamily}', sans-serif`,
                         }}
                       >{branding.text}</h1>
                     </div>
@@ -400,8 +349,8 @@ export default function ReportPreviewPage() {
       <div className="fixed -z-[9999] -left-[9999px] top-0 w-[794px] bg-white font-sans">
         <div ref={pdfContainerRef}>
             {report && (
-            <>
-                <div className="pdf-render-item p-4">
+            <div className="p-4">
+                <div className="pdf-render-item">
                   <header className="flex flex-row justify-between items-start space-y-4 sm:space-y-0 pb-4">
                       <div className="flex items-center gap-4">
                         {logo && <Image src={logo} alt="Company Logo" width={80} height={80} className="object-contain" />}
@@ -414,7 +363,7 @@ export default function ReportPreviewPage() {
                             }}
                         >{branding.text}</h1>
                       </div>
-                      <div className="w-full sm:w-auto sm:text-right">
+                      <div className="w-full sm:w-auto text-right">
                           <h2 className="text-2xl font-bold text-black">{report.title}</h2>
                           <div className="text-black text-sm leading-tight">
                               <div>{reportCodeText}</div>
@@ -423,11 +372,12 @@ export default function ReportPreviewPage() {
                       </div>
                   </header>
                 </div>
-                <div className="pdf-render-item p-4 pt-0">
-                    <div className="border-t"></div>
+                
+                <div className="pdf-render-item pt-0">
+                    <div className="border-t my-4"></div>
                 </div>
 
-                <div className="pdf-render-item p-4">
+                <div className="pdf-render-item">
                     <div className="space-y-4">
                         <h3 className="font-semibold text-lg text-black">Client:</h3>
                         <div className="text-sm pl-7">
@@ -444,36 +394,32 @@ export default function ReportPreviewPage() {
                 </div>
 
                 {report.works?.map((work, workIndex) => (
-                    <div key={`pdf-work-${workIndex}`}>
-                        <div className="pdf-render-item p-4 pb-0">
-                            <div className="border-t"></div>
+                    <div key={`pdf-work-${workIndex}`} className="pdf-render-item" style={{pageBreakInside: 'avoid'}}>
+                        <div className="border-t my-4"></div>
+                        <div className="pb-4">
+                            <div className="flex justify-between items-start">
+                                <h3 className="text-xl font-semibold text-black">Work Entry #{workIndex + 1}</h3>
+                                {work.date && <p className="text-sm text-black">Date: {format(safeDate(work.date), 'PPP')}</p>}
+                            </div>
                         </div>
-                        <div className="p-4">
-                            <div className="pdf-render-item pb-4">
-                                <div className="flex justify-between items-start">
-                                    <h3 className="text-xl font-semibold text-black">Work Entry #{workIndex + 1}</h3>
-                                    {work.date && <p className="text-sm text-black">Date: {format(safeDate(work.date), 'PPP')}</p>}
+                         <div className="grid grid-cols-2 gap-x-8">
+                            <div>
+                                <p className="text-base text-black">Engineer</p>
+                                <p className="text-lg font-medium text-black">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
+                                <div className="mt-2">
+                                    <p className="text-base text-black">Specialization</p>
+                                    <p className="text-lg font-medium text-black">{work.engineer.specialization || 'N/A'}</p>
                                 </div>
                             </div>
-                             <div className="pdf-render-item grid grid-cols-2 gap-x-8">
-                                <div>
-                                    <p className="text-base text-black">Engineer</p>
-                                    <p className="text-lg font-medium text-black">{work.engineer.firstName} {work.engineer.lastName || ''}</p>
-                                    <div className="mt-2">
-                                        <p className="text-base text-black">Specialization</p>
-                                        <p className="text-lg font-medium text-black">{work.engineer.specialization || 'N/A'}</p>
-                                    </div>
-                                </div>
-                                <div>
-                                    <p className="text-base text-black">Machine Details</p>
-                                    <p className="text-lg font-medium text-black">{work.machineName || 'N/A'}</p>
-                                </div>
+                            <div>
+                                <p className="text-base text-black">Machine Details</p>
+                                <p className="text-lg font-medium text-black">{work.machineName || 'N/A'}</p>
                             </div>
                         </div>
 
                         {work.activities?.map((activity, activityIndex) => (
-                            <div key={`pdf-activity-${activityIndex}`} className="px-4">
-                                <div className="pdf-render-item pt-4">
+                            <div key={`pdf-activity-${activityIndex}`} className="mt-4" style={{pageBreakInside: 'avoid'}}>
+                                <div className="pt-4">
                                     <div className="flex justify-between items-center rounded-md p-2">
                                         <h4 className="font-semibold text-base text-black">Activity #{activityIndex+1}</h4>
                                         <div className="grid grid-cols-3 gap-2 text-sm text-right text-black">
@@ -483,12 +429,12 @@ export default function ReportPreviewPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="pdf-render-item mt-1">
+                                <div className="mt-1">
                                     <div className="p-4 border rounded-md text-sm min-h-[100px] text-black"><p className="whitespace-pre-wrap">{activity.content || 'No content provided.'}</p></div>
                                 </div>
                             
-                                {activity.attachments && chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
-                                    <div key={`pdf-att-chunk-${chunkIndex}`} className="pdf-render-item mt-4">
+                                {chunkAttachments(activity.attachments, 4).map((chunk, chunkIndex) => (
+                                    <div key={`pdf-att-chunk-${chunkIndex}`} className="mt-4" style={{pageBreakInside: 'avoid'}}>
                                         <h5 className="font-semibold text-sm mb-2 text-black">Attachments:</h5>
                                         <div className="grid grid-cols-4 gap-4">
                                             {chunk.map((att, attIndex) => (
@@ -514,8 +460,8 @@ export default function ReportPreviewPage() {
                 ))}
             
                 {/* Signature Section */}
-                 <div data-pdf-signature-section="true">
-                    <div className="pdf-render-item p-4 text-left">
+                 <div className="pdf-render-item" style={{pageBreakBefore: 'always'}}>
+                    <div className="text-left">
                         <h3 className="text-xl font-semibold text-black mt-4">Signature Authorization</h3>
                          <div className="text-sm mt-1 mb-2 text-black leading-tight">
                             <div>Report Code: {reportCodeText}</div>
@@ -525,7 +471,7 @@ export default function ReportPreviewPage() {
                             This authorization is automatically generated by the system in realtime based on when this document was created.
                         </p>
                     </div>
-                    <div className="pdf-render-item p-4">
+                    <div className="p-4">
                         <div className="flex flex-row justify-around items-start">
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
                                 <h4 className="font-semibold mb-2 text-black">Engineer</h4>
@@ -556,7 +502,7 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                 </div>
-            </>
+            </div>
             )}
         </div>
       </div>
