@@ -191,7 +191,7 @@ export default function DashboardPage() {
             <Link 
               href={feature.href} 
               key={feature.href} 
-              className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
+              className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg"
             >
               <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
