@@ -144,56 +144,20 @@ const compressImage = (file: File): Promise<string> => {
 const ActivityDialog = ({
   isOpen,
   onClose,
-  onSave,
-  initialData,
+  workForm,
+  activityIndex,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: ActivityFormValues) => void;
-  initialData?: ActivityFormValues | null;
+  workForm: any; // The form object from WorkEntryDialog
+  activityIndex: number;
 }) => {
-  const form = useForm<ActivityFormValues>({
-    resolver: zodResolver(activitySchema),
-    defaultValues:
-      initialData || {
-        content: '',
-        startTime: '',
-        endTime: '',
-        totalTime: '',
-        attachments: [],
-      },
-  });
-
+  const { control, watch, setValue } = workForm;
   const { toast } = useToast();
   const [attachmentProcessing, setAttachmentProcessing] = useState(false);
   const attachmentInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { control, watch, setValue, getValues } = form;
-
-  const TimeCalculator = () => {
-    const startTime = watch('startTime');
-    const endTime = watch('endTime');
-    useEffect(() => {
-      if (startTime && endTime) {
-        const start = new Date(`1970-01-01T${startTime}:00`);
-        let end = new Date(`1970-01-01T${endTime}:00`);
-
-        if (end <= start) {
-          // Add 24 hours if end time is on the next day
-          end.setDate(end.getDate() + 1);
-        }
-        
-        const diffMs = end.getTime() - start.getTime();
-        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-        setValue('totalTime', `${diffHours}h ${diffMins}m`);
-
-      } else {
-        setValue('totalTime', '');
-      }
-    }, [startTime, endTime]);
-    return null;
-  };
+  const fieldNamePrefix = `activities.${activityIndex}` as const;
 
   const {
     fields: attachmentFields,
@@ -201,22 +165,30 @@ const ActivityDialog = ({
     remove: removeAttachment,
   } = useFieldArray({
     control,
-    name: 'attachments',
+    name: `${fieldNamePrefix}.attachments`,
   });
 
+  const startTime = watch(`${fieldNamePrefix}.startTime`);
+  const endTime = watch(`${fieldNamePrefix}.endTime`);
+
   useEffect(() => {
-    if (isOpen) {
-      form.reset(
-        initialData || {
-          content: '',
-          startTime: '',
-          endTime: '',
-          totalTime: '',
-          attachments: [],
-        }
-      );
+    if (startTime && endTime) {
+      const start = new Date(`1970-01-01T${startTime}:00`);
+      let end = new Date(`1970-01-01T${endTime}:00`);
+
+      if (end <= start) {
+        end.setDate(end.getDate() + 1);
+      }
+      
+      const diffMs = end.getTime() - start.getTime();
+      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+      const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      setValue(`${fieldNamePrefix}.totalTime`, `${diffHours}h ${diffMins}m`);
+    } else {
+      setValue(`${fieldNamePrefix}.totalTime`, '');
     }
-  }, [isOpen, initialData, form]);
+  }, [startTime, endTime, setValue, fieldNamePrefix]);
+
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -250,8 +222,7 @@ const ActivityDialog = ({
     }
   };
 
-  const handleDialogSave = (data: ActivityFormValues) => {
-    onSave(data);
+  const handleDialogSave = () => {
     onClose();
   };
 
@@ -262,20 +233,15 @@ const ActivityDialog = ({
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>
-            {initialData ? 'Edit Activity' : 'Add New Activity'}
+            Edit Activity
           </DialogTitle>
         </DialogHeader>
-        <FormProvider {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleDialogSave)}
-            className="flex-grow flex flex-col space-y-4 overflow-hidden"
-          >
-            <TimeCalculator />
+        <div className="flex-grow flex flex-col space-y-4 overflow-hidden">
             <div className="flex-grow space-y-4 overflow-y-auto pr-2">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <FormField
                   control={control}
-                  name="startTime"
+                  name={`${fieldNamePrefix}.startTime`}
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Start Time</FormLabel>
@@ -288,7 +254,7 @@ const ActivityDialog = ({
                 />
                 <FormField
                   control={control}
-                  name="endTime"
+                  name={`${fieldNamePrefix}.endTime`}
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>End Time</FormLabel>
@@ -301,7 +267,7 @@ const ActivityDialog = ({
                 />
                 <FormField
                   control={control}
-                  name="totalTime"
+                  name={`${fieldNamePrefix}.totalTime`}
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Total Time</FormLabel>
@@ -315,7 +281,7 @@ const ActivityDialog = ({
               </div>
               <FormField
                 control={control}
-                name="content"
+                name={`${fieldNamePrefix}.content`}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Activity Description</FormLabel>
@@ -336,10 +302,10 @@ const ActivityDialog = ({
                   {attachmentFields.map((att, attIndex) => (
                     <AttachmentPreview
                       key={att.id}
-                      attachment={att}
+                      attachment={att as Attachment}
                       onRemove={() => removeAttachment(attIndex)}
                       control={control}
-                      fieldName={`attachments.${attIndex}.comment`}
+                      fieldName={`${fieldNamePrefix}.attachments.${attIndex}.comment`}
                     />
                   ))}
                 </div>
@@ -367,7 +333,7 @@ const ActivityDialog = ({
                 </Button>
                 <FormField
                   control={control}
-                  name="attachments"
+                  name={`${fieldNamePrefix}.attachments`}
                   render={({ fieldState }) => <FormMessage>{fieldState.error?.message}</FormMessage>}
                 />
               </div>
@@ -378,14 +344,14 @@ const ActivityDialog = ({
                   Cancel
                 </Button>
               </DialogClose>
-              <Button type="submit">Save Activity</Button>
+              <Button type="button" onClick={handleDialogSave}>Save Activity</Button>
             </DialogFooter>
-          </form>
-        </FormProvider>
+          </div>
       </DialogContent>
     </Dialog>
   );
 };
+
 
 const WorkEntryDialog = ({
   isOpen,
@@ -398,7 +364,7 @@ const WorkEntryDialog = ({
   onSave: (data: WorkFormValues) => void;
   initialData?: WorkFormValues | null;
 }) => {
-  const form = useForm<WorkFormValues>({
+  const workForm = useForm<WorkFormValues>({
     resolver: zodResolver(workSchema),
     defaultValues:
       initialData || {
@@ -419,13 +385,12 @@ const WorkEntryDialog = ({
     activityIndex: number | null;
   }>({ isOpen: false, activityIndex: null });
 
-  const { control, watch, setValue, trigger } = form;
+  const { control, watch, setValue, trigger } = workForm;
 
   const {
     fields: activityFields,
     append: appendActivity,
     remove: removeActivity,
-    update: updateActivity,
   } = useFieldArray({
     control,
     name: `activities`,
@@ -433,7 +398,7 @@ const WorkEntryDialog = ({
 
   useEffect(() => {
     if (isOpen) {
-      form.reset(
+      workForm.reset(
         initialData || {
           date: initialData?.date || new Date(),
           machineName: '',
@@ -444,33 +409,21 @@ const WorkEntryDialog = ({
         }
       );
     }
-  }, [isOpen, initialData, form]);
+  }, [isOpen, initialData, workForm]);
 
-  const handleOpenActivityDialog = (index: number | null = null) =>
+  const handleOpenActivityDialog = (index: number) => {
     setDialogState({ isOpen: true, activityIndex: index });
+  }
 
-  const handleSaveActivity = (data: ActivityFormValues) => {
-    if (dialogState.activityIndex !== null) {
-      updateActivity(dialogState.activityIndex, data);
-    } else {
-      appendActivity(data);
-    }
-    trigger(`activities`);
-  };
+  const handleAddNewActivity = () => {
+    appendActivity({ content: '', startTime: '', endTime: '', totalTime: '', attachments: [] });
+  }
 
   const handleDialogSave = (data: WorkFormValues) => {
     onSave(data);
     onClose();
   };
-
-  const currentActivities = watch('activities');
-  const initialDataForActivityDialog =
-    dialogState.activityIndex !== null
-      ? currentActivities?.[dialogState.activityIndex]
-      : null;
-
-  if (!isOpen) return null;
-
+  
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
@@ -479,9 +432,9 @@ const WorkEntryDialog = ({
             {initialData ? 'Edit Work Entry' : 'Add New Work Entry'}
           </DialogTitle>
         </DialogHeader>
-        <FormProvider {...form}>
+        <FormProvider {...workForm}>
           <form
-            onSubmit={form.handleSubmit(handleDialogSave)}
+            onSubmit={workForm.handleSubmit(handleDialogSave)}
             className="flex-grow flex flex-col space-y-4 overflow-hidden"
           >
             <div className="flex-grow space-y-4 overflow-y-auto pr-2">
@@ -663,7 +616,7 @@ const WorkEntryDialog = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleOpenActivityDialog()}
+                    onClick={handleAddNewActivity}
                   >
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Activity
                   </Button>
@@ -676,7 +629,7 @@ const WorkEntryDialog = ({
                     >
                       <div className="flex-1 truncate pr-4">
                         <p className="font-medium text-sm">
-                          {activity.content || 'Activity not described'}
+                          {activity.content || `Activity #${index + 1}`}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {activity.attachments?.length || 0} attachments
@@ -720,12 +673,12 @@ const WorkEntryDialog = ({
                   )}
                 />
               </div>
-              {dialogState.isOpen && (
-                <ActivityDialog
+              {dialogState.isOpen && dialogState.activityIndex !== null && (
+                 <ActivityDialog
                   isOpen={dialogState.isOpen}
                   onClose={() => setDialogState({ isOpen: false, activityIndex: null })}
-                  onSave={handleSaveActivity}
-                  initialData={initialDataForActivityDialog}
+                  workForm={workForm}
+                  activityIndex={dialogState.activityIndex}
                 />
               )}
             </div>
