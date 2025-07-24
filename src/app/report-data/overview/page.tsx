@@ -194,18 +194,11 @@ export default function ReportOverviewPage() {
               <CardDescription>Manage your active service reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {selectedReports.length > 0 ? (
+                {selectedReports.length > 0 && (
                     <ReportActions 
                         selectedReports={selectedReports}
                         onActionComplete={clearSelection}
                     />
-                ) : (
-                    <Button asChild>
-                        <Link href="/report-data/new">
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            New Report
-                        </Link>
-                    </Button>
                 )}
             </div>
           </div>
