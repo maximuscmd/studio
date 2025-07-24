@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 
 const LOCAL_STORAGE_KEY = 'engineers';
+const ENGINEER_STORAGE_EVENT = 'engineer-storage-changed';
 
 interface EngineerContextType {
   engineers: Engineer[];
@@ -19,12 +20,17 @@ interface EngineerContextType {
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
 
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(ENGINEER_STORAGE_EVENT));
+};
+
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   const loadEngineers = useCallback(() => {
+    setLoading(true);
     try {
       const storedEngineers = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (storedEngineers) {
@@ -46,15 +52,25 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     loadEngineers();
 
-    const handleStorageChange = (e: StorageEvent) => {
-        if (e.key === LOCAL_STORAGE_KEY) {
-            loadEngineers();
-        }
+    const handleStorageChange = () => {
+        loadEngineers();
     };
 
-    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
+    // Also listen to the standard storage event for cross-tab sync
+    window.addEventListener('storage', (e) => {
+        if (e.key === LOCAL_STORAGE_KEY) {
+            handleStorageChange();
+        }
+    });
+
     return () => {
-        window.removeEventListener('storage', handleStorageChange);
+        window.removeEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
+        window.removeEventListener('storage', (e) => {
+            if (e.key === LOCAL_STORAGE_KEY) {
+                handleStorageChange();
+            }
+        });
     };
   }, [loadEngineers]);
 
@@ -62,9 +78,9 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     const sortedEngineers = updatedEngineers.sort((a, b) => 
       (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)
     );
-    setEngineers(sortedEngineers);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedEngineers));
-    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_STORAGE_KEY }));
+    setEngineers(sortedEngineers);
+    triggerStorageUpdate();
   };
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => {

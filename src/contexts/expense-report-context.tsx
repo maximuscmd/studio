@@ -45,8 +45,8 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const fetchReportsFromIndexedDB = useCallback(async () => {
     setLoading(true);
     try {
-      const reportKeys = await keys();
-      const expenseReportKeys = reportKeys.filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX));
+      const allKeys = await keys();
+      const expenseReportKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(EXPENSE_REPORT_STORE_PREFIX));
 
       const reportDataPromises = expenseReportKeys.map(key => get(key as string));
       const storedReports = await Promise.all(reportDataPromises);

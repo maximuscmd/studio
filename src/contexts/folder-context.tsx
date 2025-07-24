@@ -26,6 +26,8 @@ const FolderContext = createContext<FolderContextType | undefined>(undefined);
 // Helper to safely get a context, returns null if not in a provider
 const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => {
   try {
+    // This will throw an error if the context is used outside its provider,
+    // which is what we want to catch.
     const ctx = useContext(context);
     return ctx || null;
   } catch (e) {
@@ -52,10 +54,10 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const fetchFolders = useCallback(async () => {
     setLoading(true);
     try {
-      const folderKeys = await keys();
-      const folderDataPromises = folderKeys
-        .filter(key => typeof key === 'string' && key.startsWith(FOLDER_STORE_PREFIX))
-        .map(key => get(key as string));
+      const allKeys = await keys();
+      const folderKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(FOLDER_STORE_PREFIX));
+      
+      const folderDataPromises = folderKeys.map(key => get(key as string));
       
       const storedFolders = await Promise.all(folderDataPromises);
       
@@ -112,7 +114,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       if (reportContext) {
         const reportsToUpdate = reportContext.reports.filter(r => r.folderId === folderId);
         for (const report of reportsToUpdate) {
-            await reportContext.updateReport(report.id, { ...report, folderId: undefined });
+            await reportContext.updateReport(report.id, { folderId: undefined });
         }
       }
 
@@ -120,7 +122,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       if (expenseReportContext) {
         const expenseReportsToUpdate = expenseReportContext.reports.filter(r => r.folderId === folderId);
          for (const report of expenseReportsToUpdate) {
-            await expenseReportContext.updateReport(report.id, { ...report, folderId: undefined });
+            await expenseReportContext.updateReport(report.id, { folderId: undefined });
         }
       }
       

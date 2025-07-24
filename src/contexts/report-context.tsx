@@ -14,7 +14,7 @@ interface ReportContextType {
   reports: Report[];
   loading: boolean;
   addReport: (newReport: ReportFormData) => Promise<void>;
-  updateReport: (reportId: string, updatedReport: ReportFormData) => Promise<void>;
+  updateReport: (reportId: string, updatedReport: Partial<ReportFormData>) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   deleteReports: (reportIds: string[]) => Promise<void>;
   setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
@@ -101,7 +101,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
-  const updateReport = useCallback(async (reportId: string, reportData: ReportFormData) => {
+  const updateReport = useCallback(async (reportId: string, reportData: Partial<ReportFormData>) => {
     try {
       const existingReport = await get(`${REPORT_STORE_PREFIX}${reportId}`);
       if (!existingReport) throw new Error("Report not found");

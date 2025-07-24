@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const BRANDING_STORAGE_KEY = 'companyBranding';
 const LOGO_STORAGE_KEY = 'company-logo';
-
+const BRANDING_STORAGE_EVENT = 'branding-storage-changed';
 
 export interface BrandingSettings {
   text: string;
@@ -33,13 +33,18 @@ interface BrandingContextType {
 
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined);
 
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(BRANDING_STORAGE_EVENT));
+};
+
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const [branding, setBranding] = useState<BrandingSettings>(defaultBranding);
   const [logo, setLogo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
+    setLoading(true);
     try {
       const storedBranding = localStorage.getItem(BRANDING_STORAGE_KEY);
       if (storedBranding) {
@@ -53,34 +58,44 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if (storedLogo) {
         setLogo(storedLogo);
       }
-
     } catch (error) {
       console.error("Failed to load branding from localStorage", error);
       setBranding(defaultBranding);
     } finally {
       setLoading(false);
     }
-
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === BRANDING_STORAGE_KEY) {
-        setBranding(e.newValue ? JSON.parse(e.newValue) : defaultBranding);
-      }
-      if (e.key === LOGO_STORAGE_KEY) {
-        setLogo(e.newValue);
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-
   }, []);
+
+  useEffect(() => {
+    loadData();
+
+    const handleStorageChange = () => {
+        loadData();
+    };
+
+    window.addEventListener(BRANDING_STORAGE_EVENT, handleStorageChange);
+    // Also listen to the standard storage event for cross-tab sync
+    window.addEventListener('storage', (e) => {
+      if (e.key === BRANDING_STORAGE_KEY || e.key === LOGO_STORAGE_KEY) {
+        handleStorageChange();
+      }
+    });
+
+    return () => {
+      window.removeEventListener(BRANDING_STORAGE_EVENT, handleStorageChange);
+       window.removeEventListener('storage', (e) => {
+        if (e.key === BRANDING_STORAGE_KEY || e.key === LOGO_STORAGE_KEY) {
+          handleStorageChange();
+        }
+      });
+    };
+  }, [loadData]);
 
   const updateBranding = useCallback((newBranding: Partial<BrandingSettings>) => {
     setBranding(prev => {
       const updated = { ...prev, ...newBranding };
       localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(updated));
+      triggerStorageUpdate(); // Notify other components/tabs
       return updated;
     });
   }, []);
@@ -88,6 +103,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const resetBranding = useCallback(() => {
     localStorage.removeItem(BRANDING_STORAGE_KEY);
     setBranding(defaultBranding);
+    triggerStorageUpdate();
     toast({
         title: "Branding Reset",
         description: "Branding settings have been reset to their default values."
@@ -95,12 +111,13 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [toast]);
   
   const handleSetLogo = useCallback((newLogo: string | null) => {
-    setLogo(newLogo);
     if (newLogo) {
       localStorage.setItem(LOGO_STORAGE_KEY, newLogo);
     } else {
       localStorage.removeItem(LOGO_STORAGE_KEY);
     }
+    setLogo(newLogo);
+    triggerStorageUpdate();
   }, []);
 
   return (

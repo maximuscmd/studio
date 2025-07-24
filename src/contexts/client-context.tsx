@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 
 const LOCAL_STORAGE_KEY = 'clients';
+const CLIENT_STORAGE_EVENT = 'client-storage-changed';
 
 interface ClientContextType {
   clients: Client[];
@@ -19,12 +20,17 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(CLIENT_STORAGE_EVENT));
+};
+
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   const loadClients = useCallback(() => {
+    setLoading(true);
     try {
       const storedClients = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (storedClients) {
@@ -46,24 +52,33 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     loadClients();
     
-    const handleStorageChange = (e: StorageEvent) => {
-        if (e.key === LOCAL_STORAGE_KEY) {
-            loadClients();
-        }
+    const handleStorageChange = () => {
+        loadClients();
     };
 
-    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
+    // Also listen to the standard storage event for cross-tab sync
+    window.addEventListener('storage', (e) => {
+      if (e.key === LOCAL_STORAGE_KEY) {
+        handleStorageChange();
+      }
+    });
+
     return () => {
-        window.removeEventListener('storage', handleStorageChange);
+        window.removeEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
+        window.removeEventListener('storage', (e) => {
+          if (e.key === LOCAL_STORAGE_KEY) {
+            handleStorageChange();
+          }
+        });
     };
   }, [loadClients]);
 
   const persistClients = (updatedClients: Client[]) => {
     const sortedClients = updatedClients.sort((a, b) => a.name.localeCompare(b.name));
-    setClients(sortedClients);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedClients));
-    // Dispatch a storage event to notify other tabs/windows
-    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_STORAGE_KEY }));
+    setClients(sortedClients); // Update state locally before dispatching event
+    triggerStorageUpdate(); // Dispatch event to notify other components/tabs
   };
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {

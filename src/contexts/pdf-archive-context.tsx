@@ -33,10 +33,10 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
   const fetchPdfs = useCallback(async () => {
     setLoading(true);
     try {
-      const pdfKeys = await keys();
-      const pdfDataPromises = pdfKeys
-        .filter(key => typeof key === 'string' && key.startsWith(PDF_STORE_PREFIX))
-        .map(key => get(key as string));
+      const allKeys = await keys();
+      const pdfKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(PDF_STORE_PREFIX));
+      
+      const pdfDataPromises = pdfKeys.map(key => get(key as string));
       
       const storedPdfs = await Promise.all(pdfDataPromises);
       
