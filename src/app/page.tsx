@@ -45,7 +45,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (authenticatedTechnician) {
-      router.push('/report-data/new');
+      router.push('/dashboard');
     }
   }, [authenticatedTechnician, router]);
 
@@ -62,7 +62,9 @@ export default function RegisterPage() {
 
       // Automatically log in the new technician
       const loginSuccess = await login(newEngineer.id, data.securityCode);
-      if (!loginSuccess) {
+      if (loginSuccess) {
+         router.push('/dashboard');
+      } else {
          router.push('/auth/technician');
       }
       

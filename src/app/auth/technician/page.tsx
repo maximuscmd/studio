@@ -44,7 +44,7 @@ export default function TechnicianLoginPage() {
     setIsSubmitting(true);
     const success = await login(data.technicianId, data.securityCode);
     if (success) {
-      router.push('/report-data/new'); // Redirect to a protected or relevant page
+      router.push('/dashboard'); // Redirect to the main dashboard
     }
     setIsSubmitting(false);
   };

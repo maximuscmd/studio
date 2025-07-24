@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export default function DashboardPage() {
     router.push('/');
   }
 
-  const features = [
+  const adminFeatures = [
     {
       title: "Client Data",
       description: "Manage your client information.",
@@ -73,6 +73,12 @@ export default function DashboardPage() {
       href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
+     {
+      title: "Technician Login",
+      description: "Login page for technicians.",
+      href: "/auth/technician",
+      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
+    },
     {
       title: "General Collection",
       description: "View the general collection.",
@@ -81,33 +87,34 @@ export default function DashboardPage() {
     },
   ];
 
-  if (authenticatedTechnician) {
-    return (
-       <main className="flex-1 p-6 md:p-8 flex flex-col items-center justify-center">
-         <div className="w-full max-w-md text-center">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold">Welcome, {authenticatedTechnician.firstName}!</h1>
-            <p className="text-muted-foreground">Ready to start your work report?</p>
-          </div>
-          <Card className="hover:shadow-lg transition-shadow">
-            <Link href="/report-data/new">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-center gap-2">
-                  <FileText className="w-6 h-6" /> Create New Report
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>Click here to start filling out a new service report for your client visit.</p>
-              </CardContent>
-            </Link>
-          </Card>
-          <Button variant="outline" onClick={handleLogout} className="mt-8">
-              <LogOut className="mr-2 h-4 w-4" /> Logout
-          </Button>
-         </div>
-       </main>
-    );
-  }
+  const technicianFeatures = [
+     {
+      title: "Create New Report",
+      description: "Start a new service report.",
+      href: "/report-data/new",
+      icon: <FileText className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Client Data",
+      description: "View and manage clients.",
+      href: "/client-data",
+      icon: <Users className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "View Reports",
+      description: "Browse existing reports.",
+      href: "/report-data",
+      icon: <FileArchive className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Expense Report",
+      description: "Track job-related expenses.",
+      href: "/expense-report",
+      icon: <DollarSign className="w-8 h-8 text-primary" />,
+    },
+  ];
+
+  const features = authenticatedTechnician ? technicianFeatures : adminFeatures;
 
   return (
     <>
@@ -156,6 +163,17 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
+           {authenticatedTechnician && (
+             <div className="flex items-center gap-4">
+              <div className="text-right">
+                <p className="font-semibold">Welcome, {authenticatedTechnician.firstName}!</p>
+                <p className="text-sm text-muted-foreground">Ready to start your day?</p>
+              </div>
+              <Button variant="outline" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+              </Button>
+            </div>
+           )}
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {features.map((feature) => (

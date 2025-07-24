@@ -787,10 +787,18 @@ export default function NewReportPage() {
   const worksValue = watch('works');
   
   useEffect(() => {
-    if (!authenticatedTechnician) {
-      router.push('/auth/technician');
+    // If there's an authenticated technician, set them as the default for the first work entry
+    if (authenticatedTechnician && getValues('works').length === 0) {
+      append({
+        ...defaultWorkEntry,
+        engineer: {
+          firstName: authenticatedTechnician.firstName,
+          lastName: authenticatedTechnician.lastName || '',
+          specialization: authenticatedTechnician.specialization || '',
+        }
+      });
     }
-  }, [authenticatedTechnician, router]);
+  }, [authenticatedTechnician, getValues, append]);
 
   useEffect(() => {
     const client = clients.find(
@@ -892,32 +900,30 @@ export default function NewReportPage() {
       ? worksValue?.[workDialogState.workIndex]
       : null;
 
-  if (!authenticatedTechnician) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <>
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
-              <p className="text-lg">Welcome, <span className="font-semibold text-primary">{authenticatedTechnician.firstName}</span></p>
-          </div>
-          <div className="flex items-center gap-2">
             <Link href="/dashboard" passHref>
-                <Button variant="outline" size="icon">
-                    <Home className="h-4 w-4" />
-                    <span className="sr-only">Home</span>
-                </Button>
+              <Button variant="outline" size="icon">
+                <Home className="h-4 w-4" />
+              </Button>
             </Link>
-            <Button variant="outline" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" /> Logout
-            </Button>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
+              New Report
+            </h1>
           </div>
+          {authenticatedTechnician && (
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground hidden sm:block">
+                  Logged in as <span className="font-semibold text-foreground">{authenticatedTechnician.firstName}</span>
+                </p>
+                <Button variant="outline" onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" /> Logout
+                </Button>
+            </div>
+          )}
         </div>
         <FormProvider {...form}>
           <Form {...form}>
