@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
 
 const loginSchema = z.object({
   technicianId: z.string().min(1, 'Please select a technician.'),
@@ -44,7 +45,7 @@ export default function TechnicianLoginPage() {
     setIsSubmitting(true);
     const success = await login(data.technicianId, data.securityCode);
     if (success) {
-      router.push('/dashboard'); // Redirect to the main dashboard
+      router.push('/'); // Redirect to the main dashboard
     }
     setIsSubmitting(false);
   };
@@ -134,6 +135,14 @@ export default function TechnicianLoginPage() {
             </form>
           </Form>
         </CardContent>
+         <CardFooter className="flex justify-center p-4 pt-0">
+            <p className="text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <Link href="/auth/register" className="underline hover:text-primary">
+                    Register here
+                </Link>
+            </p>
+        </CardFooter>
       </Card>
     </main>
   );
