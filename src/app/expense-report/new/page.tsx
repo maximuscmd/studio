@@ -41,7 +41,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { SignatureDialog } from '@/components/signature-dialog';
 import * as xlsx from 'xlsx';
 import { extractTransactionsFromExcel, type ExtractTransactionsOutput } from '@/ai/flows/extract-transactions-from-excel-flow';
-import pdf from 'pdf-parse/lib/pdf-parse';
 import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { useAuth } from '@/contexts/auth-context';
 
@@ -170,28 +169,34 @@ export default function NewExpenseReportPage() {
     toast({ title: 'Importing PDF...', description: 'Reading PDF content, this may take a moment.' });
 
     try {
-      const data = await file.arrayBuffer();
-      const pdfData = await pdf(data);
-      
-      toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
-      const result = await extractFromPdf({ pdfTextContent: pdfData.text });
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+          const pdfDataUri = reader.result as string;
+          toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
+          const result = await extractFromPdf({ pdfDataUri });
 
-      if (!result || result.transactions.length === 0) {
-        toast({ title: 'Import Failed', description: 'AI could not extract any transactions from the PDF.', variant: 'destructive' });
-        return;
-      }
-      
-      const newTransactions = result.transactions.map(tx => ({
-        ...defaultTransaction,
-        ...tx,
-        date: tx.date ? new Date(tx.date) : new Date(),
-        amount: typeof tx.amount === 'number' ? tx.amount : 0,
-      }));
-        
-      replace(newTransactions);
+          if (!result || result.transactions.length === 0) {
+            toast({ title: 'Import Failed', description: 'AI could not extract any transactions from the PDF.', variant: 'destructive' });
+            setIsImporting(false);
+            return;
+          }
+          
+          const newTransactions = result.transactions.map(tx => ({
+            ...defaultTransaction,
+            ...tx,
+            date: tx.date ? new Date(tx.date) : new Date(),
+            amount: typeof tx.amount === 'number' ? tx.amount : 0,
+          }));
+            
+          replace(newTransactions);
 
-      toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
-
+          toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
+          setIsImporting(false);
+      };
+      reader.onerror = (error) => {
+          throw error;
+      };
     } catch (error: any) {
       console.error("Error importing from PDF: ", error);
       const errorMessage = error.message || 'Failed to process the PDF file.';
@@ -200,8 +205,8 @@ export default function NewExpenseReportPage() {
       } else {
         toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
       }
-    } finally {
       setIsImporting(false);
+    } finally {
       if (event.target) event.target.value = ''; // Reset file input
     }
   };

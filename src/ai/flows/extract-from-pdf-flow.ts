@@ -12,9 +12,10 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { categories } from '@/lib/categories';
 import type { ExtractTransactionsOutput } from './extract-transactions-from-excel-flow';
+// Do not import pdf-parse at the top level
 
 const ExtractFromPdfInputSchema = z.object({
-  pdfTextContent: z.string().describe('The full text content extracted from a PDF file.'),
+  pdfDataUri: z.string().describe("A PDF file encoded as a data URI. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
 });
 export type ExtractFromPdfInput = z.infer<typeof ExtractFromPdfInputSchema>;
 
@@ -22,7 +23,7 @@ const TransactionSchema = z.object({
   title: z.string().describe('The description of the transaction.'),
   date: z.string().describe('The date of the transaction in ISO 8601 format (YYYY-MM-DD). If the date is ambiguous or cannot be determined, use the current date.'),
   amount: z.number().describe('The transaction amount as a positive number.'),
-  type: z.enum(['credit', 'debit']).describe("The type of transaction. 'credit' for income, 'debit' for expenses."),
+  type: z.enum(['credit', 'debit']).describe("'credit' for income, 'debit' for expenses."),
   categoryId: z.string().describe('The ID of the most relevant category for this transaction.'),
 });
 
@@ -36,7 +37,7 @@ export async function extractFromPdf(input: ExtractFromPdfInput): Promise<Extrac
 
 const prompt = ai.definePrompt({
   name: 'extractFromPdfPrompt',
-  input: { schema: ExtractFromPdfInputSchema },
+  input: { schema: z.object({ pdfTextContent: z.string() }) },
   output: { schema: ExtractFromPdfOutputSchema },
   prompt: `You are an intelligent data extraction assistant. Your task is to analyze the provided text, which has been extracted from a PDF document, and extract a list of financial transactions.
 
@@ -64,7 +65,20 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    // Dynamically import pdf-parse only on the server, inside the flow.
+    const pdf = (await import('pdf-parse/lib/pdf-parse')).default;
+
+    // Convert data URI to buffer
+    const base64Data = input.pdfDataUri.split(',')[1];
+    if (!base64Data) {
+      throw new Error('Invalid PDF data URI format.');
+    }
+    const pdfBuffer = Buffer.from(base64Data, 'base64');
+    
+    // Parse PDF on the server
+    const pdfData = await pdf(pdfBuffer);
+
+    const { output } = await prompt({ pdfTextContent: pdfData.text });
     if (!output) {
       throw new Error('AI failed to extract transactions from PDF.');
     }
