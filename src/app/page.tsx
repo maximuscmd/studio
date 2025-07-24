@@ -65,12 +65,6 @@ export default function Home() {
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Maintenance",
-      description: "Admin for repair and maintenance.",
-      href: "/maintenance",
-      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
-    },
-    {
       title: "General Collection",
       description: "View the general collection.",
       href: "/gallery",

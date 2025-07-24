@@ -186,25 +186,3 @@ export type ExpenseReport = ExpenseReportFormValues & {
   isArchived?: boolean;
   folderId?: string;
 };
-
-// Maintenance Schemas
-const maintenanceStatusSchema = z.enum(['Scheduled', 'In Progress', 'Completed', 'Cancelled']);
-
-export const maintenanceJobSchema = z.object({
-  id: z.string(),
-  jobId: z.string(),
-  machineName: z.string().min(1, "Machine name is required."),
-  clientName: z.string().min(1, "Client name is required."),
-  clientId: z.string().optional(),
-  scheduledDate: z.date(),
-  completionDate: z.date().optional(),
-  status: maintenanceStatusSchema,
-  problemDescription: z.string().min(1, "Problem description is required."),
-  actionsTaken: z.string().optional(),
-  assignedEngineerId: z.string().optional(),
-  notes: z.string().optional(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export type MaintenanceJob = z.infer<typeof maintenanceJobSchema>;

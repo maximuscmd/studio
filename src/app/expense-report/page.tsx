@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, ListChecks, FileText, PlusCircle, Archive } from 'lucide-react';
+import { Home, ListChecks, FileText, PlusCircle, Archive, Save } from 'lucide-react';
 
 export default function ExpenseReportPage() {
     
@@ -16,16 +16,16 @@ export default function ExpenseReportPage() {
           icon: <ListChecks className="w-8 h-8 text-primary" />,
         },
         {
-          title: "Individual Expenses",
-          description: "Manage individual expense entries here. (Coming Soon)",
-          href: "#",
-          icon: <FileText className="w-8 h-8 text-primary" />,
-        },
-        {
-          title: "Saved Expense",
-          description: "Access your saved and archived reports.",
+          title: "PDF Archive",
+          description: "Browse archived reports in folders.",
           href: "/expense-report/archive",
           icon: <Archive className="w-8 h-8 text-primary" />,
+        },
+        {
+          title: "Saved Reports",
+          description: "View all saved PDF reports.",
+          href: "/expense-report/saved",
+          icon: <Save className="w-8 h-8 text-primary" />,
         }
     ];
 
