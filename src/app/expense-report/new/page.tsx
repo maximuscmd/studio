@@ -54,6 +54,16 @@ const defaultTransaction = {
     currency: 'IDR',
 };
 
+// Helper function to read file as Data URI using a Promise
+const readFileAsDataURI = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
+};
+
 export default function NewExpenseReportPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -169,45 +179,38 @@ export default function NewExpenseReportPage() {
     toast({ title: 'Importing PDF...', description: 'Reading PDF content, this may take a moment.' });
 
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-          const pdfDataUri = reader.result as string;
-          toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
-          const result = await extractFromPdf({ pdfDataUri });
+        const pdfDataUri = await readFileAsDataURI(file);
+        
+        toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
+        const result = await extractFromPdf({ pdfDataUri });
 
-          if (!result || result.transactions.length === 0) {
+        if (!result || result.transactions.length === 0) {
             toast({ title: 'Import Failed', description: 'AI could not extract any transactions from the PDF.', variant: 'destructive' });
-            setIsImporting(false);
             return;
-          }
-          
-          const newTransactions = result.transactions.map(tx => ({
+        }
+        
+        const newTransactions = result.transactions.map(tx => ({
             ...defaultTransaction,
             ...tx,
             date: tx.date ? new Date(tx.date) : new Date(),
             amount: typeof tx.amount === 'number' ? tx.amount : 0,
-          }));
+        }));
             
-          replace(newTransactions);
+        replace(newTransactions);
 
-          toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
-          setIsImporting(false);
-      };
-      reader.onerror = (error) => {
-          throw error;
-      };
+        toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
+
     } catch (error: any) {
-      console.error("Error importing from PDF: ", error);
-      const errorMessage = error.message || 'Failed to process the PDF file.';
-      if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
-        toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again.', variant: 'destructive'});
-      } else {
-        toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
-      }
-      setIsImporting(false);
+        console.error("Error importing from PDF: ", error);
+        const errorMessage = error.message || 'Failed to process the PDF file.';
+        if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
+            toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again.', variant: 'destructive'});
+        } else {
+            toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
+        }
     } finally {
-      if (event.target) event.target.value = ''; // Reset file input
+        setIsImporting(false);
+        if (event.target) event.target.value = ''; // Reset file input
     }
   };
 
