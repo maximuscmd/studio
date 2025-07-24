@@ -96,12 +96,6 @@ export default function DashboardPage() {
   ];
 
   const technicianFeatures = [
-     {
-      title: "Create New Report",
-      description: "Start a new service report.",
-      href: "/report-data/new",
-      icon: <FileText className="w-8 h-8 text-primary" />,
-    },
     {
       title: "Client Data",
       description: "View and manage clients.",
