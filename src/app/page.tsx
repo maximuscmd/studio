@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -43,6 +43,12 @@ export default function RegisterPage() {
     },
   });
 
+  useEffect(() => {
+    if (authenticatedTechnician) {
+      router.push('/report-data/new');
+    }
+  }, [authenticatedTechnician, router]);
+
   const onSubmit = async (data: EngineerFormValues) => {
     setIsSubmitting(true);
     try {
@@ -56,9 +62,7 @@ export default function RegisterPage() {
 
       // Automatically log in the new technician
       const loginSuccess = await login(newEngineer.id, data.securityCode);
-      if (loginSuccess) {
-        router.push('/report-data/new');
-      } else {
+      if (!loginSuccess) {
          router.push('/auth/technician');
       }
       
@@ -75,7 +79,6 @@ export default function RegisterPage() {
   };
   
   if (authenticatedTechnician) {
-      router.push('/report-data/new');
       return (
         <main className="flex min-h-screen flex-col items-center justify-center p-24">
             <Loader2 className="h-16 w-16 animate-spin" />
