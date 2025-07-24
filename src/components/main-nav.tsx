@@ -14,7 +14,7 @@ export function MainNav() {
   const { authenticatedTechnician } = useAuth();
 
   const adminNavLinks = [
-    { href: '/dashboard', label: 'Dashboard' },
+    { href: '/', label: 'Dashboard' },
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data', label: 'Report Data' },
@@ -23,7 +23,7 @@ export function MainNav() {
   ];
   
   const technicianNavLinks = [
-    { href: '/dashboard', label: 'Dashboard' },
+    { href: '/', label: 'Dashboard' },
     { href: '/report-data/new', label: 'New Report' },
     { href: '/report-data', label: 'Report List' },
     { href: '/expense-report', label: 'Expense Report' },
@@ -32,8 +32,8 @@ export function MainNav() {
 
   const navLinks = authenticatedTechnician ? technicianNavLinks : adminNavLinks;
 
-  // Don't render the nav on the root (login/register) page
-  const hideNav = ['/', '/auth/technician'].includes(pathname);
+  // Don't render the nav on auth pages
+  const hideNav = ['/auth/register', '/auth/technician'].includes(pathname);
   if (hideNav) {
       return null;
   }
@@ -41,7 +41,7 @@ export function MainNav() {
   return (
     <div className="flex w-full items-center justify-between">
       <div className="flex items-center gap-6">
-        <Link href="/dashboard" className="flex items-center space-x-2">
+        <Link href="/" className="flex items-center space-x-2">
           {logo && <Image src={logo} alt="Company Logo" width={36} height={36} className="rounded object-contain" />}
           {!loading && (
             <span 
@@ -65,7 +65,7 @@ export function MainNav() {
               className={cn(
                 'text-muted-foreground transition-colors hover:text-foreground',
                 pathname === link.href ? 'text-foreground font-medium' :
-                pathname?.startsWith(link.href) && link.href !== '/dashboard' ? 'text-foreground font-medium' : ''
+                link.href !== '/' && pathname?.startsWith(link.href) ? 'text-foreground font-medium' : ''
               )}
             >
               {link.label}

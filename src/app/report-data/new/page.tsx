@@ -862,7 +862,7 @@ export default function NewReportPage() {
   
   const handleLogout = () => {
     logout();
-    router.push('/');
+    router.push('/auth/technician');
   }
 
   const handleSignatureSave = (newSignature: string) => {
@@ -906,7 +906,7 @@ export default function NewReportPage() {
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" passHref>
+            <Link href="/" passHref>
               <Button variant="outline" size="icon">
                 <Home className="h-4 w-4" />
               </Button>
