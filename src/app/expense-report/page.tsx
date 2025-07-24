@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -8,6 +9,12 @@ import { Home, ListChecks, FileText, PlusCircle, Archive, Save } from 'lucide-re
 export default function ExpenseReportPage() {
     
     const features = [
+        {
+          title: "New Expense Report",
+          description: "Create a new expense report from scratch or by importing a file.",
+          href: "/expense-report/new",
+          icon: <PlusCircle className="w-8 h-8 text-primary" />,
+        },
         {
           title: "Job Expense Overview",
           description: "Summary of expenses categorized by job or project.",
@@ -28,12 +35,6 @@ export default function ExpenseReportPage() {
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report</h1>
                 </div>
-                 <Button asChild>
-                    <Link href="/expense-report/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        New Report
-                    </Link>
-                </Button>
             </div>
              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {features.map((feature) => (
