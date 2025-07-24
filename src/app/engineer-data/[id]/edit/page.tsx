@@ -215,7 +215,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Security Code (PIN)</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="e.g., 1234" {...field} />
+                        <Input type="password" placeholder="****" {...field} />
                       </FormControl>
                       <FormDescription>A 4-digit PIN for technician login.</FormDescription>
                       <FormMessage />

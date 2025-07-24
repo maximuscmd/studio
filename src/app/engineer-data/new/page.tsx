@@ -79,7 +79,7 @@ export default function NewEngineerPage() {
           <Link href="/engineer-data">
             <ArrowLeft className="h-4 w-4" />
             <span className="sr-only">Back</span>
-          </Link>
+          </Button>
         </Button>
         <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">New Engineer</h1>
       </div>
@@ -164,7 +164,7 @@ export default function NewEngineerPage() {
                     <FormItem>
                       <FormLabel>Security Code (PIN)</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="e.g., 1234" {...field} />
+                        <Input type="password" placeholder="****" {...field} />
                       </FormControl>
                       <FormDescription>A 4-digit PIN for technician login.</FormDescription>
                       <FormMessage />

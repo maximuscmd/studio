@@ -48,7 +48,7 @@ export const engineerFormSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   specialization: z.string().optional(),
-  securityCode: z.string().optional(),
+  securityCode: z.string().min(4, "Security code must be at least 4 digits.").optional(),
 });
 
 // Type for the full engineer data object
