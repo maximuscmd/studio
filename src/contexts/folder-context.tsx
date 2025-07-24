@@ -11,6 +11,7 @@ import { useExpenseReports } from './expense-report-context';
 import { usePdfArchive } from './pdf-archive-context';
 
 const FOLDER_STORE_PREFIX = 'folder-';
+const FOLDER_STORAGE_EVENT = 'folder-storage-changed';
 
 interface FolderContextType {
   folders: Folder[];
@@ -31,6 +32,10 @@ const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => 
     // This can happen if the context provider is not an ancestor
     return null;
   }
+};
+
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(FOLDER_STORAGE_EVENT));
 };
 
 export function FolderProvider({ children }: { children: ReactNode }) {
@@ -72,6 +77,15 @@ export function FolderProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchFolders();
+
+    const handleStorageChange = () => {
+        fetchFolders();
+    };
+
+    window.addEventListener(FOLDER_STORAGE_EVENT, handleStorageChange);
+    return () => {
+        window.removeEventListener(FOLDER_STORAGE_EVENT, handleStorageChange);
+    };
   }, [fetchFolders]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null) => {
@@ -83,14 +97,14 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${FOLDER_STORE_PREFIX}${newFolder.id}`, newFolder);
-      await fetchFolders();
+      triggerStorageUpdate();
       toast({ title: 'Folder Created', description: `Folder "${name}" has been created.` });
     } catch (error) {
       console.error("Error adding folder: ", error);
       toast({ title: "Error", description: "Failed to create folder.", variant: "destructive" });
       throw error;
     }
-  }, [fetchFolders, toast]);
+  }, [toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
     try {
@@ -120,14 +134,14 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       
       // Then, delete the folder
       await del(`${FOLDER_STORE_PREFIX}${folderId}`);
-      await fetchFolders();
+      triggerStorageUpdate();
       toast({ title: 'Folder Deleted', description: 'The folder has been deleted. Items inside have been un-filed.' });
     } catch (error) {
       console.error("Error deleting folder: ", error);
       toast({ title: "Error", description: "Failed to delete folder.", variant: "destructive" });
       throw error;
     }
-  }, [fetchFolders, toast, reportContext, expenseReportContext, pdfArchiveContext]);
+  }, [toast, reportContext, expenseReportContext, pdfArchiveContext]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);

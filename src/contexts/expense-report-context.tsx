@@ -9,6 +9,7 @@ import { get, set, del, keys, delMany } from 'idb-keyval';
 import { format } from 'date-fns';
 
 const EXPENSE_REPORT_STORE_PREFIX = 'expense-report-';
+const EXPENSE_STORAGE_EVENT = 'expense-storage-changed';
 
 interface ExpenseReportContextType {
   reports: ExpenseReport[];
@@ -32,6 +33,9 @@ const safeParseDate = (date: any): Date => {
   return new Date();
 };
 
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(EXPENSE_STORAGE_EVENT));
+};
 
 export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<ExpenseReport[]>([]);
@@ -68,6 +72,15 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     fetchReportsFromIndexedDB();
+    
+    const handleStorageChange = () => {
+        fetchReportsFromIndexedDB();
+    };
+
+    window.addEventListener(EXPENSE_STORAGE_EVENT, handleStorageChange);
+    return () => {
+        window.removeEventListener(EXPENSE_STORAGE_EVENT, handleStorageChange);
+    };
   }, [fetchReportsFromIndexedDB]);
 
 
@@ -87,13 +100,13 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${EXPENSE_REPORT_STORE_PREFIX}${newReport.id}`, newReport);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error adding expense report: ", error);
       toast({ title: "Error", description: "Failed to save expense report.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
     try {
@@ -109,36 +122,36 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         };
 
         await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
-        await fetchReportsFromIndexedDB();
+        triggerStorageUpdate();
     } catch (error) {
         console.error("Error updating expense report: ", error);
         toast({ title: "Error", description: "Failed to update expense report.", variant: "destructive" });
         throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const deleteReport = useCallback(async (reportId: string) => {
     try {
       await del(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting expense report: ", error);
       toast({ title: "Error", description: "Failed to delete expense report.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
      try {
       const keysToDelete = reportIds.map(id => `${EXPENSE_REPORT_STORE_PREFIX}${id}`);
       await delMany(keysToDelete);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
     try {
@@ -148,13 +161,13 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         const updatedReport: ExpenseReport = { ...existingReport, isArchived, updatedAt: new Date() };
 
         await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
-        await fetchReportsFromIndexedDB();
+        triggerStorageUpdate();
     } catch (error) {
         console.error("Error updating archive status: ", error);
         toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
         throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
   
   const getReportById = useCallback((reportId: string) => {
     return reports.find(r => r.id === reportId);

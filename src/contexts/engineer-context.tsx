@@ -24,15 +24,16 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const loadEngineers = useCallback(() => {
     try {
       const storedEngineers = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (storedEngineers) {
-        setEngineers(JSON.parse(storedEngineers).map((e: any) => ({
+        const parsedEngineers = JSON.parse(storedEngineers).map((e: any) => ({
           ...e,
           createdAt: new Date(e.createdAt),
           updatedAt: new Date(e.updatedAt),
-        })));
+        }));
+        setEngineers(parsedEngineers.sort((a: Engineer, b: Engineer) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
       }
     } catch (error) {
       console.error("Failed to load engineers from localStorage", error);
@@ -42,12 +43,28 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
+  useEffect(() => {
+    loadEngineers();
+
+    const handleStorageChange = (e: StorageEvent) => {
+        if (e.key === LOCAL_STORAGE_KEY) {
+            loadEngineers();
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [loadEngineers]);
+
   const persistEngineers = (updatedEngineers: Engineer[]) => {
     const sortedEngineers = updatedEngineers.sort((a, b) => 
       (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)
     );
     setEngineers(sortedEngineers);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedEngineers));
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_STORAGE_KEY }));
   };
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => {

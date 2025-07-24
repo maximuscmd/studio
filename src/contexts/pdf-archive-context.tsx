@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys, delMany } from 'idb-keyval';
 
 const PDF_STORE_PREFIX = 'archived-pdf-';
+const PDF_STORAGE_EVENT = 'pdf-storage-changed';
 
 interface PdfArchiveContextType {
   pdfs: ArchivedPdf[];
@@ -19,6 +20,10 @@ interface PdfArchiveContextType {
 }
 
 const PdfArchiveContext = createContext<PdfArchiveContextType | undefined>(undefined);
+
+const triggerStorageUpdate = () => {
+    window.dispatchEvent(new Event(PDF_STORAGE_EVENT));
+};
 
 export function PdfArchiveProvider({ children }: { children: ReactNode }) {
   const [pdfs, setPdfs] = useState<ArchivedPdf[]>([]);
@@ -53,6 +58,15 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchPdfs();
+    
+    const handleStorageChange = () => {
+        fetchPdfs();
+    };
+
+    window.addEventListener(PDF_STORAGE_EVENT, handleStorageChange);
+    return () => {
+        window.removeEventListener(PDF_STORAGE_EVENT, handleStorageChange);
+    };
   }, [fetchPdfs]);
 
   const addPdf = useCallback(async (pdfData: Omit<ArchivedPdf, 'id' | 'createdAt'>): Promise<ArchivedPdf> => {
@@ -63,14 +77,14 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${PDF_STORE_PREFIX}${newPdf.id}`, newPdf);
-      await fetchPdfs();
+      triggerStorageUpdate();
       return newPdf;
     } catch (error) {
       console.error("Error adding PDF: ", error);
       toast({ title: "Error", description: "Failed to save PDF.", variant: "destructive" });
       throw error;
     }
-  }, [fetchPdfs, toast]);
+  }, [toast]);
 
   const updatePdf = useCallback(async (pdfId: string, pdfData: Partial<ArchivedPdf>) => {
     try {
@@ -78,36 +92,36 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
       if (!existingPdf) throw new Error("PDF not found");
       const updatedPdf = { ...existingPdf, ...pdfData };
       await set(`${PDF_STORE_PREFIX}${pdfId}`, updatedPdf);
-      await fetchPdfs();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error updating PDF: ", error);
       toast({ title: "Error", description: "Failed to update PDF.", variant: "destructive" });
       throw error;
     }
-  }, [fetchPdfs, toast]);
+  }, [toast]);
 
   const deletePdf = useCallback(async (pdfId: string) => {
     try {
       await del(`${PDF_STORE_PREFIX}${pdfId}`);
-      await fetchPdfs();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting PDF: ", error);
       toast({ title: "Error", description: "Failed to delete PDF.", variant: "destructive" });
       throw error;
     }
-  }, [fetchPdfs, toast]);
+  }, [toast]);
 
   const deletePdfs = useCallback(async (pdfIds: string[]) => {
     try {
       const keysToDelete = pdfIds.map(id => `${PDF_STORE_PREFIX}${id}`);
       await delMany(keysToDelete);
-      await fetchPdfs();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting PDFs: ", error);
       toast({ title: "Error", description: "Failed to delete PDFs.", variant: "destructive" });
       throw error;
     }
-  }, [fetchPdfs, toast]);
+  }, [toast]);
 
   return (
     <PdfArchiveContext.Provider value={{ pdfs, loading, addPdf, updatePdf, deletePdf, deletePdfs }}>

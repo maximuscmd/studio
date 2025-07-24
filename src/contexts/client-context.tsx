@@ -24,15 +24,16 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const loadClients = useCallback(() => {
     try {
       const storedClients = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (storedClients) {
-        setClients(JSON.parse(storedClients).map((c: any) => ({
+        const parsedClients = JSON.parse(storedClients).map((c: any) => ({
           ...c,
           createdAt: new Date(c.createdAt),
           updatedAt: new Date(c.updatedAt),
-        })));
+        }));
+        setClients(parsedClients.sort((a: Client, b: Client) => a.name.localeCompare(b.name)));
       }
     } catch (error) {
       console.error("Failed to load clients from localStorage", error);
@@ -42,10 +43,27 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
+  useEffect(() => {
+    loadClients();
+    
+    const handleStorageChange = (e: StorageEvent) => {
+        if (e.key === LOCAL_STORAGE_KEY) {
+            loadClients();
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [loadClients]);
+
   const persistClients = (updatedClients: Client[]) => {
     const sortedClients = updatedClients.sort((a, b) => a.name.localeCompare(b.name));
     setClients(sortedClients);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedClients));
+    // Dispatch a storage event to notify other tabs/windows
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_STORAGE_KEY }));
   };
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {

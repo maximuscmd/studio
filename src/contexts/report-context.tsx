@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys, delMany } from 'idb-keyval';
 
 const REPORT_STORE_PREFIX = 'report-';
+const REPORT_STORAGE_EVENT = 'report-storage-changed';
 
 interface ReportContextType {
   reports: Report[];
@@ -28,6 +29,10 @@ const safeParseDate = (date: any): Date => {
   }
   if (date instanceof Date) return date;
   return new Date();
+};
+
+const triggerStorageUpdate = () => {
+  window.dispatchEvent(new Event(REPORT_STORAGE_EVENT));
 };
 
 export function ReportProvider({ children }: { children: ReactNode }) {
@@ -67,6 +72,15 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchReportsFromIndexedDB();
+    
+    const handleStorageChange = () => {
+        fetchReportsFromIndexedDB();
+    };
+
+    window.addEventListener(REPORT_STORAGE_EVENT, handleStorageChange);
+    return () => {
+        window.removeEventListener(REPORT_STORAGE_EVENT, handleStorageChange);
+    };
   }, [fetchReportsFromIndexedDB]);
   
   const addReport = useCallback(async (reportData: ReportFormData) => {
@@ -79,13 +93,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${REPORT_STORE_PREFIX}${newReport.id}`, newReport);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error adding report: ", error);
       toast({ title: "Error", description: "Failed to save report. Your browser storage might be full.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const updateReport = useCallback(async (reportId: string, reportData: ReportFormData) => {
     try {
@@ -96,37 +110,37 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
       await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
       
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
 
     } catch (error) {
       console.error("Error updating report: ", error);
       toast({ title: "Error", description: "Failed to update report.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
   
   const deleteReport = useCallback(async (reportId: string) => {
     try {
       await del(`${REPORT_STORE_PREFIX}${reportId}`);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting report: ", error);
       toast({ title: "Error", description: "Failed to delete report.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
     try {
       const keysToDelete = reportIds.map(id => `${REPORT_STORE_PREFIX}${id}`);
       await delMany(keysToDelete);
-      await fetchReportsFromIndexedDB();
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
       throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
     try {
@@ -136,13 +150,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         const updatedReport: Report = { ...existingReport, isArchived, updatedAt: new Date() };
 
         await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
-        await fetchReportsFromIndexedDB();
+        triggerStorageUpdate();
     } catch (error) {
         console.error("Error updating archive status: ", error);
         toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
         throw error;
     }
-  }, [toast, fetchReportsFromIndexedDB]);
+  }, [toast]);
 
   return (
     <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
