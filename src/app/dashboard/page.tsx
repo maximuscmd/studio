@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -72,6 +72,12 @@ export default function DashboardPage() {
       description: "Track job-related expenses.",
       href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Perbaikan & Perawatan",
+      description: "Kelola jadwal dan riwayat perbaikan.",
+      href: "/maintenance",
+      icon: <ListChecks className="w-8 h-8 text-primary" />,
     },
      {
       title: "Technician Login",

@@ -27,7 +27,7 @@ export default function MaintenancePage() {
         <main className="flex-1 p-6 md:p-8">
             <div className="flex items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-4">
-                    <Link href="/" passHref>
+                    <Link href="/dashboard" passHref>
                         <Button variant="outline" size="icon">
                             <Home className="h-4 w-4" />
                             <span className="sr-only">Home</span>
