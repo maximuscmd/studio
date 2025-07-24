@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download, FileText } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download, FileText, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -215,6 +215,25 @@ export default function ExpenseReportPreviewPage() {
         setIsSaveDialogOpen(false);
     }
   };
+
+  const handlePreviewPdf = async () => {
+    setIsSaving(true);
+    toast({ title: 'Generating PDF...', description: 'Please wait while the preview is being created.' });
+    try {
+        const result = await generatePdfData();
+        if (result) {
+            const { pdf } = result;
+            pdf.output('dataurlnewwindow');
+            toast({ title: 'Preview Ready', description: `PDF is opening in a new tab.` });
+        }
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: 'Error', description: 'Failed to generate PDF for preview.', variant: 'destructive' });
+    } finally {
+        setIsSaving(false);
+        setIsSaveDialogOpen(false);
+    }
+    };
   
    const handleSaveAndArchive = async () => {
       if (!report) return;
@@ -336,11 +355,15 @@ export default function ExpenseReportPreviewPage() {
                             <DialogDescription>Choose how you want to save the PDF report.</DialogDescription>
                         </DialogHeader>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+                             <Button variant="outline" onClick={handlePreviewPdf} disabled={isSaving}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                Preview PDF
+                            </Button>
                             <Button variant="secondary" onClick={handleSaveAndDownload} disabled={isSaving}>
                                 <Download className="mr-2 h-4 w-4" />
                                 Save & Download
                             </Button>
-                            <Button onClick={handleSaveAndArchive} disabled={isSaving}>
+                            <Button onClick={handleSaveAndArchive} disabled={isSaving} className="md:col-span-2">
                                 <FileArchive className="mr-2 h-4 w-4" />
                                 Save to Archive
                             </Button>
