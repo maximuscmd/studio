@@ -78,7 +78,9 @@ const extractFromPdfFlow = ai.defineFlow(
     // Parse PDF on the server
     const pdfData = await pdf(pdfBuffer);
 
+    // Call the prompt with the extracted text, wrapped in the correct object structure.
     const { output } = await prompt({ pdfTextContent: pdfData.text });
+    
     if (!output) {
       throw new Error('AI failed to extract transactions from PDF.');
     }
