@@ -11,29 +11,29 @@ import { useAuth } from '@/contexts/auth-context';
 export function MainNav() {
   const pathname = usePathname();
   const { branding, logo, loading } = useBranding();
-  const { authenticatedTechnician } = useAuth();
+  const { authenticatedTechnician, isAdmin } = useAuth();
 
   const adminNavLinks = [
     { href: '/', label: 'Dashboard' },
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
-    { href: '/report-data', label: 'Report Data' },
+    { href: '/report-data', label: 'Job Report' },
     { href: '/expense-report', label: 'Expense Report' },
     { href: '/gallery', label: 'General Collection' },
   ];
   
   const technicianNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data/new', label: 'New Report' },
-    { href: '/report-data', label: 'Report List' },
+    { href: '/report-data', label: 'Job Report' },
     { href: '/expense-report', label: 'Expense Report' },
     { href: '/client-data', label: 'Clients' },
   ];
 
-  const navLinks = authenticatedTechnician ? technicianNavLinks : adminNavLinks;
+  const navLinks = isAdmin ? adminNavLinks : (authenticatedTechnician ? technicianNavLinks : []);
+
 
   // Don't render the nav on auth pages
-  const hideNav = ['/auth/register', '/auth/technician'].includes(pathname);
+  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin'].includes(pathname);
   if (hideNav) {
       return null;
   }

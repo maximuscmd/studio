@@ -64,8 +64,8 @@ export default function DashboardPage() {
       icon: <Wrench className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Report Data",
-      description: "Create and manage reports.",
+      title: "Job Report",
+      description: "Create and manage service reports.",
       href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
