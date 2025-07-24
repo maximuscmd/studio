@@ -43,7 +43,6 @@ import * as xlsx from 'xlsx';
 import { extractTransactionsFromExcel, type ExtractTransactionsOutput } from '@/ai/flows/extract-transactions-from-excel-flow';
 import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { useAuth } from '@/contexts/auth-context';
-import pdfParse from 'pdf-parse/lib/pdf-parse';
 
 
 const defaultTransaction = {
@@ -53,6 +52,15 @@ const defaultTransaction = {
     date: new Date(),
     categoryId: 'cat-08', // Default to 'Other'
     currency: 'IDR',
+};
+
+const fileToDataURI = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
 };
 
 export default function NewExpenseReportPage() {
@@ -159,19 +167,13 @@ export default function NewExpenseReportPage() {
     if (!file) return;
 
     setIsImporting(true);
-    toast({ title: 'Importing PDF...', description: 'Reading PDF content, this may take a moment.' });
+    toast({ title: 'Importing PDF...', description: 'Reading and uploading PDF content, this may take a moment.' });
 
     try {
-        const fileBuffer = await file.arrayBuffer();
-        const pdfData = await pdfParse(Buffer.from(fileBuffer));
-        const textContent = pdfData.text;
-
-        if (!textContent) {
-            throw new Error('Could not extract text from the PDF.');
-        }
+        const dataUri = await fileToDataURI(file);
 
         toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the PDF content.' });
-        const result = await extractFromPdf({ textContent });
+        const result = await extractFromPdf({ pdfDataUri: dataUri });
 
         if (!result || result.transactions.length === 0) {
             throw new Error('AI could not extract any transactions from the PDF.');

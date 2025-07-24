@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to extract transaction data from raw text content.
+ * @fileOverview An AI flow to extract transaction data from a PDF Data URI.
  *
  * - extractFromPdf - A function that handles the data extraction process from text.
  * - ExtractFromPdfInput - The input type for the function.
@@ -13,8 +13,9 @@ import { z } from 'genkit';
 import { categories } from '@/lib/categories';
 import type { ExtractTransactionsOutput } from './extract-transactions-from-excel-flow';
 
+
 const ExtractFromPdfInputSchema = z.object({
-  textContent: z.string().describe("The raw text content extracted from a document."),
+  pdfDataUri: z.string().describe("A PDF file as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type ExtractFromPdfInput = z.infer<typeof ExtractFromPdfInputSchema>;
 
@@ -30,13 +31,14 @@ const ExtractFromPdfOutputSchema = z.object({
   transactions: z.array(TransactionSchema),
 });
 
+
 export async function extractFromPdf(input: ExtractFromPdfInput): Promise<ExtractTransactionsOutput> {
   return extractFromPdfFlow(input);
 }
 
 const prompt = ai.definePrompt({
   name: 'extractFromPdfPrompt',
-  input: { schema: ExtractFromPdfInputSchema },
+  input: { schema: z.object({ textContent: z.string() }) },
   output: { schema: ExtractFromPdfOutputSchema },
   prompt: `You are an intelligent data extraction assistant. Your task is to analyze the provided text content and extract a list of financial transactions.
 
@@ -64,7 +66,21 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    // Dynamically import pdf-parse only on the server inside the flow
+    const pdf = (await import('pdf-parse/lib/pdf-parse.js')).default;
+    
+    // Convert data URI to buffer
+    const base64Data = input.pdfDataUri.split(',')[1];
+    const pdfBuffer = Buffer.from(base64Data, 'base64');
+    
+    const pdfData = await pdf(pdfBuffer);
+    const textContent = pdfData.text;
+
+    if (!textContent) {
+      throw new Error('Could not extract text from the PDF.');
+    }
+
+    const { output } = await prompt({ textContent });
     
     if (!output) {
       throw new Error('AI failed to extract transactions from the provided text.');
