@@ -126,7 +126,6 @@ export default function NewExpenseReportPage() {
         const workbook = xlsx.read(data, { type: 'buffer' });
         
         let allJsonData: any[] = [];
-        // Iterate over all sheets in the workbook
         for (const sheetName of workbook.SheetNames) {
             const worksheet = workbook.Sheets[sheetName];
             const json = xlsx.utils.sheet_to_json(worksheet);
@@ -134,16 +133,14 @@ export default function NewExpenseReportPage() {
         }
 
         if (allJsonData.length === 0) {
-          toast({ title: 'Import Failed', description: 'No data found in the Excel file.', variant: 'destructive'});
-          setIsImporting(false);
-          return;
+          throw new Error('No data found in the Excel file.');
         }
-
+        
+        toast({ title: 'Extracting Transactions...', description: 'AI is analyzing the Excel content.' });
         const result: ExtractTransactionsOutput = await extractTransactionsFromExcel({ excelData: JSON.stringify(allJsonData) });
         
-        if (result.transactions.length === 0) {
-          toast({ title: 'Import Failed', description: 'Could not extract any transactions from the file.', variant: 'destructive'});
-          return;
+        if (!result || result.transactions.length === 0) {
+          throw new Error('Could not extract any transactions from the file.');
         }
 
         const newTransactions = result.transactions.map(tx => ({
@@ -154,17 +151,12 @@ export default function NewExpenseReportPage() {
         }));
         
         replace(newTransactions);
-
         toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported.`});
 
     } catch (error: any) {
         console.error("Error importing from Excel: ", error);
         const errorMessage = error.message || 'Failed to process the Excel file.';
-        if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
-             toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again in a few moments.', variant: 'destructive'});
-        } else {
-             toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
-        }
+        toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
     } finally {
         setIsImporting(false);
         if (event.target) event.target.value = ''; // Reset file input
@@ -185,8 +177,7 @@ export default function NewExpenseReportPage() {
         const result = await extractFromPdf({ pdfDataUri });
 
         if (!result || result.transactions.length === 0) {
-            toast({ title: 'Import Failed', description: 'AI could not extract any transactions from the PDF.', variant: 'destructive' });
-            return;
+            throw new Error('AI could not extract any transactions from the PDF.');
         }
         
         const newTransactions = result.transactions.map(tx => ({
@@ -197,20 +188,15 @@ export default function NewExpenseReportPage() {
         }));
             
         replace(newTransactions);
-
-        toast({ title: 'Import Successful', description: `${newTransactions.length} transactions have been imported from the PDF.` });
+        toast({ title: 'Import Successful', description: `${newTransactions.length} transactions imported.` });
 
     } catch (error: any) {
         console.error("Error importing from PDF: ", error);
         const errorMessage = error.message || 'Failed to process the PDF file.';
-        if (errorMessage.includes('503 Service Unavailable') || errorMessage.includes('model is overloaded')) {
-            toast({ title: 'AI Service Busy', description: 'The AI service is currently overloaded. Please try again.', variant: 'destructive'});
-        } else {
-            toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
-        }
+        toast({ title: 'Import Error', description: errorMessage, variant: 'destructive'});
     } finally {
         setIsImporting(false);
-        if (event.target) event.target.value = ''; // Reset file input
+        if (event.target) event.target.value = '';
     }
   };
 
