@@ -120,7 +120,14 @@ export default function TechnicianLoginPage() {
                 name="securityCode"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Security Code (PIN)</FormLabel>
+                    <div className="flex justify-between items-center">
+                        <FormLabel>Security Code (PIN)</FormLabel>
+                        <Link href="/auth/forgot-password" passHref>
+                          <Button variant="link" size="sm" className="p-0 h-auto text-xs">
+                            Forgot security code?
+                          </Button>
+                        </Link>
+                    </div>
                     <FormControl>
                       <Input type="password" placeholder="****" {...field} />
                     </FormControl>
