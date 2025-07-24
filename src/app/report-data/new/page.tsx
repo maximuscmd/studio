@@ -385,6 +385,11 @@ const ActivityDialog = ({
                   )}
                   {attachmentProcessing ? 'Processing...' : 'Add Attachment'}
                 </Button>
+                 <FormField
+                  control={control}
+                  name="attachments"
+                  render={({ fieldState }) => <FormMessage>{fieldState.error?.message}</FormMessage>}
+                />
               </div>
             </div>
             <DialogFooter>
