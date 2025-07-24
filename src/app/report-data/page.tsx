@@ -200,20 +200,12 @@ export default function ReportDataPage() {
                         onActionComplete={clearSelection}
                     />
                 ) : (
-                    <>
-                        <Button asChild>
-                            <Link href="/report-data/archive">
-                                <Archive className="mr-2 h-4 w-4" />
-                                Archive
-                            </Link>
-                        </Button>
-                        <Button asChild>
-                            <Link href="/report-data/new">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                New Report
-                            </Link>
-                        </Button>
-                    </>
+                    <Button asChild>
+                        <Link href="/report-data/archive">
+                            <Archive className="mr-2 h-4 w-4" />
+                            Archive
+                        </Link>
+                    </Button>
                 )}
             </div>
           </div>
