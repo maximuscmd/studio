@@ -103,10 +103,10 @@ export default function DashboardPage() {
       icon: <Users className="w-8 h-8 text-primary" />,
     },
     {
-      title: "View Reports",
-      description: "Browse existing reports.",
+      title: "Job Report",
+      description: "Create and manage service reports.",
       href: "/report-data",
-      icon: <FileArchive className="w-8 h-8 text-primary" />,
+      icon: <FileText className="w-8 h-8 text-primary" />,
     },
     {
       title: "Expense Report",
