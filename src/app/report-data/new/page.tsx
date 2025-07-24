@@ -169,7 +169,7 @@ const ActivityDialog = ({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  workForm: any; // The form object from WorkEntryDialog
+  workForm: any; 
   activityIndex: number;
 }) => {
   const { control, watch, setValue } = workForm;
