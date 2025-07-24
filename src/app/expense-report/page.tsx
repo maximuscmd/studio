@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -15,18 +14,6 @@ export default function ExpenseReportPage() {
           href: "/expense-report/overview",
           icon: <ListChecks className="w-8 h-8 text-primary" />,
         },
-        {
-          title: "PDF Archive",
-          description: "Browse archived reports in folders.",
-          href: "/expense-report/archive",
-          icon: <Archive className="w-8 h-8 text-primary" />,
-        },
-        {
-          title: "Saved Reports",
-          description: "View all saved PDF reports.",
-          href: "/expense-report/saved",
-          icon: <Save className="w-8 h-8 text-primary" />,
-        }
     ];
 
     return (
