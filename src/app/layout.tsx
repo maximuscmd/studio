@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { LayoutDashboard, Users, Wrench, FileText } from 'lucide-react';
 import { MainNav } from '@/components/main-nav';
 import { BrandingProvider } from '@/contexts/branding-context';
+import { AuthProvider } from '@/contexts/auth-context';
+import { EngineerProvider } from '@/contexts/engineer-context';
 
 
 export const metadata: Metadata = {
@@ -28,17 +30,21 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <BrandingProvider>
-          <div className="flex flex-col min-h-screen">
-              <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                  <div className="container flex h-16 items-center">
-                      <MainNav />
-                  </div>
-              </header>
-              <main className="flex-1">
-                  {children}
-              </main>
-          </div>
-          <Toaster />
+          <EngineerProvider>
+            <AuthProvider>
+              <div className="flex flex-col min-h-screen">
+                  <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                      <div className="container flex h-16 items-center">
+                          <MainNav />
+                      </div>
+                  </header>
+                  <main className="flex-1">
+                      {children}
+                  </main>
+              </div>
+              <Toaster />
+            </AuthProvider>
+          </EngineerProvider>
         </BrandingProvider>
       </body>
     </html>

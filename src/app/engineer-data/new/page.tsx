@@ -36,6 +36,7 @@ export default function NewEngineerPage() {
       phone: '',
       address: '',
       specialization: '',
+      securityCode: '',
     },
   });
 
@@ -152,6 +153,20 @@ export default function NewEngineerPage() {
                       <FormControl>
                         <Input placeholder="e.g. Electrical Engineer" {...field} />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="securityCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Security Code (PIN)</FormLabel>
+                      <FormControl>
+                        <Input type="password" placeholder="e.g., 1234" {...field} />
+                      </FormControl>
+                      <FormDescription>A 4-digit PIN for technician login.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

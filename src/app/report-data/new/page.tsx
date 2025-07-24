@@ -9,8 +9,6 @@ import {
   useForm,
   Controller,
   useFieldArray,
-  useWatch,
-  useFormContext,
   FormProvider,
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -70,6 +68,7 @@ import {
   Loader2,
   Eye,
   Edit,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -86,6 +85,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import { useAuth } from '@/contexts/auth-context';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 type ActivityFormValues = z.infer<typeof activitySchema>;
@@ -364,7 +364,7 @@ const ActivityDialog = ({
                   Cancel
                 </Button>
               </DialogClose>
-              <Button type="button" onClick={handleDialogSave}>Save Activity</Button>
+              <Button type="button" onClick={handleDialogSave}>Save Changes</Button>
             </DialogFooter>
           </div>
       </DialogContent>
@@ -391,6 +391,7 @@ const WorkEntryDialog = ({
     defaultValues: initialData || { ...defaultWorkEntry, date: parentDate },
   });
   const { engineers } = useEngineers();
+  const { authenticatedTechnician } = useAuth();
   const [openPopovers, setOpenPopovers] = useState<{ engineer: boolean }>({
     engineer: false,
   });
@@ -411,10 +412,20 @@ const WorkEntryDialog = ({
   });
 
   useEffect(() => {
-    if (isOpen) {
-      workForm.reset(initialData || { ...defaultWorkEntry, date: parentDate });
+    let defaultValues = initialData || { ...defaultWorkEntry, date: parentDate };
+
+    // If a technician is logged in, and we are creating a new entry,
+    // pre-fill their details.
+    if (!initialData && authenticatedTechnician) {
+      defaultValues.engineer = {
+        firstName: authenticatedTechnician.firstName,
+        lastName: authenticatedTechnician.lastName || '',
+        specialization: authenticatedTechnician.specialization || '',
+      };
     }
-  }, [isOpen, initialData, workForm, parentDate]);
+    workForm.reset(defaultValues);
+  }, [isOpen, initialData, workForm, parentDate, authenticatedTechnician]);
+
 
   const handleOpenActivityDialog = (index: number) => {
     setDialogState({ isOpen: true, activityIndex: index });
@@ -503,115 +514,124 @@ const WorkEntryDialog = ({
 
               <div className="space-y-4 rounded-md border p-4 relative">
                 <h3 className="text-lg font-medium">Engineer</h3>
-                <Controller
-                  control={control}
-                  name="engineer"
-                  render={({ field: { onChange, value } }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Engineer Name</FormLabel>
-                      <Popover
-                        open={openPopovers.engineer}
-                        onOpenChange={(isOpen) =>
-                          setOpenPopovers((prev) => ({ ...prev, engineer: isOpen }))
-                        }
-                      >
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <div className="relative">
-                              <Input
-                                placeholder="Type or select an engineer"
-                                value={value?.firstName || ''}
-                                onChange={(e) => {
-                                  const typedValue = e.target.value;
-                                  onChange({ ...(value || {}), firstName: typedValue });
-                                  if (!openPopovers.engineer) {
-                                    setOpenPopovers((prev) => ({
-                                      ...prev,
-                                      engineer: true,
-                                    }));
-                                  }
-                                }}
-                                className="pr-10"
-                              />
-                              <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                            </div>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                          <Command>
-                            <CommandInput placeholder="Search engineer..." />
-                            <CommandList>
-                              <CommandEmpty>
-                                No engineer found. You can add a new one.
-                              </CommandEmpty>
-                              <CommandGroup>
-                                {engineers.map((engineer) => (
-                                  <CommandItem
-                                    value={`${engineer.firstName} ${
-                                      engineer.lastName || ''
-                                    }`}
-                                    key={engineer.id}
-                                    onSelect={() => {
-                                      const newEngineerValue: ManualEngineer = {
-                                        firstName: engineer.firstName,
-                                        lastName: engineer.lastName || '',
-                                        specialization:
-                                          engineer.specialization || '',
-                                      };
-                                      onChange(newEngineerValue);
+                 {authenticatedTechnician ? (
+                  <div className="space-y-1">
+                    <p className="font-medium">{authenticatedTechnician.firstName} {authenticatedTechnician.lastName}</p>
+                    <p className="text-sm text-muted-foreground">{authenticatedTechnician.specialization}</p>
+                  </div>
+                 ) : (
+                  <>
+                  <Controller
+                    control={control}
+                    name="engineer"
+                    render={({ field: { onChange, value } }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Engineer Name</FormLabel>
+                        <Popover
+                          open={openPopovers.engineer}
+                          onOpenChange={(isOpen) =>
+                            setOpenPopovers((prev) => ({ ...prev, engineer: isOpen }))
+                          }
+                        >
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <div className="relative">
+                                <Input
+                                  placeholder="Type or select an engineer"
+                                  value={value?.firstName || ''}
+                                  onChange={(e) => {
+                                    const typedValue = e.target.value;
+                                    onChange({ ...(value || {}), firstName: typedValue });
+                                    if (!openPopovers.engineer) {
                                       setOpenPopovers((prev) => ({
                                         ...prev,
-                                        engineer: false,
+                                        engineer: true,
                                       }));
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        'mr-2 h-4 w-4',
-                                        value?.firstName === engineer.firstName &&
-                                          value?.lastName === engineer.lastName
-                                          ? 'opacity-100'
-                                          : 'opacity-0'
-                                      )}
-                                    />
-                                    <div className="flex flex-col">
-                                      <span>{`${engineer.firstName} ${
+                                    }
+                                  }}
+                                  className="pr-10"
+                                />
+                                <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                              </div>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                            <Command>
+                              <CommandInput placeholder="Search engineer..." />
+                              <CommandList>
+                                <CommandEmpty>
+                                  No engineer found. You can add a new one.
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {engineers.map((engineer) => (
+                                    <CommandItem
+                                      value={`${engineer.firstName} ${
                                         engineer.lastName || ''
-                                      }`}</span>
-                                      {engineer.specialization && (
-                                        <span className="text-xs text-muted-foreground">
-                                          {engineer.specialization}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={control}
-                  name="engineer.specialization"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Occupation/Position</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. Lead Technician"
-                          {...field}
-                          value={field.value || ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                                      }`}
+                                      key={engineer.id}
+                                      onSelect={() => {
+                                        const newEngineerValue: ManualEngineer = {
+                                          firstName: engineer.firstName,
+                                          lastName: engineer.lastName || '',
+                                          specialization:
+                                            engineer.specialization || '',
+                                        };
+                                        onChange(newEngineerValue);
+                                        setOpenPopovers((prev) => ({
+                                          ...prev,
+                                          engineer: false,
+                                        }));
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          'mr-2 h-4 w-4',
+                                          value?.firstName === engineer.firstName &&
+                                            value?.lastName === engineer.lastName
+                                            ? 'opacity-100'
+                                            : 'opacity-0'
+                                        )}
+                                      />
+                                      <div className="flex flex-col">
+                                        <span>{`${engineer.firstName} ${
+                                          engineer.lastName || ''
+                                        }`}</span>
+                                        {engineer.specialization && (
+                                          <span className="text-xs text-muted-foreground">
+                                            {engineer.specialization}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="engineer.specialization"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Occupation/Position</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g. Lead Technician"
+                            {...field}
+                            value={field.value || ''}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  </>
+                 )}
               </div>
 
               <div className="space-y-4 rounded-md border p-4">
@@ -708,6 +728,7 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { addReport } = useReports();
+  const { authenticatedTechnician, logout } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [
     signatureDialog,
@@ -762,6 +783,13 @@ export default function NewReportPage() {
   const signatureValue = watch('signature');
   const approvalsValue = watch('approvals');
   const worksValue = watch('works');
+  
+  // If a technician is logged in, redirect them if they try to access the page directly
+  useEffect(() => {
+    if (!authenticatedTechnician) {
+      router.push('/auth/technician');
+    }
+  }, [authenticatedTechnician, router]);
 
   useEffect(() => {
     const client = clients.find(
@@ -821,6 +849,11 @@ export default function NewReportPage() {
       setIsSubmitting(false);
     }
   };
+  
+  const handleLogout = () => {
+    logout();
+    router.push('/auth/technician');
+  }
 
   const handleSignatureSave = (newSignature: string) => {
     if (signatureDialog.type === 'engineer') {
@@ -861,22 +894,19 @@ export default function NewReportPage() {
   return (
     <>
       <main className="flex-1 p-6 md:p-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/" passHref>
-            <Button variant="outline" size="icon">
-              <Home className="h-4 w-4" />
-              <span className="sr-only">Home</span>
-            </Button>
-          </Link>
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/report-data">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back</span>
-            </Link>
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+              {authenticatedTechnician ? (
+                 <p className="text-lg">Welcome, <span className="font-semibold text-primary">{authenticatedTechnician.firstName}</span></p>
+              ) : (
+                <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
+                  New Report
+                </h1>
+              )}
+          </div>
+          <Button variant="outline" onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" /> Logout
           </Button>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
-            New Report
-          </h1>
         </div>
         <FormProvider {...form}>
           <Form {...form}>

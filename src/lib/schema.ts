@@ -48,6 +48,7 @@ export const engineerFormSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   specialization: z.string().optional(),
+  securityCode: z.string().optional(),
 });
 
 // Type for the full engineer data object
@@ -184,4 +185,4 @@ export type ExpenseReport = ExpenseReportFormValues & {
   updatedAt: Date;
   isArchived?: boolean;
   folderId?: string;
-}
+};
