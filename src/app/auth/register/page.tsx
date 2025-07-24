@@ -180,7 +180,7 @@ export default function RegisterPage() {
                         <FormControl>
                             <Input placeholder="+1 234 567 890" {...field} />
                         </FormControl>
-                        <FormDescription>This number can be linked to WhatsApp.</FormDescription>
+                        <FormDescription>This number can be used for WhatsApp.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}

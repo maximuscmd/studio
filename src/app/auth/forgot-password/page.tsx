@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { formatWhatsAppLink } from '@/lib/utils';
 
 const forgotPasswordSchema = z.object({
   technicianId: z.string().min(1, 'Please select your name.'),
@@ -53,7 +54,7 @@ export default function ForgotPasswordPage() {
     if (!destination) {
         toast({
             title: 'Recovery Failed',
-            description: `This technician does not have a registered ${data.method}.`,
+            description: `This technician does not have a registered ${data.method === 'email' ? 'email' : 'phone number'}.`,
             variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -63,10 +64,20 @@ export default function ForgotPasswordPage() {
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    toast({
-      title: 'Instructions Sent',
-      description: `Recovery instructions have been sent to ${destination}. Please check your ${data.method === 'email' ? 'inbox' : 'messages'}.`,
-    });
+    if (data.method === 'phone') {
+        const message = `Hello ${technician.firstName},\n\nWe received a request to reset your security code. Please contact your administrator to get a new code.`;
+        const whatsappUrl = formatWhatsAppLink(destination, message);
+        window.open(whatsappUrl, '_blank');
+        toast({
+            title: 'Redirecting to WhatsApp',
+            description: `You are being redirected to WhatsApp to send a reset request.`,
+        });
+    } else {
+         toast({
+            title: 'Instructions Sent',
+            description: `Recovery instructions have been sent to ${destination}. Please check your inbox.`,
+        });
+    }
 
     setIsSubmitting(false);
   };
@@ -158,7 +169,7 @@ export default function ForgotPasswordPage() {
                             <RadioGroupItem value="phone" />
                           </FormControl>
                           <FormLabel className="font-normal">
-                            Send to Phone {selectedTechnician?.phone ? `(${selectedTechnician.phone})` : '(Not available)'}
+                            Send to WhatsApp {selectedTechnician?.phone ? `(${selectedTechnician.phone})` : '(Not available)'}
                           </FormLabel>
                         </FormItem>
                       </RadioGroup>

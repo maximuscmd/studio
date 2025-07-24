@@ -159,7 +159,7 @@ export default function NewClientPage() {
                         <Input placeholder="+1 234 567 890" {...field} />
                       </FormControl>
                       <FormDescription>
-                        This number will be linked to WhatsApp.
+                        This number can be used for WhatsApp.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -269,7 +269,7 @@ export default function NewClientPage() {
                             <Input placeholder="+1 987 654 321" {...field} />
                           </FormControl>
                            <FormDescription>
-                            This number will be linked to WhatsApp.
+                            This number can be used for WhatsApp.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
