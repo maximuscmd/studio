@@ -135,11 +135,17 @@ export default function TechnicianLoginPage() {
             </form>
           </Form>
         </CardContent>
-         <CardFooter className="flex justify-center p-4 pt-0">
+         <CardFooter className="flex flex-col gap-4 p-4">
             <p className="text-sm text-muted-foreground">
                 Don't have an account?{' '}
                 <Link href="/auth/register" className="underline hover:text-primary">
                     Register here
+                </Link>
+            </p>
+             <p className="text-sm text-muted-foreground">
+                Are you an admin?{' '}
+                <Link href="/auth/admin" className="underline hover:text-primary">
+                    Login here
                 </Link>
             </p>
         </CardFooter>

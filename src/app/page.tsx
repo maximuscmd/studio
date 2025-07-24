@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks } from "lucide-react";
+import { useRef, useState, useEffect } from 'react';
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { BrandingDialog } from '@/components/branding-dialog';
 import { useBranding } from '@/contexts/branding-context';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -19,7 +20,13 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
   const { branding, logo, setLogo, loading: brandingLoading } = useBranding();
-  const { authenticatedTechnician, logout } = useAuth();
+  const { authenticatedTechnician, isAdmin, logout, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !authenticatedTechnician && !isAdmin) {
+      router.push('/auth/technician');
+    }
+  }, [authLoading, authenticatedTechnician, isAdmin, router]);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -42,11 +49,6 @@ export default function DashboardPage() {
       });
     }
   };
-
-  const handleLogout = () => {
-    logout();
-    router.push('/auth/technician');
-  }
 
   const adminFeatures = [
     {
@@ -79,17 +81,17 @@ export default function DashboardPage() {
       href: "/maintenance",
       icon: <ListChecks className="w-8 h-8 text-primary" />,
     },
-     {
-      title: "Technician Login",
-      description: "Login page for technicians.",
-      href: "/auth/technician",
-      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
-    },
     {
       title: "General Collection",
       description: "View the general collection.",
       href: "/gallery",
       icon: <ImageIcon className="w-8 h-8 text-primary" />,
+    },
+     {
+      title: "Technician Portal",
+      description: "Access technician login and registration.",
+      href: "/auth/technician",
+      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
     },
   ];
 
@@ -120,7 +122,16 @@ export default function DashboardPage() {
     },
   ];
 
-  const features = authenticatedTechnician ? technicianFeatures : adminFeatures;
+  if (authLoading || (!authenticatedTechnician && !isAdmin)) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center p-24">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </main>
+    );
+  }
+  
+  const features = isAdmin ? adminFeatures : technicianFeatures;
+  const welcomeName = isAdmin ? 'Admin' : authenticatedTechnician?.firstName;
 
   return (
     <>
@@ -135,29 +146,31 @@ export default function DashboardPage() {
               accept="image/*"
               className="hidden"
             />
-            <div
-              className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
-              onClick={() => fileInputRef.current?.click()}
-              title="Click to upload logo"
-            >
-              {logo ? (
-                <Image
-                  src={logo}
-                  alt="Company Logo"
-                  width={80}
-                  height={80}
-                  className="rounded-md object-contain"
-                />
-              ) : (
-                <Upload className="w-8 h-8 text-muted-foreground" />
-              )}
-            </div>
+             {isAdmin && (
+                <div
+                className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+                title="Click to upload logo"
+                >
+                {logo ? (
+                    <Image
+                    src={logo}
+                    alt="Company Logo"
+                    width={80}
+                    height={80}
+                    className="rounded-md object-contain"
+                    />
+                ) : (
+                    <Upload className="w-8 h-8 text-muted-foreground" />
+                )}
+                </div>
+            )}
             <div className="flex items-center gap-2">
               {!brandingLoading && (
                 <h1 
-                  onClick={() => setIsBrandingDialogOpen(true)}
-                  className="font-headline tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
-                  title="Customize Branding"
+                  onClick={() => isAdmin && setIsBrandingDialogOpen(true)}
+                  className={`font-headline tracking-tight ${isAdmin ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
+                  title={isAdmin ? "Customize Branding" : ""}
                   style={{
                     fontSize: `${branding.fontSize}px`,
                     color: branding.color,
@@ -169,17 +182,15 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-           {authenticatedTechnician && (
-             <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="font-semibold">Welcome, {authenticatedTechnician.firstName}!</p>
-                <p className="text-sm text-muted-foreground">Ready to start your day?</p>
-              </div>
-              <Button variant="outline" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" /> Logout
-              </Button>
+           <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="font-semibold">Welcome, {welcomeName}!</p>
+              <p className="text-sm text-muted-foreground">Ready to start your day?</p>
             </div>
-           )}
+            <Button variant="outline" onClick={logout}>
+              <LogOut className="mr-2 h-4 w-4" /> Logout
+            </Button>
+          </div>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {features.map((feature) => (
