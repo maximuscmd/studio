@@ -125,6 +125,7 @@ export default function NewExpenseReportPage() {
         const workbook = xlsx.read(data, { type: 'buffer' });
         
         let allJsonData: any[] = [];
+        // Loop through all sheets in the workbook
         for (const sheetName of workbook.SheetNames) {
             const worksheet = workbook.Sheets[sheetName];
             const json = xlsx.utils.sheet_to_json(worksheet);
