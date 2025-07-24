@@ -3,19 +3,23 @@
 
 import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { BrandingDialog } from '@/components/branding-dialog';
 import { useBranding } from '@/contexts/branding-context';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
-  const { branding, logo, setLogo, loading } = useBranding();
+  const { branding, logo, setLogo, loading: brandingLoading } = useBranding();
+  const { authenticatedTechnician, logout } = useAuth();
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -38,6 +42,11 @@ export default function Home() {
       });
     }
   };
+
+  const handleLogout = () => {
+    logout();
+    router.push('/');
+  }
 
   const features = [
     {
@@ -70,7 +79,41 @@ export default function Home() {
       href: "/gallery",
       icon: <ImageIcon className="w-8 h-8 text-primary" />,
     },
+    {
+      title: "Technician Login",
+      description: "Access for field technicians.",
+      href: "/auth/technician",
+      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
+    },
   ];
+
+  if (authenticatedTechnician) {
+    return (
+       <main className="flex-1 p-6 md:p-8 flex flex-col items-center justify-center">
+         <div className="w-full max-w-md text-center">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold">Welcome, {authenticatedTechnician.firstName}!</h1>
+            <p className="text-muted-foreground">Ready to start your work report?</p>
+          </div>
+          <Card className="hover:shadow-lg transition-shadow">
+            <Link href="/report-data/new">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-center gap-2">
+                  <FileText className="w-6 h-6" /> Create New Report
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>Click here to start filling out a new service report for your client visit.</p>
+              </CardContent>
+            </Link>
+          </Card>
+          <Button variant="outline" onClick={handleLogout} className="mt-8">
+              <LogOut className="mr-2 h-4 w-4" /> Logout
+          </Button>
+         </div>
+       </main>
+    );
+  }
 
   return (
     <>
@@ -103,7 +146,7 @@ export default function Home() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {!loading && (
+              {!brandingLoading && (
                 <h1 
                   onClick={() => setIsBrandingDialogOpen(true)}
                   className="font-headline tracking-tight cursor-pointer hover:opacity-80 transition-opacity"

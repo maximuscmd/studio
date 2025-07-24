@@ -388,8 +388,8 @@ const WorkEntryDialog = ({
 }) => {
   const workForm = useForm<WorkFormValues>({
     resolver: zodResolver(workSchema),
-    defaultValues: initialData || { ...defaultWorkEntry, date: parentDate },
   });
+
   const { engineers } = useEngineers();
   const { authenticatedTechnician } = useAuth();
   const [openPopovers, setOpenPopovers] = useState<{ engineer: boolean }>({
@@ -400,7 +400,7 @@ const WorkEntryDialog = ({
     activityIndex: number | null;
   }>({ isOpen: false, activityIndex: null });
 
-  const { control, watch, setValue, trigger } = workForm;
+  const { control, watch, setValue, trigger, reset } = workForm;
 
   const {
     fields: activityFields,
@@ -412,19 +412,21 @@ const WorkEntryDialog = ({
   });
 
   useEffect(() => {
-    let defaultValues = initialData || { ...defaultWorkEntry, date: parentDate };
+    if (isOpen) {
+      let defaultValues = initialData ? 
+        { ...initialData, date: initialData.date ? new Date(initialData.date) : parentDate } 
+        : { ...defaultWorkEntry, date: parentDate };
 
-    // If a technician is logged in, and we are creating a new entry,
-    // pre-fill their details.
-    if (!initialData && authenticatedTechnician) {
-      defaultValues.engineer = {
-        firstName: authenticatedTechnician.firstName,
-        lastName: authenticatedTechnician.lastName || '',
-        specialization: authenticatedTechnician.specialization || '',
-      };
+      if (!initialData && authenticatedTechnician) {
+        defaultValues.engineer = {
+          firstName: authenticatedTechnician.firstName,
+          lastName: authenticatedTechnician.lastName || '',
+          specialization: authenticatedTechnician.specialization || '',
+        };
+      }
+      reset(defaultValues);
     }
-    workForm.reset(defaultValues);
-  }, [isOpen, initialData, workForm, parentDate, authenticatedTechnician]);
+  }, [isOpen, initialData, reset, parentDate, authenticatedTechnician]);
 
 
   const handleOpenActivityDialog = (index: number) => {
@@ -784,7 +786,6 @@ export default function NewReportPage() {
   const approvalsValue = watch('approvals');
   const worksValue = watch('works');
   
-  // If a technician is logged in, redirect them if they try to access the page directly
   useEffect(() => {
     if (!authenticatedTechnician) {
       router.push('/auth/technician');
@@ -891,22 +892,32 @@ export default function NewReportPage() {
       ? worksValue?.[workDialogState.workIndex]
       : null;
 
+  if (!authenticatedTechnician) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <>
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
-              {authenticatedTechnician ? (
-                 <p className="text-lg">Welcome, <span className="font-semibold text-primary">{authenticatedTechnician.firstName}</span></p>
-              ) : (
-                <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
-                  New Report
-                </h1>
-              )}
+              <p className="text-lg">Welcome, <span className="font-semibold text-primary">{authenticatedTechnician.firstName}</span></p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" /> Logout
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link href="/" passHref>
+                <Button variant="outline" size="icon">
+                    <Home className="h-4 w-4" />
+                    <span className="sr-only">Home</span>
+                </Button>
+            </Link>
+            <Button variant="outline" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+            </Button>
+          </div>
         </div>
         <FormProvider {...form}>
           <Form {...form}>
@@ -1380,9 +1391,6 @@ export default function NewReportPage() {
                   </div>
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
-                  <Button type="button" variant="secondary" asChild>
-                    <Link href="/report-data">Cancel</Link>
-                  </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
