@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema } from '@/lib/schema';
-import { ArrowLeft, Home, Loader2, Eye } from 'lucide-react';
+import { ArrowLeft, Home, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useEngineers } from '@/contexts/engineer-context';
 
@@ -24,6 +24,7 @@ export default function NewEngineerPage() {
   const { toast } = useToast();
   const { addEngineer } = useEngineers();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerFormSchema),
@@ -164,7 +165,19 @@ export default function NewEngineerPage() {
                     <FormItem>
                       <FormLabel>Security Code (PIN)</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="****" {...field} />
+                         <div className="relative">
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="****" {...field} />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
+                            </Button>
+                          </div>
                       </FormControl>
                       <FormDescription>A 4-digit PIN for technician login.</FormDescription>
                       <FormMessage />

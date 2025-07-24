@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerRegistrationSchema } from '@/lib/schema';
-import { Loader2, LogIn } from 'lucide-react';
+import { Loader2, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useAuth } from '@/contexts/auth-context';
 
@@ -26,6 +26,8 @@ export default function RegisterPage() {
   const { addEngineer, loading: engineersLoading } = useEngineers();
   const { login, authenticatedTechnician } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerRegistrationSchema),
@@ -209,7 +211,19 @@ export default function RegisterPage() {
                         <FormItem>
                         <FormLabel>Security Code (PIN)</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="****" {...field} />
+                          <div className="relative">
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="****" {...field} />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
+                            </Button>
+                          </div>
                         </FormControl>
                         <FormDescription>A 4-digit PIN for technician login.</FormDescription>
                         <FormMessage />
@@ -223,7 +237,19 @@ export default function RegisterPage() {
                         <FormItem>
                         <FormLabel>Confirm Security Code</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="****" {...field} />
+                          <div className="relative">
+                            <Input type={showConfirmPassword ? 'text' : 'password'} placeholder="****" {...field} />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
+                              onClick={() => setShowConfirmPassword((prev) => !prev)}
+                            >
+                              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              <span className="sr-only">{showConfirmPassword ? 'Hide password' : 'Show password'}</span>
+                            </Button>
+                          </div>
                         </FormControl>
                         <FormMessage />
                         </FormItem>
