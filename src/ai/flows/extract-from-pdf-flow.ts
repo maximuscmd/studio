@@ -1,9 +1,9 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to extract transaction data from the text content of a PDF file.
+ * @fileOverview An AI flow to extract transaction data from raw text content.
  *
- * - extractFromPdf - A function that handles the data extraction process from PDF text.
+ * - extractFromPdf - A function that handles the data extraction process from text.
  * - ExtractFromPdfInput - The input type for the function.
  * - ExtractFromPdfOutput - The return type for the function (shared with Excel extraction).
  */
@@ -12,10 +12,9 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { categories } from '@/lib/categories';
 import type { ExtractTransactionsOutput } from './extract-transactions-from-excel-flow';
-// Do not import pdf-parse at the top level
 
 const ExtractFromPdfInputSchema = z.object({
-  pdfDataUri: z.string().describe("A PDF file encoded as a data URI. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
+  textContent: z.string().describe("The raw text content extracted from a document."),
 });
 export type ExtractFromPdfInput = z.infer<typeof ExtractFromPdfInputSchema>;
 
@@ -37,9 +36,9 @@ export async function extractFromPdf(input: ExtractFromPdfInput): Promise<Extrac
 
 const prompt = ai.definePrompt({
   name: 'extractFromPdfPrompt',
-  input: { schema: z.object({ pdfTextContent: z.string() }) },
+  input: { schema: ExtractFromPdfInputSchema },
   output: { schema: ExtractFromPdfOutputSchema },
-  prompt: `You are an intelligent data extraction assistant. Your task is to analyze the provided text, which has been extracted from a PDF document, and extract a list of financial transactions.
+  prompt: `You are an intelligent data extraction assistant. Your task is to analyze the provided text content and extract a list of financial transactions.
 
 The text may be unstructured. You must identify patterns that indicate transaction details like description, date, and amounts.
 - Some documents might have columns for 'debit' and 'credit', while others might list expenses and income separately.
@@ -52,8 +51,8 @@ The text may be unstructured. You must identify patterns that indicate transacti
 Here are the available categories:
 ${categories.map(c => `- ${c.name} (id: ${c.id})`).join('\n')}
 
-Text content from PDF:
-{{{pdfTextContent}}}
+Text content:
+{{{textContent}}}
 
 Extract the transactions based on these instructions.`,
 });
@@ -65,24 +64,10 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    // Dynamically import pdf-parse only on the server, inside the flow.
-    const pdf = (await import('pdf-parse/lib/pdf-parse')).default;
-
-    // Convert data URI to buffer
-    const base64Data = input.pdfDataUri.split(',')[1];
-    if (!base64Data) {
-      throw new Error('Invalid PDF data URI format.');
-    }
-    const pdfBuffer = Buffer.from(base64Data, 'base64');
-    
-    // Parse PDF on the server
-    const pdfData = await pdf(pdfBuffer);
-
-    // Call the prompt with the extracted text, wrapped in the correct object structure.
-    const { output } = await prompt({ pdfTextContent: pdfData.text });
+    const { output } = await prompt(input);
     
     if (!output) {
-      throw new Error('AI failed to extract transactions from PDF.');
+      throw new Error('AI failed to extract transactions from the provided text.');
     }
     return output;
   }
