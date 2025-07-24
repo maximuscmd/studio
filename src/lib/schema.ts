@@ -115,6 +115,7 @@ export const reportFormSchema = z.object({
   works: z.array(workSchema).min(1, { message: "At least one work entry is required." }),
   signature: z.string().optional(),
   approvals: z.array(approvalSchema).optional(),
+  ownerId: z.string().optional(),
 });
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -130,6 +131,7 @@ export type Report = ReportFormData & {
   updatedAt?: Date | any;
   isArchived?: boolean;
   folderId?: string;
+  ownerId?: string;
 };
 
 // Schema for folder
@@ -184,6 +186,7 @@ export const expenseReportFormSchema = z.object({
   engineerId: z.string().optional(),
   engineerSignature: z.string().optional(),
   transactions: z.array(transactionSchema).min(1, { message: 'At least one transaction is required' }),
+  ownerId: z.string().optional(),
 });
 export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
 
@@ -193,4 +196,5 @@ export type ExpenseReport = ExpenseReportFormValues & {
   updatedAt: Date;
   isArchived?: boolean;
   folderId?: string;
+  ownerId?: string;
 };

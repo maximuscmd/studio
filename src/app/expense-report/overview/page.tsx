@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ExpenseReportActions } from '@/components/expense-report-actions';
+import { useAuth } from '@/contexts/auth-context';
 
 
 const ExpenseReportCard = ({ report, isSelected, onSelectionChange }: { report: ExpenseReport, isSelected: boolean, onSelectionChange: (id: string, checked: boolean) => void }) => {
@@ -87,6 +88,7 @@ const ExpenseReportCard = ({ report, isSelected, onSelectionChange }: { report: 
 
 export default function ExpenseReportOverviewPage() {
     const { reports, loading } = useExpenseReports();
+    const { authenticatedTechnician } = useAuth();
     const [selectedReports, setSelectedReports] = useState<ExpenseReport[]>([]);
 
     const handleSelectionChange = (reportId: string, checked: boolean) => {
@@ -101,6 +103,14 @@ export default function ExpenseReportOverviewPage() {
     };
 
     const clearSelection = () => setSelectedReports([]);
+
+    const filteredReports = useMemo(() => {
+        if (loading) return [];
+        if (authenticatedTechnician) {
+            return reports.filter(r => r.ownerId === authenticatedTechnician.id);
+        }
+        return reports;
+    }, [reports, authenticatedTechnician, loading]);
 
     const renderLoadingSkeleton = () => (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -125,7 +135,7 @@ export default function ExpenseReportOverviewPage() {
       </div>
     );
     
-    const activeReports = reports.filter(r => !r.isArchived);
+    const activeReports = filteredReports.filter(r => !r.isArchived);
     const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
     return (

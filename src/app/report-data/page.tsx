@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import type { Report } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { ReportActions } from '@/components/report-actions';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@/contexts/auth-context';
 
 const safeFormatDate = (date: any) => {
     try {
@@ -124,6 +125,7 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
 
 export default function ReportDataPage() {
   const { reports, loading } = useReports();
+  const { authenticatedTechnician } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
 
   const handleSelectionChange = (reportId: string, checked: boolean) => {
@@ -138,6 +140,14 @@ export default function ReportDataPage() {
   };
 
   const clearSelection = () => setSelectedReports([]);
+
+  const filteredReports = useMemo(() => {
+    if (loading) return [];
+    if (authenticatedTechnician) {
+      return reports.filter(r => r.ownerId === authenticatedTechnician.id);
+    }
+    return reports;
+  }, [reports, authenticatedTechnician, loading]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -159,7 +169,7 @@ export default function ReportDataPage() {
     </div>
   );
   
-  const activeReports = reports.filter(r => !r.isArchived);
+  const activeReports = filteredReports.filter(r => !r.isArchived);
   const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
   return (

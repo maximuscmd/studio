@@ -816,6 +816,7 @@ export default function NewReportPage() {
 
       const newReportData: ReportFormData = {
         ...data,
+        ownerId: authenticatedTechnician?.id, // Assign ownerId if technician is logged in
         reportCode: `${clientForReport?.code || 'REP'}-${format(
           data.date,
           'yyyyMMdd'

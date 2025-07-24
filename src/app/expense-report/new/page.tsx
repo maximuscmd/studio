@@ -43,6 +43,7 @@ import * as xlsx from 'xlsx';
 import { extractTransactionsFromExcel, type ExtractTransactionsOutput } from '@/ai/flows/extract-transactions-from-excel-flow';
 import pdf from 'pdf-parse/lib/pdf-parse';
 import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
+import { useAuth } from '@/contexts/auth-context';
 
 
 const defaultTransaction = {
@@ -60,6 +61,7 @@ export default function NewExpenseReportPage() {
   const { clients } = useClients();
   const { engineers } = useEngineers();
   const { addReport } = useExpenseReports();
+  const { authenticatedTechnician } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
@@ -76,9 +78,10 @@ export default function NewExpenseReportPage() {
     defaultValues: {
       title: '',
       clientId: '',
-      engineerId: '',
+      engineerId: authenticatedTechnician?.id || '',
       engineerSignature: '',
       transactions: [],
+      ownerId: authenticatedTechnician?.id || '',
     },
   });
 
@@ -206,7 +209,13 @@ export default function NewExpenseReportPage() {
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
     try {
-      await addReport(data);
+      // Ensure ownerId is set from authenticated technician
+      const reportDataWithOwner = {
+        ...data,
+        ownerId: authenticatedTechnician?.id,
+      };
+
+      await addReport(reportDataWithOwner);
       toast({
         title: 'Expense Report Added',
         description: `The report "${data.title}" has been successfully added.`,
@@ -331,8 +340,8 @@ export default function NewExpenseReportPage() {
                     <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
                     <DialogTrigger asChild>
                             <FormItem>
-                            <FormLabel>Engineer (Optional)</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal">
+                            <FormLabel>Engineer</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!!authenticatedTechnician}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>
