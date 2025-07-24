@@ -48,8 +48,16 @@ export const engineerFormSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   specialization: z.string().optional(),
-  securityCode: z.string().min(4, "Security code must be at least 4 digits.").optional(),
+  securityCode: z.string().min(4, "Security code must be at least 4 digits."),
 });
+
+export const engineerRegistrationSchema = engineerFormSchema.extend({
+    confirmSecurityCode: z.string().min(4, "Please confirm your security code."),
+}).refine(data => data.securityCode === data.confirmSecurityCode, {
+    message: "Security codes do not match.",
+    path: ["confirmSecurityCode"],
+});
+
 
 // Type for the full engineer data object
 export type Engineer = z.infer<typeof engineerFormSchema> & { 

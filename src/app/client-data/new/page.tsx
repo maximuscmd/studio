@@ -86,7 +86,7 @@ export default function NewClientPage() {
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
-        <Link href="/" passHref>
+        <Link href="/dashboard" passHref>
           <Button variant="outline" size="icon">
             <Home className="h-4 w-4" />
             <span className="sr-only">Home</span>

@@ -12,7 +12,7 @@ const ENGINEER_STORAGE_EVENT = 'engineer-storage-changed';
 interface EngineerContextType {
   engineers: Engineer[];
   loading: boolean;
-  addEngineer: (newEngineer: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  addEngineer: (newEngineer: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Engineer>;
   updateEngineer: (engineerId: string, updatedEngineer: Partial<Engineer>) => Promise<void>;
   deleteEngineer: (engineerId: string) => Promise<void>;
   deleteEngineers: (engineerIds: string[]) => Promise<void>;
@@ -83,7 +83,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     triggerStorageUpdate();
   };
 
-  const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     try {
       const newEngineer: Engineer = {
         id: uuidv4(),
@@ -93,6 +93,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       };
       const updatedEngineers = [...engineers, newEngineer];
       persistEngineers(updatedEngineers);
+      return newEngineer;
     } catch (error) {
       console.error("Error adding engineer: ", error);
       toast({ title: "Error", description: "Failed to save engineer.", variant: "destructive" });

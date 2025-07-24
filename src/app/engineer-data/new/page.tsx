@@ -69,7 +69,7 @@ export default function NewEngineerPage() {
   return (
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
-        <Link href="/" passHref>
+        <Link href="/dashboard" passHref>
           <Button variant="outline" size="icon">
             <Home className="h-4 w-4" />
             <span className="sr-only">Home</span>
@@ -79,7 +79,7 @@ export default function NewEngineerPage() {
           <Link href="/engineer-data">
             <ArrowLeft className="h-4 w-4" />
             <span className="sr-only">Back</span>
-          </Button>
+          </Link>
         </Button>
         <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">New Engineer</h1>
       </div>
