@@ -40,8 +40,8 @@ export function ClientCard({ client }: ClientCardProps) {
     <Card className="flex flex-col justify-between hover:shadow-lg transition-shadow duration-300 relative">
       <div id={`client-card-${client.id}`} className="flex flex-col flex-grow">
         <CardHeader className="pt-6">
-          <CardTitle className="flex items-start gap-2 hover:underline">
-             <Link href={`/client-data/${client.id}`} className="flex items-start gap-2">
+          <CardTitle className="flex items-start gap-2">
+             <Link href={`/client-data/${client.id}`} className="flex items-start gap-2 hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
                 <Building className="h-6 w-6 text-muted-foreground mt-1" />
                 <span className="flex-1">{client.name}</span>
             </Link>

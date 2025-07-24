@@ -41,7 +41,7 @@ const ExpenseReportCard = ({ report, isSelected, onSelectionChange }: { report: 
             </div>
             <CardHeader className="pt-8">
                 <div className="flex justify-between items-start">
-                    <Link href={`/expense-report/${report.id}`} className="hover:underline">
+                    <Link href={`/expense-report/${report.id}`} className="hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
                       <CardTitle>{report.title}</CardTitle>
                     </Link>
                 </div>

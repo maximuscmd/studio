@@ -57,7 +57,7 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
                 />
             </div>
           <CardHeader className="pt-8">
-              <Link href={`/report-data/${report.id}`} className="hover:underline">
+              <Link href={`/report-data/${report.id}`} className="hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
               <CardTitle>{report.title || 'Report'}</CardTitle>
             </Link>
             {report.reportCode && <CardDescription>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</CardDescription>}
