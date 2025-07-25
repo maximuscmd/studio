@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, ChevronDown } from 'lucide-react';
-import { delMany, keys } from 'idb-keyval';
+import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap } from 'lucide-react';
+import { delMany } from 'idb-keyval';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,14 +41,18 @@ const dataTypes = [
 ] as const;
 
 type DataType = typeof dataTypes[number]['id'];
+type ItemId = string;
+type SelectedItems = Record<DataType, Set<ItemId>>;
+
 
 export default function SystemPage() {
     const [isLoading, setIsLoading] = useState(false);
-    const [selectedData, setSelectedData] = useState<Set<DataType>>(new Set());
+    const [selectedItems, setSelectedItems] = useState<SelectedItems>(
+        Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems
+    );
     const { toast } = useToast();
     const router = useRouter();
 
-    // Fetch all data for preview
     const { reports: jobReports, loading: jobReportsLoading } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
     const { pdfs, loading: pdfsLoading } = usePdfArchive();
@@ -65,55 +69,61 @@ export default function SystemPage() {
 
     const isDataLoading = jobReportsLoading || expenseReportsLoading || pdfsLoading || foldersLoading || requestsLoading;
 
-    const handleCheckboxChange = (dataTypeId: DataType, checked: boolean) => {
-        setSelectedData(prev => {
-            const newSet = new Set(prev);
+    const handleCategoryCheckboxChange = (dataTypeId: DataType, checked: boolean) => {
+        setSelectedItems(prev => {
+            const newSet = new Set(prev[dataTypeId]);
+            const allItemIds = dataSources[dataTypeId].map((item: any) => item.id);
             if (checked) {
-                newSet.add(dataTypeId);
+                allItemIds.forEach(id => newSet.add(id));
             } else {
-                newSet.delete(dataTypeId);
+                newSet.clear();
             }
-            return newSet;
+            return { ...prev, [dataTypeId]: newSet };
         });
     };
-    
-    const handleSelectAll = (checked: boolean) => {
-        if (checked) {
-            setSelectedData(new Set(dataTypes.map(dt => dt.id)));
-        } else {
-            setSelectedData(new Set());
-        }
-    }
-    
-    const selectedLabels = Array.from(selectedData).map(id => dataTypes.find(dt => dt.id === id)?.label).filter(Boolean);
+
+    const handleItemCheckboxChange = (dataTypeId: DataType, itemId: ItemId, checked: boolean) => {
+        setSelectedItems(prev => {
+            const newSet = new Set(prev[dataTypeId]);
+            if (checked) {
+                newSet.add(itemId);
+            } else {
+                newSet.delete(itemId);
+            }
+            return { ...prev, [dataTypeId]: newSet };
+        });
+    };
+
+    const totalSelectedCount = Object.values(selectedItems).reduce((sum, set) => sum + set.size, 0);
 
     const handleClearData = async () => {
         setIsLoading(true);
         try {
-            const prefixesToDelete = Array.from(selectedData).map(id => dataTypes.find(dt => dt.id === id)?.prefix).filter(Boolean);
+            const keysToDelete: string[] = [];
+            for (const dt of dataTypes) {
+                const itemIds = selectedItems[dt.id];
+                if (itemIds.size > 0) {
+                    itemIds.forEach(id => keysToDelete.push(`${dt.prefix}${id}`));
+                }
+            }
             
-            if (prefixesToDelete.length === 0) {
-                 toast({ title: 'No Data Selected', description: 'Please select at least one data type to clear.', variant: 'destructive' });
+            if (keysToDelete.length === 0) {
+                 toast({ title: 'No Items Selected', description: 'Please select at least one item to clear.', variant: 'destructive' });
                  setIsLoading(false);
                  return;
             }
 
-            const allKeys = await keys();
-            const keysToDelete = allKeys.filter(key => 
-                typeof key === 'string' && prefixesToDelete.some(prefix => key.startsWith(prefix))
-            );
-            
             if (keysToDelete.length > 0) {
               await delMany(keysToDelete);
             }
             
             toast({
                 title: 'Data Cleared',
-                description: `${selectedLabels.join(', ')} have been successfully cleared. The page will now reload.`,
+                description: `${keysToDelete.length} item(s) have been successfully cleared. The page will now reload.`,
             });
             
-            setSelectedData(new Set());
-            // Force reload contexts by navigating
+            setSelectedItems(Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems);
+            
             window.location.reload();
 
         } catch (error) {
@@ -146,7 +156,7 @@ export default function SystemPage() {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />System Data Management</CardTitle>
                     <CardDescription>
-                        Select specific data types to clear from the application storage. This action is permanent and cannot be undone. 
+                        Select specific data types or individual items to clear from the application storage. This action is permanent and cannot be undone. 
                         Master data (Clients, Engineers, Branding) will not be affected.
                     </CardDescription>
                 </CardHeader>
@@ -154,35 +164,30 @@ export default function SystemPage() {
                     <div className="space-y-4 rounded-lg border p-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-semibold">Select data to clear:</h3>
-                             <div className="items-center flex space-x-2">
-                                <Checkbox 
-                                    id="select-all" 
-                                    checked={selectedData.size === dataTypes.length && dataTypes.length > 0}
-                                    onCheckedChange={handleSelectAll}
-                                />
-                                <Label htmlFor="select-all" className="font-bold">Select All</Label>
-                            </div>
                         </div>
                        
                         <Accordion type="multiple" className="w-full">
                             {dataTypes.map(dataType => {
                                 const items = dataSources[dataType.id] || [];
                                 const itemCount = items.length;
-                                const isChecked = selectedData.has(dataType.id);
+                                const selectedCount = selectedItems[dataType.id].size;
+                                const isAllSelected = itemCount > 0 && selectedCount === itemCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < itemCount;
 
                                 return (
                                     <AccordionItem value={dataType.id} key={dataType.id}>
                                         <div className="flex items-center gap-2 border-b">
                                             <Checkbox
                                                 id={dataType.id}
-                                                checked={isChecked}
-                                                onCheckedChange={(checked) => handleCheckboxChange(dataType.id, !!checked)}
+                                                checked={isAllSelected}
+                                                data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
+                                                onCheckedChange={(checked) => handleCategoryCheckboxChange(dataType.id, !!checked)}
                                                 className="ml-4"
                                             />
                                             <AccordionTrigger className="flex-1 border-b-0 hover:no-underline">
                                                 <div className="flex justify-between w-full">
-                                                    <Label htmlFor={dataType.id} className={`cursor-pointer ${isChecked ? 'text-foreground' : ''}`}>{dataType.label}</Label>
-                                                    <span className="text-sm text-muted-foreground pr-2">{itemCount} item(s)</span>
+                                                    <Label htmlFor={dataType.id} className="cursor-pointer">{dataType.label}</Label>
+                                                    <span className="text-sm text-muted-foreground pr-2">{selectedCount} / {itemCount} selected</span>
                                                 </div>
                                             </AccordionTrigger>
                                         </div>
@@ -194,7 +199,16 @@ export default function SystemPage() {
                                                         <ul className="space-y-2">
                                                             {items.map((item: any) => (
                                                                 <li key={item.id} className="flex justify-between items-center text-xs p-2 rounded-md bg-muted/50">
-                                                                    <span>{item.title || item.name || `Request by ${item.firstName}`}</span>
+                                                                    <div className="flex items-center gap-3">
+                                                                        <Checkbox
+                                                                            id={`${dataType.id}-${item.id}`}
+                                                                            checked={selectedItems[dataType.id].has(item.id)}
+                                                                            onCheckedChange={(checked) => handleItemCheckboxChange(dataType.id, item.id, !!checked)}
+                                                                        />
+                                                                        <Label htmlFor={`${dataType.id}-${item.id}`} className="cursor-pointer">
+                                                                            {item.title || item.name || `Request by ${item.firstName}`}
+                                                                        </Label>
+                                                                    </div>
                                                                     <span>{safeFormatDate(item.createdAt, 'dd-MMM-yyyy')}</span>
                                                                 </li>
                                                             ))}
@@ -214,17 +228,16 @@ export default function SystemPage() {
                     <div className="flex items-center justify-end rounded-lg p-4 bg-muted">
                          <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="destructive" disabled={isLoading || selectedData.size === 0}>
+                                <Button variant="destructive" disabled={isLoading || totalSelectedCount === 0}>
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                                    Clear Selected Data ({selectedData.size})
+                                    Clear Selected ({totalSelectedCount})
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
                                     <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle className="h-6 w-6 text-destructive" /> Are you absolutely sure?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        This will permanently delete all items in the following categories: 
-                                        <strong className="block my-2 text-foreground">{selectedLabels.join(', ')}</strong>
+                                        This will permanently delete <strong className="text-foreground">{totalSelectedCount}</strong> selected item(s).
                                         This action cannot be undone.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
