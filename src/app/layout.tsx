@@ -10,6 +10,8 @@ import { BrandingProvider } from '@/contexts/branding-context';
 import { AuthProvider } from '@/contexts/auth-context';
 import { EngineerProvider } from '@/contexts/engineer-context';
 import { ClientProvider } from '@/contexts/client-context';
+import { ReportProvider } from '@/contexts/report-context';
+import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 
 
 export const metadata: Metadata = {
@@ -34,17 +36,21 @@ export default function RootLayout({
           <ClientProvider>
             <EngineerProvider>
               <AuthProvider>
-                <div className="flex flex-col min-h-screen">
-                    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                <ReportProvider>
+                  <ExpenseReportProvider>
+                    <div className="flex flex-col min-h-screen">
+                      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                         <div className="container flex h-16 items-center">
-                            <MainNav />
+                          <MainNav />
                         </div>
-                    </header>
-                    <main className="flex-1">
+                      </header>
+                      <main className="flex-1">
                         {children}
-                    </main>
-                </div>
-                <Toaster />
+                      </main>
+                    </div>
+                    <Toaster />
+                  </ExpenseReportProvider>
+                </ReportProvider>
               </AuthProvider>
             </EngineerProvider>
           </ClientProvider>
