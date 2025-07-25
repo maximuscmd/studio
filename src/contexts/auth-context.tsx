@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Attempt to log in as a technician
-    const technician = engineers.find(e => e.username.toLowerCase() === username.toLowerCase());
+    const technician = engineers.find(e => e.username && e.username.toLowerCase() === username.toLowerCase());
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
         clearAllAuth();
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Attempt to log in as a client contact
     for (const client of clients) {
-      let contactPerson = client.contactPersons?.find(cp => cp.username?.toLowerCase() === username.toLowerCase());
+      let contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === username.toLowerCase());
       
       if (contactPerson) {
         if (!contactPerson.id) { // First time login, password is their username
