@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 const contactPersonSchema = z.object({
   id: z.string().optional(),
+  username: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
@@ -19,6 +20,15 @@ const contactPersonSchema = z.object({
 }, {
     message: "First name is required if other contact details are provided.",
     path: ['firstName'],
+}).refine(data => {
+    // If firstName is filled, username becomes required.
+    if (data.firstName) {
+        return data.username && data.username.length >= 3;
+    }
+    return true;
+}, {
+    message: "Username must be at least 3 characters if a first name is provided.",
+    path: ['username'],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 

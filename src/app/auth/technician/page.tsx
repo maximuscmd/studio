@@ -63,7 +63,7 @@ export default function UnifiedLoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
-          <CardDescription>Enter your credentials to access your portal.</CardDescription>
+          <CardDescription>Enter your username and password to access your portal.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -123,7 +123,7 @@ export default function UnifiedLoginPage() {
          <CardFooter className="flex flex-col gap-4 items-center justify-center p-4 pt-0">
              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <p>
-                    Don&apos;t have an account?{' '}
+                    Technician?{' '}
                     <Link href="/auth/register" className="underline hover:text-primary">
                         Register here
                     </Link>

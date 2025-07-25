@@ -21,7 +21,7 @@ import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
-const defaultContactPerson = { firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
+const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
 
 export default function EditClientPage() {
   const router = useRouter();
@@ -63,6 +63,7 @@ export default function EditClientPage() {
           phone: client.phone || '',
           address: client.address || '',
           contactPersons: client.contactPersons?.length ? client.contactPersons.map(cp => ({
+            username: cp.username || '',
             firstName: cp.firstName || '',
             lastName: cp.lastName || '',
             email: cp.email || '',
@@ -214,7 +215,7 @@ export default function EditClientPage() {
                         <Input placeholder="+1 234 567 890" {...field} />
                       </FormControl>
                       <FormDescription>
-                        This number will be linked to WhatsApp.
+                        This number can be used for WhatsApp.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -264,6 +265,20 @@ export default function EditClientPage() {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                     </div>
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.username`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. janedoe" {...field} />
+                          </FormControl>
+                          <FormDescription>Username for client portal login.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name={`contactPersons.${index}.firstName`}
@@ -326,7 +341,7 @@ export default function EditClientPage() {
                             <Input placeholder="+1 987 654 321" {...field} />
                           </FormControl>
                            <FormDescription>
-                            This number will be linked to WhatsApp.
+                            This number can be used for WhatsApp.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

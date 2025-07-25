@@ -102,12 +102,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Attempt to log in as a client contact
     for (const client of clients) {
-      let contactPerson = client.contactPersons?.find(cp => `${cp.firstName} ${cp.lastName || ''}`.trim().toLowerCase() === username.toLowerCase());
+      let contactPerson = client.contactPersons?.find(cp => cp.username?.toLowerCase() === username.toLowerCase());
       
       if (contactPerson) {
-        if (!contactPerson.id) { // First time login, ID is the password
-            contactPerson.id = uuidv4();
+        if (!contactPerson.id) { // First time login, password is their username
+          if (passwordOrCode === contactPerson.username) {
+            contactPerson.id = uuidv4(); // Assign a unique ID as the new password
             await updateClient(client.id, { contactPersons: client.contactPersons });
+            toast({
+                title: 'Password Set!',
+                description: `Your new password is: ${contactPerson.id}. Please use this for future logins.`,
+                duration: 10000,
+            });
+          } else {
+            return { success: false, message: 'For first-time login, enter your username as the password.' };
+          }
         }
         
         if (contactPerson.id === passwordOrCode) {
@@ -123,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return { success: false, message: 'User not found or password incorrect.' };
-  }, [engineers, clients, engineersLoading, clientsLoading, updateClient]);
+  }, [engineers, clients, engineersLoading, clientsLoading, updateClient, toast]);
 
   const logout = useCallback(() => {
     const wasAdmin = isAdmin;

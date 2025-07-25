@@ -20,7 +20,7 @@ import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
-const defaultContactPerson = { firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
+const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
 
 export default function NewClientPage() {
   const router = useRouter();
@@ -207,6 +207,20 @@ export default function NewClientPage() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.username`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. janedoe" {...field} />
+                          </FormControl>
+                          <FormDescription>Username for client portal login.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name={`contactPersons.${index}.firstName`}
