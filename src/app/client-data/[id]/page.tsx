@@ -40,7 +40,7 @@ export default function ClientPreviewPage() {
   const loading = clientsLoading || foldersLoading;
 
   useEffect(() => {
-    if (!loading) {
+    if (!loading && clientId) {
       const foundClient = clients.find(c => c.id === clientId);
       if (foundClient) {
         setClient(foundClient);
