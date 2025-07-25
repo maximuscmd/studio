@@ -120,8 +120,9 @@ export default function UnifiedLoginPage() {
             </form>
           </Form>
         </CardContent>
-         <CardFooter className="flex justify-center p-4 border-t">
+        <CardFooter className="flex justify-center p-4 border-t">
             <p className="text-sm text-muted-foreground">
+                Need an account?{' '}
                 <Link href="/auth/request-register" className="underline hover:text-primary">
                     Request to register an account
                 </Link>
@@ -131,3 +132,5 @@ export default function UnifiedLoginPage() {
     </main>
   );
 }
+
+    

@@ -64,8 +64,8 @@ export default function RegisterPage() {
       });
 
       // Automatically log in the new technician
-      const loginSuccess = await login(newEngineer.username, data.securityCode);
-      if (loginSuccess) {
+      const loginResult = await login(newEngineer.username, data.securityCode);
+      if (loginResult.success) {
          router.push('/');
       } else {
          router.push('/auth/technician');
