@@ -371,18 +371,6 @@ export default function ReportPreviewPage() {
             </Button>
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
             </div>
-            <div className="flex gap-2">
-            <Button onClick={handleSaveAsPdf} disabled={isSavingPdf}>
-                {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                {isSavingPdf ? 'Saving...' : 'Save as PDF'}
-            </Button>
-            <Button asChild>
-                <Link href={`/report-data/${report.id}/edit`}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
-                </Link>
-            </Button>
-            </div>
         </header>
 
       <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 font-sans">
