@@ -78,6 +78,29 @@ export type Engineer = z.infer<typeof engineerFormSchema> & {
   updatedAt?: Date | any;
 };
 
+// New schema for technician registration request
+export const technicianRegistrationRequestSchema = z.object({
+  firstName: z.string().min(2, "First name is required."),
+  lastName: z.string().min(2, "Last name is required."),
+  username: z.string().min(3, "Username must be at least 3 characters."),
+  email: z.string().email("Invalid email address."),
+  phone: z.string().min(5, "Phone number is required."),
+  companyName: z.string().min(2, "Company name is required."),
+  specialization: z.string().optional(),
+});
+
+// New schema for client contact registration request
+export const clientRegistrationRequestSchema = z.object({
+  clientId: z.string().min(1, "Please select your company."),
+  firstName: z.string().min(2, "First name is required."),
+  lastName: z.string().min(2, "Last name is required."),
+  username: z.string().min(3, "Username must be at least 3 characters."),
+  email: z.string().email("Invalid email address."),
+  phone: z.string().min(5, "Phone number is required."),
+  occupation: z.string().min(2, "Your position/occupation is required."),
+});
+
+
 // Schema for manually entered engineer in report
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
