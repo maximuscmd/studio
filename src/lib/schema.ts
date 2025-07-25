@@ -41,6 +41,7 @@ export type Client = z.infer<typeof clientFormSchema> & {
 
 // Engineer schema for form validation
 export const engineerFormSchema = z.object({
+  username: z.string().min(3, { message: "Username must be at least 3 characters." }),
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
   lastName: z.string().optional(),
   companyName: z.string().optional(),

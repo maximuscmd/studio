@@ -29,6 +29,7 @@ export default function NewEngineerPage() {
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerFormSchema),
     defaultValues: {
+      username: '',
       firstName: '',
       lastName: '',
       companyName: '',
@@ -102,6 +103,20 @@ export default function NewEngineerPage() {
                       <FormControl>
                         <Input placeholder="e.g. PT. Sentral Service" {...field} />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="username"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. johndoe" {...field} />
+                      </FormControl>
+                      <FormDescription>The username used for login.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

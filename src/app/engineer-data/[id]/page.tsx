@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { type Engineer } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Building } from 'lucide-react';
+import { ArrowLeft, Pencil, User, Mail, Phone, MapPin, Briefcase, Code, Building, AtSign } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { useEngineers } from '@/contexts/engineer-context';
@@ -97,6 +97,7 @@ export default function EngineerPreviewPage() {
             <div className="flex-1">
                 <CardTitle className="text-2xl">{engineerName}</CardTitle>
                  <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                    {engineer.username && <span className="flex items-center gap-1"><AtSign className="h-4 w-4" /> {engineer.username}</span>}
                     {engineer.code && <span className="flex items-center gap-1"><Code className="h-4 w-4" /> {engineer.code}</span>}
                 </CardDescription>
             </div>

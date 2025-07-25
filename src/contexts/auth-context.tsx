@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Attempt to log in as a technician
-    const technician = engineers.find(e => `${e.firstName} ${e.lastName || ''}`.trim().toLowerCase() === username.toLowerCase());
+    const technician = engineers.find(e => e.username.toLowerCase() === username.toLowerCase());
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
         clearAllAuth();

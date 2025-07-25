@@ -32,6 +32,7 @@ export default function RegisterPage() {
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerRegistrationSchema),
     defaultValues: {
+      username: '',
       firstName: '',
       lastName: '',
       companyName: '',
@@ -63,7 +64,7 @@ export default function RegisterPage() {
       });
 
       // Automatically log in the new technician
-      const loginSuccess = await login(newEngineer.id, data.securityCode);
+      const loginSuccess = await login(newEngineer.username, data.securityCode);
       if (loginSuccess) {
          router.push('/');
       } else {
@@ -108,6 +109,20 @@ export default function RegisterPage() {
             <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. johndoe" {...field} />
+                          </FormControl>
+                          <FormDescription>This will be used for login.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                     control={form.control}
                     name="firstName"
