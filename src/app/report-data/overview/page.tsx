@@ -205,12 +205,6 @@ export default function ReportOverviewPage() {
                           Archive
                       </Link>
                   </Button>
-                  <Button asChild>
-                      <Link href="/report-data/new">
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          New Report
-                      </Link>
-                  </Button>
                   </>
                 )}
             </div>
