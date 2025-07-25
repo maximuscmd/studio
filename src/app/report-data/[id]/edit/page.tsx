@@ -1278,7 +1278,7 @@ export default function EditReportPage() {
                           const approverName = (approvalsValue?.[index]?.name || '').trim();
                           const loggedInContact = authenticatedClient?.contact;
                           const loggedInClientFullName = loggedInContact ? `${loggedInContact.firstName || ''} ${loggedInContact.lastName || ''}`.trim() : '';
-                          const canSign = authenticatedClient && approverName && (loggedInClientFullName === approverName);
+                          const canSign = !!authenticatedClient && !!approverName && loggedInClientFullName.toLowerCase() === approverName.toLowerCase();
                           
                           return (
                           <div
@@ -1301,7 +1301,7 @@ export default function EditReportPage() {
                                 variant="outline"
                                 size="sm"
                                 disabled={!canSign}
-                                title={!canSign ? "Only the assigned contact person can sign" : ""}
+                                title={!canSign ? "Only the assigned and logged-in contact person can sign" : ""}
                                 onClick={() =>
                                   setSignatureDialog({
                                     open: true,
