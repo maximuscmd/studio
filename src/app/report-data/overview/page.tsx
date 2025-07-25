@@ -182,6 +182,12 @@ export default function ReportOverviewPage() {
             </Link>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Report</h1>
          </div>
+         <Button asChild>
+            <Link href="/report-data/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add New Job
+            </Link>
+        </Button>
       </div>
 
       <Card>
