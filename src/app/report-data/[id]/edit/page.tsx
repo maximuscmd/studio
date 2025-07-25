@@ -87,6 +87,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { generateReportPages, Page } from '@/lib/page-splitter';
+import { useAuth } from '@/contexts/auth-context';
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 type ActivityFormValues = z.infer<typeof activitySchema>;
@@ -704,6 +705,7 @@ export default function EditReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { reports, loading: reportsLoading, updateReport } = useReports();
+  const { authenticatedClient } = useAuth();
 
   const [report, setReport] = useState<ReportFormData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1272,7 +1274,12 @@ export default function EditReportPage() {
                         </Button>
                       </div>
                       <div className="space-y-4">
-                        {approvalFields.map((field, index) => (
+                        {approvalFields.map((field, index) => {
+                          const approverName = (approvalsValue?.[index]?.name || '').trim();
+                          const loggedInClientName = (authenticatedClient?.contact?.firstName || '').trim();
+                          const canSign = authenticatedClient && approverName && (loggedInClientName === approverName);
+                          
+                          return (
                           <div
                             key={field.id}
                             className="space-y-4 rounded-md border p-4 relative"
@@ -1292,6 +1299,8 @@ export default function EditReportPage() {
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                disabled={!canSign}
+                                title={!canSign ? "Only the assigned contact person can sign" : ""}
                                 onClick={() =>
                                   setSignatureDialog({
                                     open: true,
@@ -1437,7 +1446,7 @@ export default function EditReportPage() {
                               )}
                             />
                           </div>
-                        ))}
+                        )})}
                       </div>
                     </div>
                   </div>
