@@ -336,12 +336,12 @@ export default function ReportPreviewPage() {
                                     <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                     {canEngineerSign && (
                                         <Button 
-                                            variant="outline" 
-                                            size="icon" 
-                                            className="absolute -top-2 -right-2 h-7 w-7"
+                                            variant="ghost" 
+                                            size="sm" 
+                                            className="absolute -top-4 right-0"
                                             onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
                                         >
-                                            <Edit className="h-4 w-4"/>
+                                            Edit Signature
                                         </Button>
                                     )}
                                 </div>
@@ -365,8 +365,7 @@ export default function ReportPreviewPage() {
                 )}
                 {allApprovals.map((approval, index) => {
                   const isClientPermitted = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
-                  const isEngineerPermitted = !!authenticatedTechnician;
-                  const canSign = isClientPermitted || isEngineerPermitted;
+                  const canEdit = isClientPermitted || !!authenticatedTechnician || isAdmin;
 
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
@@ -375,18 +374,18 @@ export default function ReportPreviewPage() {
                             {approval.signature ? (
                                  <div className="relative w-full h-full">
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
-                                    {canSign && (
+                                    {canEdit && (
                                         <Button 
-                                            variant="outline" 
-                                            size="icon" 
-                                            className="absolute -top-2 -right-2 h-7 w-7"
+                                            variant="ghost" 
+                                            size="sm"
+                                            className="absolute -top-4 right-0"
                                             onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
                                         >
-                                            <Edit className="h-4 w-4"/>
+                                            Edit Signature
                                         </Button>
                                     )}
                                 </div>
-                            ) : canSign ? (
+                            ) : canEdit ? (
                                 <Button
                                   variant="secondary"
                                   onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
@@ -472,7 +471,3 @@ export default function ReportPreviewPage() {
     </>
   );
 }
-
-
-
-
