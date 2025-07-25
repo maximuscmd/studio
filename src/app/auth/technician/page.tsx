@@ -14,6 +14,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { Loader2, Eye, EyeOff, Home } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { useBranding } from '@/contexts/branding-context';
+import Image from 'next/image';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Please enter your username.'),
@@ -28,6 +30,7 @@ export default function UnifiedLoginPage() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { branding, logo, loading: brandingLoading } = useBranding();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -63,8 +66,23 @@ export default function UnifiedLoginPage() {
       <main className="flex min-h-screen flex-col items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
+            <div className="flex flex-col items-center justify-center text-center gap-4 mb-4">
+              {logo && <Image src={logo} alt="Company Logo" width={60} height={60} className="rounded-md object-contain" />}
+              {!brandingLoading && (
+                 <h1 
+                  className="font-headline tracking-tight"
+                  style={{
+                    fontSize: `${branding.fontSize * 0.8}px`,
+                    color: branding.color,
+                    fontFamily: `'${branding.fontFamily}', sans-serif`,
+                  }}
+                >
+                  {branding.text}
+                </h1>
+              )}
+            </div>
             <div className="flex justify-between items-start">
-                <div>
+                <div className="text-left">
                     <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
                     <CardDescription>Enter your username and password to access your portal.</CardDescription>
                 </div>
