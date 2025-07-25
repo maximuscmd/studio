@@ -10,6 +10,7 @@ const contactPersonSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   occupation: z.string().optional(),
+  securityCode: z.string().optional(),
 }).refine(data => {
     // If other fields are filled, firstName becomes required.
     const otherFieldsFilled = !!data.lastName || !!data.email || !!data.phone || !!data.address || !!data.occupation;

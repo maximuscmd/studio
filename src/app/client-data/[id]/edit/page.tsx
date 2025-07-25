@@ -14,14 +14,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { clientFormSchema, type Client, type ContactPerson } from '@/lib/schema';
-import { ArrowLeft, PlusCircle, Trash2, Loader2, Eye } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Loader2, Eye, EyeOff } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
-const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '' };
+const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '', securityCode: '' };
 
 export default function EditClientPage() {
   const router = useRouter();
@@ -31,6 +31,7 @@ export default function EditClientPage() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const [showPassword, setShowPassword] = useState<Record<number, boolean>>({});
   
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -70,6 +71,7 @@ export default function EditClientPage() {
             phone: cp.phone || '',
             address: cp.address || '',
             occupation: cp.occupation || '',
+            securityCode: cp.securityCode || '',
           })) : [defaultContactPerson],
       });
     }
@@ -275,6 +277,31 @@ export default function EditClientPage() {
                             <Input placeholder="e.g. janedoe" {...field} />
                           </FormControl>
                           <FormDescription>Username for client portal login.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`contactPersons.${index}.securityCode`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Security Code (PIN)</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input type={showPassword[index] ? 'text' : 'password'} placeholder="****" {...field} />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
+                                onClick={() => setShowPassword(prev => ({...prev, [index]: !prev[index]}))}
+                              >
+                                {showPassword[index] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              </Button>
+                            </div>
+                          </FormControl>
+                          <FormDescription>The PIN used for portal login.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
