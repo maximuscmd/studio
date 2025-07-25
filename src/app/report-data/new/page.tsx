@@ -1194,6 +1194,11 @@ export default function NewReportPage() {
                           </p>
                         </div>
                       )}
+                      <FormField
+                          control={form.control}
+                          name="signature"
+                          render={({ field }) => ( <FormMessage /> )}
+                      />
                     </div>
 
                     <div className="space-y-4 rounded-md border p-4">
