@@ -14,6 +14,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -155,21 +156,6 @@ export default function NewExpenseReportPage() {
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="flex items-center justify-between gap-4 mb-8">
-                 <div className="flex-1"></div>
-                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="secondary" asChild>
-                        <Link href="/expense-report">Cancel</Link>
-                    </Button>
-                    <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : null}
-                        {isSubmitting ? 'Saving...' : 'Save Report'}
-                    </Button>
-                </div>
-            </div>
-
             <Card>
                 <CardHeader>
                 <CardTitle>Report Details</CardTitle>
@@ -483,6 +469,17 @@ export default function NewExpenseReportPage() {
                         )}
                         />
                 </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                    <Button type="button" variant="secondary" asChild>
+                        <Link href="/expense-report">Cancel</Link>
+                    </Button>
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {isSubmitting ? 'Saving...' : 'Save Report'}
+                    </Button>
+                </CardFooter>
             </Card>
         </form>
       </Form>
