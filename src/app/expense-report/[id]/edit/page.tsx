@@ -48,7 +48,7 @@ const defaultTransaction = {
     amount: 0,
     type: 'debit' as const,
     date: new Date(),
-    categoryId: '',
+    categoryId: 'cat-08', // Default to 'Other'
     currency: 'IDR',
 };
 
@@ -294,7 +294,7 @@ export default function EditExpenseReportPage() {
         }
       }
     }
-  }, [loading, reportId, getReportById, reset, toast, router, reports, reportsLoading]);
+  }, [loading, reportId, getReportById, reset, toast, router, reportsLoading]);
 
 
   const selectedClientId = watch('clientId');
@@ -567,5 +567,3 @@ export default function EditExpenseReportPage() {
     </>
   );
 }
-
-    
