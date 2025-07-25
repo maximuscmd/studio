@@ -9,129 +9,94 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
-import { useEngineers } from '@/contexts/engineer-context';
 import { useAuth } from '@/contexts/auth-context';
-import { Check, ChevronsUpDown, Loader2, Eye, EyeOff } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 const loginSchema = z.object({
-  technicianId: z.string().min(1, 'Please select a technician.'),
-  securityCode: z.string().min(1, 'Please enter your security code.'),
+  username: z.string().min(1, 'Please enter your username.'),
+  password: z.string().min(1, 'Please enter your password.'),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export default function TechnicianLoginPage() {
+export default function UnifiedLoginPage() {
   const router = useRouter();
-  const { engineers, loading: engineersLoading } = useEngineers();
   const { login } = useAuth();
-  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      technicianId: '',
-      securityCode: '',
+      username: '',
+      password: '',
     },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
     setIsSubmitting(true);
-    const success = await login(data.technicianId, data.securityCode);
-    if (success) {
+    const result = await login(data.username, data.password);
+    
+    if (result.success) {
+      toast({
+        title: 'Login Successful',
+        description: `Welcome, ${result.name}!`,
+      });
       router.push('/'); // Redirect to the main dashboard
+    } else {
+        toast({
+            title: 'Login Failed',
+            description: result.message,
+            variant: 'destructive',
+        });
     }
+
     setIsSubmitting(false);
   };
-
-  if (engineersLoading) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-24">
-        <Skeleton className="h-96 w-full max-w-md" />
-      </main>
-    );
-  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Technician Login</CardTitle>
-          <CardDescription>Select your name and enter your security code to continue.</CardDescription>
+          <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
+          <CardDescription>Enter your credentials to access your portal.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
-                name="technicianId"
+                name="username"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Technician Name</FormLabel>
-                    <Popover open={open} onOpenChange={setOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}
-                          >
-                            {field.value ? engineers.find((e) => e.id === field.value)?.firstName + ' ' + (engineers.find((e) => e.id === field.value)?.lastName || '') : 'Select technician'}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                          <CommandInput placeholder="Search technician..." />
-                          <CommandList>
-                            <CommandEmpty>No technician found.</CommandEmpty>
-                            <CommandGroup>
-                              {engineers.map((engineer) => (
-                                <CommandItem
-                                  value={`${engineer.firstName} ${engineer.lastName || ''}`}
-                                  key={engineer.id}
-                                  onSelect={() => {
-                                    form.setValue('technicianId', engineer.id);
-                                    setOpen(false);
-                                  }}
-                                >
-                                  <Check className={cn('mr-2 h-4 w-4', engineer.id === field.value ? 'opacity-100' : 'opacity-0')} />
-                                  {`${engineer.firstName} ${engineer.lastName || ''}`}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                  <FormItem>
+                    <FormLabel>Username</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter your full name" {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
                 control={form.control}
-                name="securityCode"
+                name="password"
                 render={({ field }) => (
                   <FormItem>
                     <div className="flex justify-between items-center">
-                        <FormLabel>Security Code (PIN)</FormLabel>
+                        <FormLabel>Password / Security Code</FormLabel>
                         <Link href="/auth/forgot-password" passHref>
                           <Button variant="link" size="sm" className="p-0 h-auto text-xs">
-                            Forgot security code?
+                            Forgot password?
                           </Button>
                         </Link>
                     </div>
                     <FormControl>
                        <div className="relative">
-                        <Input type={showPassword ? 'text' : 'password'} placeholder="****" {...field} />
+                        <Input type={showPassword ? 'text' : 'password'} placeholder="••••" {...field} />
                         <Button
                           type="button"
                           variant="ghost"
@@ -164,14 +129,7 @@ export default function TechnicianLoginPage() {
             </p>
              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <p>
-                    Are you a client?{' '}
-                    <Link href="/auth/client" className="underline hover:text-primary">
-                        Login here
-                    </Link>
-                </p>
-                <span>or</span>
-                 <p>
-                    an admin?{' '}
+                    Are you an admin?{' '}
                     <Link href="/auth/admin" className="underline hover:text-primary">
                         Login here
                     </Link>

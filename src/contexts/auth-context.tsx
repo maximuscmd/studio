@@ -18,14 +18,19 @@ interface AuthenticatedClient {
   contact: ContactPerson;
 }
 
+interface LoginResult {
+  success: boolean;
+  message?: string;
+  name?: string;
+}
+
 interface AuthContextType {
   authenticatedTechnician: Engineer | null;
   authenticatedClient: AuthenticatedClient | null;
   isAdmin: boolean;
   loading: boolean;
-  login: (technicianId: string, securityCode: string) => Promise<boolean>;
+  login: (username: string, password_or_code: string) => Promise<LoginResult>;
   loginAdmin: (password: string) => Promise<boolean>;
-  loginClient: (clientId: string, contactPersonName: string, contactId: string) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -70,27 +75,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(ADMIN_AUTH_KEY);
   };
   
-  const login = useCallback(async (technicianId: string, securityCode: string): Promise<boolean> => {
-    if (engineersLoading) {
-      toast({ title: 'Please wait', description: 'Technician data is still loading.' });
-      return false;
+  const login = useCallback(async (username: string, passwordOrCode: string): Promise<LoginResult> => {
+    if (engineersLoading || clientsLoading) {
+      return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
-    const technician = engineers.find(e => e.id === technicianId);
-    if (!technician) {
-      toast({ title: 'Login Failed', description: 'Technician not found.', variant: 'destructive' });
-      return false;
+
+    // Attempt to log in as a technician
+    const technician = engineers.find(e => `${e.firstName} ${e.lastName || ''}`.trim().toLowerCase() === username.toLowerCase());
+    if (technician) {
+      if (technician.securityCode === passwordOrCode) {
+        clearAllAuth();
+        setAuthenticatedTechnician(technician);
+        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
+        return { success: true, name: technician.firstName };
+      } else {
+        return { success: false, message: 'Invalid security code for technician.' };
+      }
     }
-    if (technician.securityCode === securityCode) {
-      clearAllAuth();
-      setAuthenticatedTechnician(technician);
-      sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
-      toast({ title: 'Login Successful', description: `Welcome, ${technician.firstName}!` });
-      return true;
-    } else {
-      toast({ title: 'Login Failed', description: 'Invalid security code.', variant: 'destructive' });
-      return false;
+
+    // Attempt to log in as a client contact
+    for (const client of clients) {
+      let contactPerson = client.contactPersons?.find(cp => `${cp.firstName} ${cp.lastName || ''}`.trim().toLowerCase() === username.toLowerCase());
+      
+      if (contactPerson) {
+        if (!contactPerson.id) { // First time login, ID is the password
+            contactPerson.id = uuidv4();
+            await updateClient(client.id, { contactPersons: client.contactPersons });
+        }
+        
+        if (contactPerson.id === passwordOrCode) {
+          clearAllAuth();
+          const authData = { client, contact: contactPerson };
+          setAuthenticatedClient(authData);
+          sessionStorage.setItem(CLIENT_AUTH_KEY, JSON.stringify(authData));
+          return { success: true, name: contactPerson.firstName };
+        } else {
+           return { success: false, message: 'Invalid password for client contact.' };
+        }
+      }
     }
-  }, [engineers, engineersLoading, toast]);
+
+    return { success: false, message: 'User not found or password incorrect.' };
+  }, [engineers, clients, engineersLoading, clientsLoading, updateClient]);
 
   const loginAdmin = useCallback(async (password: string): Promise<boolean> => {
     if (password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
@@ -105,45 +131,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
-  const loginClient = useCallback(async (clientId: string, contactPersonName: string, contactId: string): Promise<boolean> => {
-      if (clientsLoading) {
-        toast({ title: 'Please wait', description: 'Client data is still loading.' });
-        return false;
-      }
-      
-      const client = clients.find(c => c.id === clientId);
-      if (!client) {
-        toast({ title: 'Login Failed', description: 'Client company not found.', variant: 'destructive' });
-        return false;
-      }
-
-      let contactPerson = client.contactPersons?.find(cp => `${cp.firstName} ${cp.lastName || ''}`.trim() === contactPersonName);
-      
-      if (!contactPerson) {
-        toast({ title: 'Login Failed', description: 'Contact person not found.', variant: 'destructive' });
-        return false;
-      }
-      
-      if (!contactPerson.id) {
-          // First time login, assign ID
-          contactPerson.id = uuidv4();
-          await updateClient(client.id, { contactPersons: client.contactPersons });
-      }
-
-      if (contactPerson.id === contactId) {
-          clearAllAuth();
-          const authData = { client, contact: contactPerson };
-          setAuthenticatedClient(authData);
-          sessionStorage.setItem(CLIENT_AUTH_KEY, JSON.stringify(authData));
-          toast({ title: 'Login Successful', description: `Welcome, ${contactPersonName}!` });
-          return true;
-      } else {
-          toast({ title: 'Login Failed', description: 'Invalid password (Contact ID).', variant: 'destructive' });
-          return false;
-      }
-
-  }, [clients, clientsLoading, toast, updateClient]);
-
   const logout = useCallback(() => {
     const wasAdmin = isAdmin;
     const wasClient = !!authenticatedClient;
@@ -154,14 +141,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if(wasAdmin){
         router.push('/auth/admin');
-    } else if (wasClient) {
-        router.push('/auth/client');
     } else {
+        // Both clients and technicians use the same login page now
         router.push('/auth/technician');
     }
   }, [toast, router, isAdmin, authenticatedClient]);
 
-  const value = { authenticatedTechnician, authenticatedClient, isAdmin, loading, login, loginAdmin, loginClient, logout };
+  const value = { authenticatedTechnician, authenticatedClient, isAdmin, loading, login, loginAdmin, logout };
 
   return (
     <AuthContext.Provider value={value}>

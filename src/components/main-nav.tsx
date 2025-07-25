@@ -41,6 +41,7 @@ export function MainNav() {
   ];
 
   const clientNavLinks = [
+    { href: '/', label: 'Dashboard' },
     { href: '/report-data/overview', label: 'My Reports' },
   ];
 
@@ -55,7 +56,7 @@ export function MainNav() {
 
 
   // Don't render the nav on auth pages
-  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/client'].includes(pathname);
+  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/forgot-password'].includes(pathname);
   if (hideNav) {
       return null;
   }

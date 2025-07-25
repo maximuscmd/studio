@@ -88,16 +88,16 @@ export default function DashboardPage() {
       icon: <ImageIcon className="w-8 h-8 text-primary" />,
     },
      {
-      title: "Technician Portal",
-      description: "Access technician login and registration.",
+      title: "User Portal",
+      description: "Access user login and registration.",
       href: "/auth/technician",
       icon: <ShieldCheck className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Client Portal",
-      description: "Access client login page.",
-      href: "/auth/client",
-      icon: <UserCircle className="w-8 h-8 text-primary" />,
+      title: "Admin Portal",
+      description: "Access admin login page.",
+      href: "/auth/admin",
+      icon: <Server className="w-8 h-8 text-primary" />,
     },
   ];
 
