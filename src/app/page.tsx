@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -106,15 +106,27 @@ export default function DashboardPage() {
   ];
 
   const technicianFeatures = [
+     {
+      title: "Add New Job Report",
+      description: "Create a new service report.",
+      href: "/report-data/new",
+      icon: <PlusCircle className="w-8 h-8 text-primary" />,
+    },
     {
-      title: "Job Report",
-      description: "Create, view, and manage your service reports.",
+      title: "Add New Expense Report",
+      description: "Create a new expense report.",
+      href: "/expense-report/new",
+      icon: <PlusCircle className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Job Report Overview",
+      description: "View and manage your service reports.",
       href: "/report-data/overview",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Expense Report",
-      description: "Create and view expense reports.",
+      title: "Expense Report Overview",
+      description: "View and manage your expense reports.",
       href: "/expense-report/overview",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
