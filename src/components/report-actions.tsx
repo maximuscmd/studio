@@ -4,10 +4,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, Loader2, Archive, Folder, RotateCw } from 'lucide-react';
+import { Trash2, Loader2, Archive, RotateCw } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
-import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
 
 
 interface ReportActionsProps {
@@ -37,7 +36,7 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
   };
 
   const handleDeleteSelected = async () => {
-    if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
+    if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)? This action is permanent.`)) {
       handleAction(
         () => deleteReports(selectedReports.map(r => r.id)),
         { title: 'Reports Deleted', description: `${selectedReports.length} report(s) have been successfully deleted.` }
@@ -67,7 +66,7 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
     <>
       <div className="flex items-center gap-2">
          {context === 'active' && (
-           <Button variant="outline" onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
+           <Button onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
