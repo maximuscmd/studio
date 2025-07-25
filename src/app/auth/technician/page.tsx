@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/auth-context';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Home } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
@@ -69,9 +69,10 @@ export default function UnifiedLoginPage() {
                     <CardDescription>Enter your username and password to access your portal.</CardDescription>
                 </div>
                 {isAdmin && (
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline" size="icon">
                         <Link href="/">
-                            Dashboard
+                            <Home className="h-4 w-4" />
+                            <span className="sr-only">Dashboard</span>
                         </Link>
                     </Button>
                 )}
