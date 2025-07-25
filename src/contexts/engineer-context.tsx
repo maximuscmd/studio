@@ -85,7 +85,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     // Check for username uniqueness
-    if (engineers.some(e => e.username.toLowerCase() === engineerData.username.toLowerCase())) {
+    if (engineers.some(e => e.username && e.username.toLowerCase() === engineerData.username.toLowerCase())) {
         toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
         throw new Error("Username already taken");
     }
@@ -109,7 +109,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
      // Check for username uniqueness if username is being changed
-    if (engineerData.username && engineers.some(e => e.id !== engineerId && e.username.toLowerCase() === engineerData.username!.toLowerCase())) {
+    if (engineerData.username && engineers.some(e => e.id !== engineerId && e.username && e.username.toLowerCase() === engineerData.username!.toLowerCase())) {
         toast({ title: "Error", description: "This username is already taken by another engineer.", variant: "destructive" });
         throw new Error("Username already taken");
     }
