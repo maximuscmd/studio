@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, Loader2, Archive, Folder } from 'lucide-react';
-import type { Report, ReportFormData } from '@/lib/schema';
+import { Trash2, Loader2, Archive, Folder, RotateCw } from 'lucide-react';
+import type { Report } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
 import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
 
@@ -18,7 +18,7 @@ interface ReportActionsProps {
 
 export function ReportActions({ selectedReports, onActionComplete, context = 'active' }: ReportActionsProps) {
   const { toast } = useToast();
-  const { deleteReports, updateReport, setReportArchived } = useReports();
+  const { deleteReports, setReportArchived } = useReports();
 
   const [isLoading, setIsLoading] = useState(false);
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
@@ -52,6 +52,15 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
         () => Promise.all(selectedReports.map(r => setReportArchived(r.id, true))),
         { title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` }
       );
+    }
+  };
+  
+  const handleRestoreSelected = () => {
+     if (confirm(`Are you sure you want to restore ${selectedReports.length} selected report(s)?`)) {
+        handleAction(
+            () => Promise.all(selectedReports.map(r => setReportArchived(r.id, false))),
+            { title: 'Reports Restored', description: `${selectedReports.length} report(s) have been successfully restored.` }
+        );
     }
   };
 
@@ -89,6 +98,13 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
             Archive ({selectedReports.length})
           </Button>
          )}
+
+         {context === 'archived' && (
+            <Button variant="secondary" onClick={handleRestoreSelected} disabled={isLoading || selectedReports.length === 0}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCw className="mr-2 h-4 w-4" />}
+                Restore ({selectedReports.length})
+            </Button>
+        )}
 
         <Button variant="destructive" onClick={handleDeleteSelected} disabled={isLoading || selectedReports.length === 0}>
           {isLoading ? (

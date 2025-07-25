@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/auth-context';
 
 export default function ReportOverviewPage() {
   const { reports, loading } = useReports();
-  const { isAdmin } = useAuth();
+  const { isAdmin, authenticatedTechnician } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
 
   const handleSelectionChange = (reportId: string, checked: boolean) => {
@@ -55,6 +55,8 @@ export default function ReportOverviewPage() {
   const activeReports = reports.filter(r => !r.isArchived);
   const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
+  const canPerformBulkActions = isAdmin || !!authenticatedTechnician;
+
   return (
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
@@ -77,7 +79,7 @@ export default function ReportOverviewPage() {
               <CardDescription>Manage your active service reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {isAdmin && selectedReports.length > 0 ? (
+                {canPerformBulkActions && selectedReports.length > 0 ? (
                   <ReportActions 
                     selectedReports={selectedReports}
                     onActionComplete={clearSelection}
@@ -85,12 +87,18 @@ export default function ReportOverviewPage() {
                   />
                 ) : (
                   <>
-                  <Button asChild variant="outline">
-                      <Link href="/report-data/archive">
-                          <Archive className="mr-2 h-4 w-4" />
-                          Archive
-                      </Link>
-                  </Button>
+                    <Button asChild variant="outline">
+                        <Link href="/report-data/archive">
+                            <Archive className="mr-2 h-4 w-4" />
+                            Archive
+                        </Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href="/report-data/new">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Report
+                        </Link>
+                    </Button>
                   </>
                 )}
             </div>
@@ -111,7 +119,7 @@ export default function ReportOverviewPage() {
                     report={report}
                     isSelected={selectedReportIds.has(report.id)}
                     onSelectionChange={handleSelectionChange}
-                    showAdminActions={isAdmin}
+                    showAdminActions={canPerformBulkActions}
                   />
               ))}
             </div>
