@@ -104,14 +104,14 @@ export default function DashboardPage() {
   const technicianFeatures = [
     {
       title: "Job Report",
-      description: "Create and manage service reports.",
-      href: "/report-data",
+      description: "Create, view, and manage your service reports.",
+      href: "/report-data/overview",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
     {
       title: "Expense Report",
       description: "Create and view expense reports.",
-      href: "/expense-report",
+      href: "/expense-report/overview",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
      {

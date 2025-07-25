@@ -84,10 +84,16 @@ export default function AdminLoginPage() {
             </form>
           </Form>
         </CardContent>
-         <CardFooter className="flex justify-center p-4 pt-0">
+         <CardFooter className="flex flex-col gap-4 items-center justify-center p-4 pt-0">
             <p className="text-sm text-muted-foreground">
                 Are you a technician?{' '}
                 <Link href="/auth/technician" className="underline hover:text-primary">
+                    Login here
+                </Link>
+            </p>
+            <p className="text-sm text-muted-foreground">
+                Are you a client?{' '}
+                <Link href="/auth/client" className="underline hover:text-primary">
                     Login here
                 </Link>
             </p>

@@ -162,12 +162,21 @@ export default function TechnicianLoginPage() {
                     Register here
                 </Link>
             </p>
-             <p className="text-sm text-muted-foreground">
-                Are you an admin?{' '}
-                <Link href="/auth/admin" className="underline hover:text-primary">
-                    Login here
-                </Link>
-            </p>
+             <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <p>
+                    Are you a client?{' '}
+                    <Link href="/auth/client" className="underline hover:text-primary">
+                        Login here
+                    </Link>
+                </p>
+                <span>or</span>
+                 <p>
+                    an admin?{' '}
+                    <Link href="/auth/admin" className="underline hover:text-primary">
+                        Login here
+                    </Link>
+                </p>
+             </div>
         </CardFooter>
       </Card>
     </main>
