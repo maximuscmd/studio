@@ -284,7 +284,7 @@ export default function EditExpenseReportPage() {
       if (reportData) {
         reset({
             ...reportData,
-            transactions: reportData.transactions.map(t => ({...t, date: new Date(t.date)}))
+            transactions: reportData.transactions.map(t => ({...t, date: t.date ? new Date(t.date) : new Date()}))
         });
         setIsFormReady(true);
       } else {
