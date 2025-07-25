@@ -915,16 +915,6 @@ export default function NewReportPage() {
               New Report
             </h1>
           </div>
-          {authenticatedTechnician && (
-            <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground hidden sm:block">
-                  Logged in as <span className="font-semibold text-foreground">{authenticatedTechnician.firstName}</span>
-                </p>
-                <Button variant="outline" onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" /> Logout
-                </Button>
-            </div>
-          )}
         </div>
         <FormProvider {...form}>
           <Form {...form}>
