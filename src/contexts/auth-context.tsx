@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
 
-    // Attempt to log in as admin or special user
+    // Attempt to log in as system admin
     if ((username.toLowerCase() === 'admin' || username.toLowerCase() === 'kiswo@solna') && passwordOrCode === adminPassword) {
         clearAllAuth();
         setIsAdmin(true);
@@ -99,6 +99,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearAllAuth();
         setAuthenticatedTechnician(technician);
         sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
+
+        // Check if the technician has an admin role
+        if (technician.role === 'admin') {
+           setIsAdmin(true);
+           sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+        }
+
         return { success: true, name: technician.firstName };
       } else {
         return { success: false, message: 'Invalid security code for technician.' };

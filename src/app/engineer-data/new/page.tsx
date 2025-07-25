@@ -16,6 +16,8 @@ import { engineerFormSchema } from '@/lib/schema';
 import { ArrowLeft, Home, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useEngineers } from '@/contexts/engineer-context';
+import { useAuth } from '@/contexts/auth-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -23,6 +25,7 @@ export default function NewEngineerPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addEngineer } = useEngineers();
+  const { isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -39,6 +42,7 @@ export default function NewEngineerPage() {
       address: '',
       specialization: '',
       securityCode: '',
+      role: 'engineer',
     },
   });
 
@@ -199,6 +203,32 @@ export default function NewEngineerPage() {
                     </FormItem>
                   )}
                 />
+                 {isAdmin && (
+                  <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Role</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="engineer">Engineer</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Assign a role to this user.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="email"

@@ -62,6 +62,7 @@ export const engineerFormSchema = z.object({
   address: z.string().optional(),
   specialization: z.string().optional(),
   securityCode: z.string().min(4, "Security code must be at least 4 digits."),
+  role: z.enum(['admin', 'engineer']).default('engineer').optional(),
 });
 
 export const engineerRegistrationSchema = engineerFormSchema.extend({

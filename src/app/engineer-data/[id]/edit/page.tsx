@@ -17,6 +17,8 @@ import { engineerFormSchema } from '@/lib/schema';
 import { ArrowLeft, Loader2, Eye, EyeOff } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEngineers } from '@/contexts/engineer-context';
+import { useAuth } from '@/contexts/auth-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -25,6 +27,7 @@ export default function EditEngineerPage() {
   const params = useParams();
   const { toast } = useToast();
   const { engineers, updateEngineer, loading: engineersLoading } = useEngineers();
+  const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -43,6 +46,7 @@ export default function EditEngineerPage() {
       address: '',
       specialization: '',
       securityCode: '',
+      role: 'engineer',
     },
   });
 
@@ -64,6 +68,7 @@ export default function EditEngineerPage() {
         address: engineer.address || '',
         specialization: engineer.specialization || '',
         securityCode: engineer.securityCode || '',
+        role: engineer.role || 'engineer',
       });
       setLoading(false);
     }
@@ -251,6 +256,32 @@ export default function EditEngineerPage() {
                     </FormItem>
                   )}
                 />
+                 {isAdmin && (
+                  <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Role</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="engineer">Engineer</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Assign a role to this user. 'Admin' role gives full access.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="email"
