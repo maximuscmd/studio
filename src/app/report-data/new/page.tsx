@@ -1398,6 +1398,9 @@ export default function NewReportPage() {
                   </div>
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" asChild>
+                    <Link href="/report-data">Cancel</Link>
+                  </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
