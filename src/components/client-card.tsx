@@ -30,6 +30,8 @@ export function ClientCard({ client }: ClientCardProps) {
       } catch (error) {
         // Error toast is handled by context
         console.error("Error deleting client: ", error);
+      } finally {
+        setIsDeleting(false); // Ensure this is always called
       }
     }
   }, [client, deleteClient, toast]);
