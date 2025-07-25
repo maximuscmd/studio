@@ -18,45 +18,39 @@ import { useClients } from '@/contexts/client-context';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { formatWhatsAppLink } from '@/lib/utils';
-
+import { useRegistrationRequests } from '@/contexts/registration-request-context';
 
 type TechnicianRequestValues = z.infer<typeof technicianRegistrationRequestSchema>;
 type ClientRequestValues = z.infer<typeof clientRegistrationRequestSchema>;
 
-const ADMIN_PHONE_NUMBER = '6281234567890'; // Replace with the actual admin phone number
-
 function TechnicianForm() {
     const { toast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { addRequest } = useRegistrationRequests();
     
     const form = useForm<TechnicianRequestValues>({
         resolver: zodResolver(technicianRegistrationRequestSchema),
         defaultValues: { firstName: '', lastName: '', username: '', email: '', phone: '', companyName: '', specialization: '' },
     });
 
-    const onSubmit = (data: TechnicianRequestValues) => {
+    const onSubmit = async (data: TechnicianRequestValues) => {
         setIsSubmitting(true);
-        const message = `
-*Technician Registration Request*
-
-Name: ${data.firstName} ${data.lastName}
-Username: ${data.username}
-Email: ${data.email}
-Phone: ${data.phone}
-Company: ${data.companyName}
-Specialization: ${data.specialization || 'N/A'}
-        `.trim();
-        
-        const whatsappUrl = formatWhatsAppLink(ADMIN_PHONE_NUMBER, message);
-        window.open(whatsappUrl, '_blank');
-        
-        toast({
-            title: 'Request Sent',
-            description: 'Your registration request has been sent to the administrator via WhatsApp for approval.',
-        });
-        form.reset();
-        setIsSubmitting(false);
+        try {
+            await addRequest({ ...data, type: 'technician' });
+            toast({
+                title: 'Request Submitted',
+                description: 'Your registration request has been sent to an administrator for approval.',
+            });
+            form.reset();
+        } catch (error) {
+             toast({
+                title: 'Submission Failed',
+                description: 'There was an error submitting your request. Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -83,6 +77,7 @@ Specialization: ${data.specialization || 'N/A'}
 function ClientContactForm() {
     const { toast } = useToast();
     const { clients, loading: clientsLoading } = useClients();
+    const { addRequest } = useRegistrationRequests();
     const [open, setOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     
@@ -91,30 +86,31 @@ function ClientContactForm() {
         defaultValues: { clientId: '', firstName: '', lastName: '', username: '', email: '', phone: '', occupation: '' },
     });
     
-    const selectedClientName = clients.find(c => c.id === form.watch('clientId'))?.name;
-
-    const onSubmit = (data: ClientRequestValues) => {
+    const onSubmit = async (data: ClientRequestValues) => {
         setIsSubmitting(true);
-        const message = `
-*Client Contact Registration Request*
+        const selectedClient = clients.find(c => c.id === data.clientId);
+        if (!selectedClient) {
+            toast({ title: "Error", description: "Selected company not found.", variant: "destructive"});
+            setIsSubmitting(false);
+            return;
+        }
 
-Company: ${selectedClientName}
-Name: ${data.firstName} ${data.lastName}
-Username: ${data.username}
-Email: ${data.email}
-Phone: ${data.phone}
-Position: ${data.occupation}
-        `.trim();
-        
-        const whatsappUrl = formatWhatsAppLink(ADMIN_PHONE_NUMBER, message);
-        window.open(whatsappUrl, '_blank');
-
-        toast({
-            title: 'Request Sent',
-            description: 'Your registration request has been sent to the administrator via WhatsApp for approval.',
-        });
-        form.reset();
-        setIsSubmitting(false);
+        try {
+            await addRequest({ ...data, type: 'client', clientName: selectedClient.name });
+            toast({
+                title: 'Request Submitted',
+                description: 'Your registration request has been sent to an administrator for approval.',
+            });
+            form.reset();
+        } catch (error) {
+             toast({
+                title: 'Submission Failed',
+                description: 'There was an error submitting your request. Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -222,4 +218,3 @@ export default function RequestRegisterPage() {
         </main>
     );
 }
-

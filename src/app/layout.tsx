@@ -12,6 +12,7 @@ import { EngineerProvider } from '@/contexts/engineer-context';
 import { ClientProvider } from '@/contexts/client-context';
 import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
+import { RegistrationRequestProvider } from '@/contexts/registration-request-context';
 
 
 export const metadata: Metadata = {
@@ -36,21 +37,23 @@ export default function RootLayout({
           <ClientProvider>
             <EngineerProvider>
               <AuthProvider>
-                <ReportProvider>
-                  <ExpenseReportProvider>
-                    <div className="flex flex-col min-h-screen">
-                      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                        <div className="container flex h-16 items-center">
-                          <MainNav />
+                <RegistrationRequestProvider>
+                    <ReportProvider>
+                      <ExpenseReportProvider>
+                        <div className="flex flex-col min-h-screen">
+                          <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                            <div className="container flex h-16 items-center">
+                              <MainNav />
+                            </div>
+                          </header>
+                          <main className="flex-1">
+                            {children}
+                          </main>
                         </div>
-                      </header>
-                      <main className="flex-1">
-                        {children}
-                      </main>
-                    </div>
-                    <Toaster />
-                  </ExpenseReportProvider>
-                </ReportProvider>
+                        <Toaster />
+                      </ExpenseReportProvider>
+                    </ReportProvider>
+                </RegistrationRequestProvider>
               </AuthProvider>
             </EngineerProvider>
           </ClientProvider>

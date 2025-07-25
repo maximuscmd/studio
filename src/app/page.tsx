@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { useBranding } from '@/contexts/branding-context';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { useRegistrationRequests } from '@/contexts/registration-request-context';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -21,6 +22,8 @@ export default function DashboardPage() {
   const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
   const { branding, logo, setLogo, loading: brandingLoading } = useBranding();
   const { authenticatedTechnician, authenticatedClient, isAdmin, logout, loading: authLoading } = useAuth();
+  const { requests, loading: requestsLoading } = useRegistrationRequests();
+
 
   useEffect(() => {
     if (!authLoading && !authenticatedTechnician && !isAdmin && !authenticatedClient) {
@@ -62,6 +65,13 @@ export default function DashboardPage() {
       description: "Access and manage engineer data.",
       href: "/engineer-data",
       icon: <Wrench className="w-8 h-8 text-primary" />,
+    },
+     {
+      title: "Registration Approvals",
+      description: "Approve new user registrations.",
+      href: "/approvals",
+      icon: <UserCheck className="w-8 h-8 text-primary" />,
+      badge: requests.length > 0 ? requests.length : undefined,
     },
     {
       title: "Job Report",
@@ -210,9 +220,14 @@ export default function DashboardPage() {
             <Link 
               href={feature.href} 
               key={feature.href} 
-              className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg"
+              className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg relative"
             >
               <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
+                {feature.badge && (
+                    <div className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center">
+                        {feature.badge}
+                    </div>
+                )}
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
                   <div className="bg-primary/10 p-3 rounded-full">
                     {feature.icon}
