@@ -148,7 +148,7 @@ export default function ExpenseReportOverviewPage() {
                             <span className="sr-only">Back to Expense Report</span>
                         </Button>
                     </Link>
-                    <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Expense Overview</h1>
+                    <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report</h1>
                 </div>
             </div>
             
@@ -156,7 +156,7 @@ export default function ExpenseReportOverviewPage() {
                 <CardHeader>
                    <div className="flex items-center justify-between">
                         <div>
-                            <CardTitle>Job Expense Overview</CardTitle>
+                            <CardTitle>Expense Report</CardTitle>
                             <CardDescription>Summary of expenses categorized by job or project.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
