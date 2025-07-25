@@ -81,12 +81,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
 
-    // Attempt to log in as admin
-    if (username.toLowerCase() === 'admin' && passwordOrCode === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
+    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+
+    // Attempt to log in as admin or special user
+    if ((username.toLowerCase() === 'admin' || username.toLowerCase() === 'kiswo@solna') && passwordOrCode === adminPassword) {
         clearAllAuth();
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        return { success: true, name: 'Admin' };
+        const adminName = username.toLowerCase() === 'kiswo@solna' ? 'Kiswo' : 'Admin';
+        return { success: true, name: adminName };
     }
 
     // Attempt to log in as a technician
