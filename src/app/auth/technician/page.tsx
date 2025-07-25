@@ -60,20 +60,22 @@ export default function UnifiedLoginPage() {
 
   return (
     <>
-      {isAdmin && (
-        <div className="absolute top-4 right-4">
-          <Button asChild variant="outline">
-            <Link href="/">
-                Admin Dashboard
-            </Link>
-          </Button>
-       </div>
-      )}
       <main className="flex min-h-screen flex-col items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
-            <CardDescription>Enter your username and password to access your portal.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
+                    <CardDescription>Enter your username and password to access your portal.</CardDescription>
+                </div>
+                {isAdmin && (
+                    <Button asChild variant="outline" size="sm">
+                        <Link href="/">
+                            Dashboard
+                        </Link>
+                    </Button>
+                )}
+            </div>
           </CardHeader>
           <CardContent>
             <Form {...form}>
