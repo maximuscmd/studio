@@ -93,12 +93,6 @@ export default function DashboardPage() {
       href: "/auth/technician",
       icon: <ShieldCheck className="w-8 h-8 text-primary" />,
     },
-    {
-      title: "Admin Portal",
-      description: "Access admin login page.",
-      href: "/auth/admin",
-      icon: <Server className="w-8 h-8 text-primary" />,
-    },
   ];
 
   const technicianFeatures = [
