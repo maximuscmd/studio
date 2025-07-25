@@ -144,12 +144,6 @@ export default function NewExpenseReportPage() {
             <span className="sr-only">Home</span>
           </Button>
         </Link>
-        <Button variant="outline" size="icon" asChild>
-          <Link href="/expense-report">
-            <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">Back</span>
-          </Link>
-        </Button>
         <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
           New Expense Report
         </h1>
