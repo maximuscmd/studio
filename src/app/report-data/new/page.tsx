@@ -68,7 +68,6 @@ import {
   Loader2,
   Eye,
   Edit,
-  LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -730,7 +729,7 @@ export default function NewReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { addReport } = useReports();
-  const { authenticatedTechnician, logout } = useAuth();
+  const { authenticatedTechnician } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [
     signatureDialog,
@@ -859,11 +858,6 @@ export default function NewReportPage() {
       setIsSubmitting(false);
     }
   };
-  
-  const handleLogout = () => {
-    logout();
-    router.push('/auth/technician');
-  }
 
   const handleSignatureSave = (newSignature: string) => {
     if (signatureDialog.type === 'engineer') {
@@ -926,7 +920,7 @@ export default function NewReportPage() {
                     Fill in the details below to create a new report.
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-6">
                   <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
