@@ -61,7 +61,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       
       const storedFolders = await Promise.all(folderDataPromises);
       
-      const parsedFolders = storedFolders.map((f: any) => ({
+      const parsedFolders = storedFolders.filter(Boolean).map((f: any) => ({
         ...f,
         createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
       }));

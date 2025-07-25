@@ -51,7 +51,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       const reportDataPromises = expenseReportKeys.map(key => get(key as string));
       const storedReports = await Promise.all(reportDataPromises);
 
-      const parsedReports = storedReports.map((r: any) => ({
+      const parsedReports = storedReports.filter(Boolean).map((r: any) => ({
         ...r,
         isArchived: r.isArchived || false,
         createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),

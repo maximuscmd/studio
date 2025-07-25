@@ -40,7 +40,7 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
       
       const storedPdfs = await Promise.all(pdfDataPromises);
       
-      const parsedPdfs = storedPdfs.map((p: any) => ({
+      const parsedPdfs = storedPdfs.filter(Boolean).map((p: any) => ({
         ...p,
         createdAt: p.createdAt ? new Date(p.createdAt) : new Date(),
       }));

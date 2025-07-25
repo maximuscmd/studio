@@ -98,10 +98,10 @@ export default function DashboardPage() {
       icon: <ImageIcon className="w-8 h-8 text-primary" />,
     },
      {
-      title: "User Portal",
-      description: "Access user login and registration.",
-      href: "/auth/technician",
-      icon: <ShieldCheck className="w-8 h-8 text-primary" />,
+      title: "System",
+      description: "Manage system settings and data.",
+      href: "/system",
+      icon: <Server className="w-8 h-8 text-primary" />,
     },
   ];
 

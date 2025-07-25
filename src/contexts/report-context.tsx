@@ -54,7 +54,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       
       const storedReports = await Promise.all(reportDataPromises);
       
-      const parsedReports = storedReports.map((r: any) => ({
+      const parsedReports = storedReports.filter(Boolean).map((r: any) => ({
         ...r,
         isArchived: r.isArchived || false,
         date: safeParseDate(r.date),

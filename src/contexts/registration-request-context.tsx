@@ -66,7 +66,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
       
       const storedRequests = await Promise.all(requestDataPromises);
       
-      const parsedRequests = storedRequests.map((r: any) => ({
+      const parsedRequests = storedRequests.filter(Boolean).map((r: any) => ({
         ...r,
         createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
       }));
