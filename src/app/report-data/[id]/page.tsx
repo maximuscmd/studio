@@ -310,7 +310,9 @@ export default function ReportPreviewPage() {
         );
       case 'SIGNATURES':
         const allApprovals = report.approvals || [];
-        const loggedInContactName = authenticatedClient ? `${authenticatedClient.contact.firstName} ${authenticatedClient.contact.lastName || ''}`.trim().toLowerCase() : null;
+        const loggedInContact = authenticatedClient?.contact;
+        const loggedInContactName = loggedInContact ? `${loggedInContact.firstName} ${loggedInContact.lastName || ''}`.trim().toLowerCase() : null;
+        
         const canEngineerSign = authenticatedTechnician?.id === report.ownerId;
         const firstEngineer = report.works?.[0]?.engineer;
 
@@ -467,5 +469,6 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
 
 
