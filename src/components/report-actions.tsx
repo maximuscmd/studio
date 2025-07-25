@@ -21,7 +21,6 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
   const { deleteReports, setReportArchived } = useReports();
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
 
   const handleAction = async (action: () => Promise<any>, messages: { title: string, description: string }) => {
     setIsLoading(true);
@@ -64,30 +63,9 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
     }
   };
 
-  const handleMoveToFolder = async (folderId: string | null) => {
-    setIsMoveDialogOpen(false);
-    handleAction(
-        () => Promise.all(selectedReports.map(report => {
-            return setReportArchived(report.id, true, folderId ?? undefined);
-        })),
-        { title: 'Reports Moved', description: `${selectedReports.length} report(s) have been moved.` }
-    );
-  };
-
   return (
     <>
-      <MoveToFolderDialog
-        isOpen={isMoveDialogOpen}
-        onClose={() => setIsMoveDialogOpen(false)}
-        onMove={handleMoveToFolder}
-        isMoving={isLoading}
-      />
       <div className="flex items-center gap-2">
-         <Button variant="outline" onClick={() => setIsMoveDialogOpen(true)} disabled={isLoading || selectedReports.length === 0}>
-           {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
-           Move ({selectedReports.length})
-         </Button>
-
          {context === 'active' && (
            <Button variant="outline" onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
             {isLoading ? (
