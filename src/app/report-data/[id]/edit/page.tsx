@@ -872,7 +872,7 @@ export default function EditReportPage() {
         description: `Report for "${data.clientName}" has been successfully updated.`,
         action: (
           <Button variant="outline" size="sm" asChild>
-            <Link href="/report-data/overview">
+            <Link href="/report-data">
               <Eye className="mr-2 h-4 w-4" />
               View List
             </Link>
@@ -955,7 +955,7 @@ export default function EditReportPage() {
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">
           <Button variant="outline" size="icon" asChild>
-            <Link href="/report-data/overview">
+            <Link href="/report-data">
               <ArrowLeft className="h-4 w-4" />
               <span className="sr-only">Back</span>
             </Link>
@@ -1330,7 +1330,7 @@ export default function EditReportPage() {
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" asChild>
-                    <Link href="/report-data/overview">Cancel</Link>
+                    <Link href="/report-data">Cancel</Link>
                   </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (

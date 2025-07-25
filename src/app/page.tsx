@@ -115,7 +115,7 @@ export default function DashboardPage() {
     {
       title: "Job Report",
       description: "View and manage your service reports.",
-      href: "/report-data/overview",
+      href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
     {
@@ -136,7 +136,7 @@ export default function DashboardPage() {
     {
       title: "My Reports",
       description: "View all job reports for your company.",
-      href: "/report-data/overview",
+      href: "/report-data",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
   ];

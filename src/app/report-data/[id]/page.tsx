@@ -42,7 +42,7 @@ export default function ReportPreviewPage() {
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
 
-  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/report-data/overview';
+  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/report-data';
 
   const handleSaveAsPdf = async () => {
     const pagesToPrint = document.querySelectorAll<HTMLDivElement>('.pdf-page-render');

@@ -174,20 +174,14 @@ export default function ReportOverviewPage() {
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
          <div className="flex items-center gap-4">
-            <Link href="/" passHref>
-              <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" asChild>
+              <Link href="/report-data">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="sr-only">Back</span>
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Report</h1>
          </div>
-         <Button asChild>
-            <Link href="/report-data/new">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add New Job
-            </Link>
-        </Button>
       </div>
 
       <Card>
@@ -198,11 +192,26 @@ export default function ReportOverviewPage() {
               <CardDescription>Manage your active service reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {isAdmin && selectedReports.length > 0 && (
-                    <ReportActions 
-                        selectedReports={selectedReports}
-                        onActionComplete={clearSelection}
-                    />
+                {isAdmin && selectedReports.length > 0 ? (
+                  <ReportActions 
+                    selectedReports={selectedReports}
+                    onActionComplete={clearSelection}
+                  />
+                ) : (
+                  <>
+                  <Button asChild variant="outline">
+                      <Link href="/report-data/archive">
+                          <Archive className="mr-2 h-4 w-4" />
+                          Archive
+                      </Link>
+                  </Button>
+                  <Button asChild>
+                      <Link href="/report-data/new">
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          New Report
+                      </Link>
+                  </Button>
+                  </>
                 )}
             </div>
           </div>

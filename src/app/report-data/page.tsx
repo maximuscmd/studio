@@ -4,20 +4,20 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, ListChecks, FileText, PlusCircle, Archive } from 'lucide-react';
+import { Home, ListChecks, PlusCircle } from 'lucide-react';
 
 export default function ReportDataPage() {
     
     const features = [
         {
-          title: "Create New Report",
-          description: "Start a new service report from scratch.",
+          title: "New Job Report",
+          description: "Create a new service report from scratch.",
           href: "/report-data/new",
           icon: <PlusCircle className="w-8 h-8 text-primary" />,
         },
         {
-          title: "View Reports",
-          description: "Browse, manage, and archive existing reports.",
+          title: "Job Report Overview",
+          description: "View and manage all active service reports.",
           href: "/report-data/overview",
           icon: <ListChecks className="w-8 h-8 text-primary" />,
         },
@@ -35,12 +35,6 @@ export default function ReportDataPage() {
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Report</h1>
                 </div>
-                 <Button asChild>
-                    <Link href="/report-data/archive">
-                        <Archive className="mr-2 h-4 w-4" />
-                        Archive
-                    </Link>
-                </Button>
             </div>
              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {features.map((feature) => (

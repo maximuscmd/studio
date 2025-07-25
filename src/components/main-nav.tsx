@@ -35,14 +35,14 @@ export function MainNav() {
   
   const technicianNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data/overview', label: 'Job Report' },
-    { href: '/expense-report/overview', label: 'Expense Report' },
+    { href: '/report-data', label: 'Job Report' },
+    { href: '/expense-report', label: 'Expense Report' },
     { href: '/client-data', label: 'Clients' },
   ];
 
   const clientNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data/overview', label: 'My Reports' },
+    { href: '/report-data', label: 'My Reports' },
   ];
 
   const getNavLinks = () => {
