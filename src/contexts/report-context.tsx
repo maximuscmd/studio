@@ -6,6 +6,7 @@ import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys, delMany } from 'idb-keyval';
+import { useAuth } from './auth-context';
 
 const REPORT_STORE_PREFIX = 'report-';
 const REPORT_STORAGE_EVENT = 'report-storage-changed';
@@ -36,9 +37,12 @@ const triggerStorageUpdate = () => {
 };
 
 export function ReportProvider({ children }: { children: ReactNode }) {
-  const [reports, setReports] = useState<Report[]>([]);
+  const [allReports, setAllReports] = useState<Report[]>([]);
+  const [filteredReports, setFilteredReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { isAdmin, authenticatedTechnician, authenticatedClient, loading: authLoading } = useAuth();
+
 
   const fetchReportsFromIndexedDB = useCallback(async () => {
     setLoading(true);
@@ -60,7 +64,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       }));
 
       const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
-      setReports(sortedReports);
+      setAllReports(sortedReports);
 
     } catch (error) {
       console.error("Failed to load reports from IndexedDB", error);
@@ -69,6 +73,21 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [toast]);
+
+  useEffect(() => {
+    if (!authLoading) {
+      if (isAdmin) {
+        setFilteredReports(allReports);
+      } else if (authenticatedTechnician) {
+        setFilteredReports(allReports.filter(r => r.ownerId === authenticatedTechnician.id));
+      } else if (authenticatedClient) {
+        setFilteredReports(allReports.filter(r => r.clientName === authenticatedClient.client.name));
+      } else {
+        setFilteredReports([]); // No user, no reports
+      }
+    }
+  }, [allReports, authLoading, isAdmin, authenticatedTechnician, authenticatedClient]);
+
 
   useEffect(() => {
     fetchReportsFromIndexedDB();
@@ -159,7 +178,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   return (
-    <ReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
+    <ReportContext.Provider value={{ reports: filteredReports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
       {children}
     </ReportContext.Provider>
   );

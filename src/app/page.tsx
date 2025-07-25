@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -20,13 +20,13 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const [isBrandingDialogOpen, setIsBrandingDialogOpen] = useState(false);
   const { branding, logo, setLogo, loading: brandingLoading } = useBranding();
-  const { authenticatedTechnician, isAdmin, logout, loading: authLoading } = useAuth();
+  const { authenticatedTechnician, authenticatedClient, isAdmin, logout, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && !authenticatedTechnician && !isAdmin) {
+    if (!authLoading && !authenticatedTechnician && !isAdmin && !authenticatedClient) {
       router.push('/auth/technician');
     }
-  }, [authLoading, authenticatedTechnician, isAdmin, router]);
+  }, [authLoading, authenticatedTechnician, isAdmin, authenticatedClient, router]);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -93,15 +93,15 @@ export default function DashboardPage() {
       href: "/auth/technician",
       icon: <ShieldCheck className="w-8 h-8 text-primary" />,
     },
+    {
+      title: "Client Portal",
+      description: "Access client login page.",
+      href: "/auth/client",
+      icon: <UserCircle className="w-8 h-8 text-primary" />,
+    },
   ];
 
   const technicianFeatures = [
-    {
-      title: "Client Data",
-      description: "View and manage clients.",
-      href: "/client-data",
-      icon: <Users className="w-8 h-8 text-primary" />,
-    },
     {
       title: "Job Report",
       description: "Create and manage service reports.",
@@ -110,13 +110,28 @@ export default function DashboardPage() {
     },
     {
       title: "Expense Report",
-      description: "Track job-related expenses.",
+      description: "Create and view expense reports.",
       href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
+     {
+      title: "Client Data",
+      description: "View and manage clients.",
+      href: "/client-data",
+      icon: <Users className="w-8 h-8 text-primary" />,
+    },
+  ];
+  
+  const clientFeatures = [
+    {
+      title: "My Reports",
+      description: "View all job reports for your company.",
+      href: "/report-data/overview",
+      icon: <FileText className="w-8 h-8 text-primary" />,
+    },
   ];
 
-  if (authLoading || (!authenticatedTechnician && !isAdmin)) {
+  if (authLoading || (!authenticatedTechnician && !isAdmin && !authenticatedClient)) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-24">
         <Loader2 className="h-16 w-16 animate-spin" />
@@ -124,8 +139,21 @@ export default function DashboardPage() {
     );
   }
   
-  const features = isAdmin ? adminFeatures : technicianFeatures;
-  const welcomeName = isAdmin ? 'Admin' : authenticatedTechnician?.firstName;
+  const getFeatures = () => {
+    if (isAdmin) return adminFeatures;
+    if (authenticatedTechnician) return technicianFeatures;
+    if (authenticatedClient) return clientFeatures;
+    return [];
+  };
+  const features = getFeatures();
+
+  const getWelcomeName = () => {
+    if (isAdmin) return 'Admin';
+    if (authenticatedTechnician) return authenticatedTechnician.firstName;
+    if (authenticatedClient) return authenticatedClient.contact.firstName;
+    return 'Guest';
+  };
+  const welcomeName = getWelcomeName();
 
   return (
     <>
@@ -133,19 +161,19 @@ export default function DashboardPage() {
       <main className="flex-1 p-6 md:p-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
           <div className="flex items-center gap-4">
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleLogoUpload}
-              accept="image/*"
-              className="hidden"
-            />
-             {isAdmin && (
-                <div
+            {isAdmin && (
+               <div
                 className="w-20 h-20 flex items-center justify-center bg-muted rounded-md cursor-pointer hover:bg-muted/80 transition-colors"
                 onClick={() => fileInputRef.current?.click()}
                 title="Click to upload logo"
                 >
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleLogoUpload}
+                    accept="image/*"
+                    className="hidden"
+                />
                 {logo ? (
                     <Image
                     src={logo}
@@ -181,9 +209,6 @@ export default function DashboardPage() {
               <p className="font-semibold">Welcome, {welcomeName}!</p>
               <p className="text-sm text-muted-foreground">Ready to start your day?</p>
             </div>
-            <Button variant="outline" onClick={logout}>
-              <LogOut className="mr-2 h-4 w-4" /> Logout
-            </Button>
           </div>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { PlusCircle, Home, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Trash2, Loader2, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Home, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Trash2, Loader2, ArrowLeft, UserCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
@@ -125,7 +125,7 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
 
 export default function ReportOverviewPage() {
   const { reports, loading } = useReports();
-  const { authenticatedTechnician } = useAuth();
+  const { isAdmin } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
 
   const handleSelectionChange = (reportId: string, checked: boolean) => {
@@ -140,14 +140,6 @@ export default function ReportOverviewPage() {
   };
 
   const clearSelection = () => setSelectedReports([]);
-
-  const filteredReports = useMemo(() => {
-    if (loading) return [];
-    if (authenticatedTechnician) {
-      return reports.filter(r => r.ownerId === authenticatedTechnician.id);
-    }
-    return reports;
-  }, [reports, authenticatedTechnician, loading]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -169,7 +161,7 @@ export default function ReportOverviewPage() {
     </div>
   );
   
-  const activeReports = filteredReports.filter(r => !r.isArchived);
+  const activeReports = reports.filter(r => !r.isArchived);
   const selectedReportIds = new Set(selectedReports.map(r => r.id));
 
   return (
@@ -194,7 +186,7 @@ export default function ReportOverviewPage() {
               <CardDescription>Manage your active service reports here.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                {selectedReports.length > 0 && (
+                {isAdmin && selectedReports.length > 0 && (
                     <ReportActions 
                         selectedReports={selectedReports}
                         onActionComplete={clearSelection}
@@ -204,7 +196,7 @@ export default function ReportOverviewPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {loading && reports.length === 0 ? (
+          {loading ? (
              renderLoadingSkeleton()
           ) : activeReports.length === 0 ? (
             <div className="text-center py-12">

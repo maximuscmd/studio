@@ -7,11 +7,22 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useBranding } from '@/contexts/branding-context';
 import { useAuth } from '@/contexts/auth-context';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Button } from './ui/button';
+import { Menu, UserCircle } from 'lucide-react';
+
 
 export function MainNav() {
   const pathname = usePathname();
   const { branding, logo, loading } = useBranding();
-  const { authenticatedTechnician, isAdmin } = useAuth();
+  const { authenticatedTechnician, authenticatedClient, isAdmin, logout } = useAuth();
 
   const adminNavLinks = [
     { href: '/', label: 'Dashboard' },
@@ -24,19 +35,39 @@ export function MainNav() {
   
   const technicianNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data', label: 'Job Report' },
-    { href: '/expense-report', label: 'Expense Report' },
+    { href: '/report-data/overview', label: 'Job Report' },
+    { href: '/expense-report/overview', label: 'Expense Report' },
     { href: '/client-data', label: 'Clients' },
   ];
 
-  const navLinks = isAdmin ? adminNavLinks : (authenticatedTechnician ? technicianNavLinks : []);
+  const clientNavLinks = [
+    { href: '/report-data/overview', label: 'My Reports' },
+  ];
+
+  const getNavLinks = () => {
+    if (isAdmin) return adminNavLinks;
+    if (authenticatedTechnician) return technicianNavLinks;
+    if (authenticatedClient) return clientNavLinks;
+    return [];
+  };
+
+  const navLinks = getNavLinks();
 
 
   // Don't render the nav on auth pages
-  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin'].includes(pathname);
+  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/client'].includes(pathname);
   if (hideNav) {
       return null;
   }
+
+  const getWelcomeInfo = () => {
+      if(isAdmin) return { name: "Admin", role: "Administrator" };
+      if(authenticatedTechnician) return { name: authenticatedTechnician.firstName, role: "Technician" };
+      if(authenticatedClient) return { name: authenticatedClient.contact.firstName, role: `Client - ${authenticatedClient.client.name}` };
+      return { name: 'Guest', role: ''};
+  }
+
+  const { name, role } = getWelcomeInfo();
 
   return (
     <div className="flex w-full items-center justify-between">
@@ -56,8 +87,7 @@ export function MainNav() {
             </span>
           )}
         </Link>
-      </div>
-      <nav className="hidden md:flex items-center gap-4 text-sm">
+         <nav className="hidden md:flex items-center gap-4 text-sm">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -71,10 +101,48 @@ export function MainNav() {
               {link.label}
             </Link>
           ))}
-      </nav>
-       <div className="md:hidden">
-          {/* Mobile menu could be added here in the future */}
-       </div>
+        </nav>
+      </div>
+      
+      <div className="flex items-center gap-2">
+         <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden">
+                    <Menu />
+                    <span className="sr-only">Open Menu</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Navigation</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {navLinks.map(link => (
+                     <Link href={link.href} key={`mobile-${link.href}`}>
+                        <DropdownMenuItem>{link.label}</DropdownMenuItem>
+                    </Link>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <UserCircle className="h-8 w-8" />
+                 </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{name}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{role}</p>
+                    </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout}>
+                    Log out
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
