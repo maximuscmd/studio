@@ -24,7 +24,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function UnifiedLoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, isAdmin } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +60,15 @@ export default function UnifiedLoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
+       {isAdmin && (
+        <div className="absolute top-4 right-4">
+          <Button asChild variant="outline">
+            <Link href="/">
+                Admin Dashboard
+            </Link>
+          </Button>
+       </div>
+      )}
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
