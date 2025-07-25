@@ -364,7 +364,10 @@ export default function ReportPreviewPage() {
                     </div>
                 )}
                 {allApprovals.map((approval, index) => {
-                  const canSign = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
+                  const isClientPermitted = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
+                  const isEngineerPermitted = !!authenticatedTechnician;
+                  const canSign = isClientPermitted || isEngineerPermitted;
+
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Client</h4>
@@ -469,6 +472,7 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
 
 
 
