@@ -99,7 +99,7 @@ export function ExpenseReportActions({ selectedReports, onActionComplete, contex
         )}
 
          {context === 'active' && (
-           <Button onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
+           <Button variant="default" onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
