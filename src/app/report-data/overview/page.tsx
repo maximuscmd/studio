@@ -25,7 +25,7 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; }) => {
+const ReportCard = ({ report, isSelected, onSelectionChange, showAdminActions }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; }) => {
     const { deleteReport, setReportArchived } = useReports();
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
@@ -48,15 +48,17 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
     
     return (
         <Card className={`flex flex-col relative hover:shadow-lg transition-shadow ${isSelected ? 'ring-2 ring-primary' : ''}`}>
-           <div className="absolute top-3 left-3 z-10">
-                <Checkbox
-                    checked={isSelected}
-                    onCheckedChange={(checked) => onSelectionChange(report.id, !!checked)}
-                    aria-label={`Select report ${report.title}`}
-                    className="bg-background"
-                />
-            </div>
-          <CardHeader className="pt-8">
+           {showAdminActions && (
+            <div className="absolute top-3 left-3 z-10">
+                    <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(checked) => onSelectionChange(report.id, !!checked)}
+                        aria-label={`Select report ${report.title}`}
+                        className="bg-background"
+                    />
+                </div>
+           )}
+          <CardHeader className={showAdminActions ? "pt-8" : "pt-6"}>
               <Link href={`/report-data/${report.id}`} className="hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
               <CardTitle>{report.title || 'Report'}</CardTitle>
             </Link>
@@ -108,16 +110,20 @@ const ReportCard = ({ report, isSelected, onSelectionChange }: { report: Report;
                     <span className="sr-only">Preview</span>
                 </Link>
               </Button>
-              <Button variant="secondary" size="icon" asChild>
-                <Link href={`/report-data/${report.id}/edit`}>
-                    <Pencil className="h-4 w-4" />
-                    <span className="sr-only">Edit</span>
-                </Link>
-              </Button>
-              <Button variant="secondary" size="icon" onClick={handleArchive} disabled={isArchiving}>
-                 {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
-                 <span className="sr-only">Archive</span>
-              </Button>
+              {showAdminActions && (
+                <>
+                    <Button variant="secondary" size="icon" asChild>
+                        <Link href={`/report-data/${report.id}/edit`}>
+                            <Pencil className="h-4 w-4" />
+                            <span className="sr-only">Edit</span>
+                        </Link>
+                    </Button>
+                    <Button variant="secondary" size="icon" onClick={handleArchive} disabled={isArchiving}>
+                        {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+                        <span className="sr-only">Archive</span>
+                    </Button>
+                </>
+              )}
            </CardFooter>
         </Card>
     );
@@ -210,6 +216,7 @@ export default function ReportOverviewPage() {
                     report={report}
                     isSelected={selectedReportIds.has(report.id)}
                     onSelectionChange={handleSelectionChange}
+                    showAdminActions={isAdmin}
                   />
               ))}
             </div>
