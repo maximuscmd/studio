@@ -180,7 +180,7 @@ export default function ReportOverviewPage() {
                 <span className="sr-only">Back</span>
               </Button>
             </Link>
-            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report List</h1>
+            <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Report</h1>
          </div>
       </div>
 

@@ -113,7 +113,7 @@ export default function DashboardPage() {
       icon: <PlusCircle className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Job Report Overview",
+      title: "Job Report",
       description: "View and manage your service reports.",
       href: "/report-data/overview",
       icon: <FileText className="w-8 h-8 text-primary" />,
