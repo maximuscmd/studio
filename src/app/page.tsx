@@ -106,12 +106,6 @@ export default function DashboardPage() {
   ];
 
   const technicianFeatures = [
-     {
-      title: "Add New Job Report",
-      description: "Create a new service report.",
-      href: "/report-data/new",
-      icon: <PlusCircle className="w-8 h-8 text-primary" />,
-    },
     {
       title: "Job Report",
       description: "View and manage your service reports.",
