@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -196,6 +196,7 @@ export default function ReportOverviewPage() {
                   <ReportActions 
                     selectedReports={selectedReports}
                     onActionComplete={clearSelection}
+                    context="active"
                   />
                 ) : (
                   <>

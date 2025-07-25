@@ -18,7 +18,7 @@ interface ReportContextType {
   updateReport: (reportId: string, updatedReport: Partial<ReportFormData>) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   deleteReports: (reportIds: string[]) => Promise<void>;
-  setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
+  setReportArchived: (reportId: string, isArchived: boolean, folderId?: string) => Promise<void>;
 }
 
 const ReportContext = createContext<ReportContextType | undefined>(undefined);
@@ -161,12 +161,17 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
-  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
+  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string) => {
     try {
         const existingReport: Report | undefined = await get(`${REPORT_STORE_PREFIX}${reportId}`);
         if (!existingReport) throw new Error("Report not found");
 
-        const updatedReport: Report = { ...existingReport, isArchived, updatedAt: new Date() };
+        const updatedReport: Report = { 
+            ...existingReport, 
+            isArchived, 
+            folderId: folderId !== undefined ? folderId : existingReport.folderId,
+            updatedAt: new Date() 
+        };
 
         await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
         triggerStorageUpdate();

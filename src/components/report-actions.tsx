@@ -20,78 +20,49 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
   const { toast } = useToast();
   const { deleteReports, updateReport, setReportArchived } = useReports();
 
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isArchiving, setIsArchiving] = useState(false);
-  const [isMoving, setIsMoving] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
+
+  const handleAction = async (action: () => Promise<any>, messages: { title: string, description: string }) => {
+    setIsLoading(true);
+    try {
+      await action();
+      toast(messages);
+      onActionComplete();
+    } catch (error) {
+      console.error(`Error during ${messages.title}:`, error);
+      toast({ title: 'Error', description: `Failed to perform action.`, variant: 'destructive'});
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleDeleteSelected = async () => {
     if (confirm(`Are you sure you want to delete ${selectedReports.length} selected report(s)?`)) {
-      setIsDeleting(true);
-      try {
-        const reportIds = selectedReports.map(r => r.id);
-        await deleteReports(reportIds);
-        
-        toast({
-          title: 'Reports Deleted',
-          description: `${selectedReports.length} report(s) have been successfully deleted.`,
-        });
-        onActionComplete();
-
-      } catch (error) {
-        console.error("Error deleting reports: ", error);
-      } finally {
-        setIsDeleting(false);
-      }
+      handleAction(
+        () => deleteReports(selectedReports.map(r => r.id)),
+        { title: 'Reports Deleted', description: `${selectedReports.length} report(s) have been successfully deleted.` }
+      );
     }
   };
   
   const handleArchiveSelected = async () => {
     if (confirm(`Are you sure you want to archive ${selectedReports.length} selected report(s)?`)) {
-      setIsArchiving(true);
-      try {
-        const archivePromises = selectedReports.map(r => setReportArchived(r.id, true));
-        await Promise.all(archivePromises);
-        
-        toast({
-          title: 'Reports Archived',
-          description: `${selectedReports.length} report(s) have been successfully archived.`,
-        });
-        onActionComplete();
-
-      } catch (error) {
-        console.error("Error archiving reports: ", error);
-      } finally {
-        setIsArchiving(false);
-      }
+       handleAction(
+        () => Promise.all(selectedReports.map(r => setReportArchived(r.id, true))),
+        { title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` }
+      );
     }
   };
 
   const handleMoveToFolder = async (folderId: string | null) => {
     setIsMoveDialogOpen(false);
-    setIsMoving(true);
-    try {
-        const movePromises = selectedReports.map(report => {
-            const updatedReport = {
-                ...report,
-                isArchived: true, // Always ensure it's archived when moved
-                folderId: folderId ?? undefined,
-            };
-            const { id, createdAt, updatedAt, ...reportFormData } = updatedReport;
-            return updateReport(id, reportFormData as ReportFormData);
-        });
-        await Promise.all(movePromises);
-        toast({
-            title: 'Reports Moved',
-            description: `${selectedReports.length} report(s) have been moved.`,
-        });
-        onActionComplete();
-    } catch (error) {
-        console.error("Error moving reports: ", error);
-        toast({ title: 'Error', description: 'Failed to move reports.', variant: 'destructive' });
-    } finally {
-        setIsMoving(false);
-    }
+    handleAction(
+        () => Promise.all(selectedReports.map(report => {
+            return setReportArchived(report.id, true, folderId ?? undefined);
+        })),
+        { title: 'Reports Moved', description: `${selectedReports.length} report(s) have been moved.` }
+    );
   };
 
   return (
@@ -100,17 +71,17 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
         isOpen={isMoveDialogOpen}
         onClose={() => setIsMoveDialogOpen(false)}
         onMove={handleMoveToFolder}
-        isMoving={isMoving}
+        isMoving={isLoading}
       />
       <div className="flex items-center gap-2">
-         <Button variant="outline" onClick={() => setIsMoveDialogOpen(true)} disabled={isMoving || selectedReports.length === 0}>
-           {isMoving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
+         <Button variant="outline" onClick={() => setIsMoveDialogOpen(true)} disabled={isLoading || selectedReports.length === 0}>
+           {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
            Move ({selectedReports.length})
          </Button>
 
          {context === 'active' && (
-           <Button variant="outline" onClick={handleArchiveSelected} disabled={isArchiving || selectedReports.length === 0}>
-            {isArchiving ? (
+           <Button variant="outline" onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
+            {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Archive className="mr-2 h-4 w-4" />
@@ -119,8 +90,8 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
           </Button>
          )}
 
-        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isDeleting || selectedReports.length === 0}>
-          {isDeleting ? (
+        <Button variant="destructive" onClick={handleDeleteSelected} disabled={isLoading || selectedReports.length === 0}>
+          {isLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <Trash2 className="mr-2 h-4 w-4" />
