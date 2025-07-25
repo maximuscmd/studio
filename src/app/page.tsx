@@ -113,12 +113,6 @@ export default function DashboardPage() {
       icon: <PlusCircle className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Add New Expense Report",
-      description: "Create a new expense report.",
-      href: "/expense-report/new",
-      icon: <PlusCircle className="w-8 h-8 text-primary" />,
-    },
-    {
       title: "Job Report Overview",
       description: "View and manage your service reports.",
       href: "/report-data/overview",
@@ -126,7 +120,7 @@ export default function DashboardPage() {
     },
     {
       title: "Expense Report",
-      description: "View and manage your expense reports.",
+      description: "Create and manage expense reports.",
       href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
