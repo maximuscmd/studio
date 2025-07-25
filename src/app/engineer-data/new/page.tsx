@@ -13,13 +13,20 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { engineerFormSchema } from '@/lib/schema';
-import { ArrowLeft, Home, Loader2, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Home, Loader2, Eye, EyeOff, Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useAuth } from '@/contexts/auth-context';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
+
+const roles = [
+    { value: 'engineer', label: 'Engineer' },
+    { value: 'admin', label: 'Admin' },
+];
 
 export default function NewEngineerPage() {
   const router = useRouter();
@@ -28,6 +35,7 @@ export default function NewEngineerPage() {
   const { isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isRolePopoverOpen, setIsRolePopoverOpen] = useState(false);
 
   const form = useForm<EngineerFormValues>({
     resolver: zodResolver(engineerFormSchema),
@@ -208,19 +216,49 @@ export default function NewEngineerPage() {
                     control={form.control}
                     name="role"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col">
                         <FormLabel>Role</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a role" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="engineer">Engineer</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Popover open={isRolePopoverOpen} onOpenChange={setIsRolePopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                              >
+                                {field.value
+                                  ? roles.find((role) => role.value === field.value)?.label
+                                  : "Select role"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                            <Command>
+                              <CommandInput placeholder="Search role..." />
+                              <CommandList>
+                                <CommandEmpty>No role found.</CommandEmpty>
+                                <CommandGroup>
+                                  {roles.map((role) => (
+                                    <CommandItem
+                                      value={role.label}
+                                      key={role.value}
+                                      onSelect={() => {
+                                        form.setValue("role", role.value as 'engineer' | 'admin');
+                                        setIsRolePopoverOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn("mr-2 h-4 w-4", role.value === field.value ? "opacity-100" : "opacity-0")}
+                                      />
+                                      {role.label}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <FormDescription>
                           Assign a role to this user.
                         </FormDescription>
