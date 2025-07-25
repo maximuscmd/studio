@@ -75,7 +75,7 @@ export default function UnifiedLoginPage() {
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your full name" {...field} />
+                      <Input placeholder="Enter your username" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,9 +123,9 @@ export default function UnifiedLoginPage() {
          <CardFooter className="flex flex-col gap-4 items-center justify-center p-4 pt-0">
              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <p>
-                    Are you an admin?{' '}
-                    <Link href="/auth/admin" className="underline hover:text-primary">
-                        Login here
+                    Don&apos;t have an account?{' '}
+                    <Link href="/auth/register" className="underline hover:text-primary">
+                        Register here
                     </Link>
                 </p>
              </div>

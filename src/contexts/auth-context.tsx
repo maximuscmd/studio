@@ -30,7 +30,6 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   login: (username: string, password_or_code: string) => Promise<LoginResult>;
-  loginAdmin: (password: string) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -80,6 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
 
+    // Attempt to log in as admin
+    if (username.toLowerCase() === 'admin' && passwordOrCode === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
+        clearAllAuth();
+        setIsAdmin(true);
+        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+        return { success: true, name: 'Admin' };
+    }
+
     // Attempt to log in as a technician
     const technician = engineers.find(e => `${e.firstName} ${e.lastName || ''}`.trim().toLowerCase() === username.toLowerCase());
     if (technician) {
@@ -118,36 +125,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: false, message: 'User not found or password incorrect.' };
   }, [engineers, clients, engineersLoading, clientsLoading, updateClient]);
 
-  const loginAdmin = useCallback(async (password: string): Promise<boolean> => {
-    if (password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
-      clearAllAuth();
-      setIsAdmin(true);
-      sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-      toast({ title: 'Admin Login Successful', description: 'Welcome, Admin!' });
-      return true;
-    } else {
-      toast({ title: 'Admin Login Failed', description: 'Incorrect password.', variant: 'destructive' });
-      return false;
-    }
-  }, [toast]);
-
   const logout = useCallback(() => {
     const wasAdmin = isAdmin;
-    const wasClient = !!authenticatedClient;
     
     clearAllAuth();
 
     toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
 
-    if(wasAdmin){
-        router.push('/auth/admin');
-    } else {
-        // Both clients and technicians use the same login page now
-        router.push('/auth/technician');
-    }
-  }, [toast, router, isAdmin, authenticatedClient]);
+    router.push('/auth/technician');
 
-  const value = { authenticatedTechnician, authenticatedClient, isAdmin, loading, login, loginAdmin, logout };
+  }, [toast, router, isAdmin]);
+
+  const value = { authenticatedTechnician, authenticatedClient, isAdmin, loading, login, logout };
 
   return (
     <AuthContext.Provider value={value}>
