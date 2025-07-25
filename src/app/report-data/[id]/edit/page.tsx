@@ -744,6 +744,8 @@ export default function EditReportPage() {
     },
   });
 
+  const isClientView = !!authenticatedClient;
+
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'works',
@@ -969,87 +971,28 @@ export default function EditReportPage() {
                 <CardHeader>
                   <CardTitle>Report Details</CardTitle>
                   <CardDescription>
-                    Update the details of your report below.
+                    {isClientView ? 'Viewing report details.' : 'Update the details of your report below.'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium mb-4">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
+                       <FormField
                         control={form.control}
                         name="clientName"
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
                             <FormLabel>Company Name</FormLabel>
-                            <Popover
-                              open={openPopovers.client}
-                              onOpenChange={(isOpen) =>
-                                setOpenPopovers((prev) => ({ ...prev, client: isOpen }))
-                              }
-                            >
-                              <PopoverTrigger asChild>
-                                <FormControl>
-                                  <div className="relative">
-                                    <Input
-                                      placeholder="Type or select a client"
-                                      {...field}
-                                      value={field.value || ''}
-                                      onChange={(e) => {
-                                        const typedValue = e.target.value;
-                                        field.onChange(typedValue);
-                                        if (!openPopovers.client) {
-                                          setOpenPopovers((prev) => ({
-                                            ...prev,
-                                            client: true,
-                                          }));
-                                        }
-                                      }}
-                                      className="pr-10"
-                                    />
-                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                  </div>
-                                </FormControl>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                  <CommandInput placeholder="Search client..." />
-                                  <CommandList>
-                                    <CommandEmpty>
-                                      No client found. You can add a new one.
-                                    </CommandEmpty>
-                                    <CommandGroup>
-                                      {clients.map((client) => (
-                                        <CommandItem
-                                          value={client.name}
-                                          key={client.id}
-                                          onSelect={() => {
-                                            form.setValue('clientName', client.name);
-                                            setOpenPopovers((prev) => ({
-                                              ...prev,
-                                              client: false,
-                                            }));
-                                          }}
-                                        >
-                                          <Check
-                                            className={cn(
-                                              'mr-2 h-4 w-4',
-                                              client.name.toLowerCase() ===
-                                                (
-                                                  form.getValues('clientName') || ''
-                                                ).toLowerCase()
-                                                ? 'opacity-100'
-                                                : 'opacity-0'
-                                            )}
-                                          />
-                                          {client.name}
-                                        </CommandItem>
-                                      ))}
-                                    </CommandGroup>
-                                  </CommandList>
-                                </Command>
-                              </PopoverContent>
-                            </Popover>
+                             <FormControl>
+                                <Input
+                                    readOnly
+                                    {...field}
+                                    value={field.value || ''}
+                                    disabled={isClientView}
+                                    className={isClientView ? "bg-muted" : ""}
+                                />
+                              </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1083,9 +1026,11 @@ export default function EditReportPage() {
                                 <FormControl>
                                   <Button
                                     variant={'outline'}
+                                    disabled={isClientView}
                                     className={cn(
                                       'w-full pl-3 text-left font-normal',
-                                      !field.value && 'text-muted-foreground'
+                                      !field.value && 'text-muted-foreground',
+                                      isClientView && "bg-muted"
                                     )}
                                   >
                                     {field.value ? (
@@ -1130,6 +1075,8 @@ export default function EditReportPage() {
                                 placeholder="e.g. Weekly Progress Report"
                                 {...field}
                                 value={field.value || ''}
+                                disabled={isClientView}
+                                className={isClientView ? "bg-muted" : ""}
                               />
                             </FormControl>
                             <FormMessage />
@@ -1146,6 +1093,7 @@ export default function EditReportPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenWorkDialog()}
+                        disabled={isClientView}
                       >
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Work Entry
@@ -1176,6 +1124,7 @@ export default function EditReportPage() {
                               variant="ghost"
                               size="icon"
                               onClick={() => handleOpenWorkDialog(index)}
+                              disabled={isClientView}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
@@ -1185,6 +1134,7 @@ export default function EditReportPage() {
                               size="icon"
                               className="text-destructive hover:text-destructive"
                               onClick={() => remove(index)}
+                              disabled={isClientView}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1213,7 +1163,7 @@ export default function EditReportPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={!!authenticatedClient}
+                          disabled={isClientView}
                           title={authenticatedClient ? "Clients cannot edit engineer signatures." : "Add or edit engineer signature"}
                           onClick={() =>
                             setSignatureDialog({ open: true, type: 'engineer' })
@@ -1263,6 +1213,7 @@ export default function EditReportPage() {
                           type="button"
                           variant="outline"
                           size="sm"
+                          disabled={isClientView}
                           onClick={() =>
                             appendApproval({
                               signature: '',
@@ -1293,6 +1244,7 @@ export default function EditReportPage() {
                               size="icon"
                               className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
                               onClick={() => removeApproval(index)}
+                              disabled={isClientView}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1340,95 +1292,15 @@ export default function EditReportPage() {
                               render={({ field: { onChange, value } }) => (
                                 <FormItem className="flex flex-col">
                                   <FormLabel>Contact Person Name</FormLabel>
-                                  <Popover
-                                    open={openPopovers.approval[index]}
-                                    onOpenChange={(isOpen) =>
-                                      setOpenPopovers((prev) => ({
-                                        ...prev,
-                                        approval: {
-                                          ...prev.approval,
-                                          [index]: isOpen,
-                                        },
-                                      }))
-                                    }
-                                  >
-                                    <PopoverTrigger asChild>
-                                      <FormControl>
-                                        <div className="relative">
-                                          <Input
-                                            placeholder="Type or select a contact"
-                                            value={value || ''}
-                                            onChange={(e) =>
-                                              onChange(e.target.value)
-                                            }
-                                            className="pr-10"
-                                          />
-                                          <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                        </div>
-                                      </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                      <Command>
-                                        <CommandInput placeholder="Search contact..." />
-                                        <CommandList>
-                                          <CommandEmpty>
-                                            No contact found for this client.
-                                          </CommandEmpty>
-                                          <CommandGroup>
-                                            {(
-                                              selectedClient?.contactPersons || []
-                                            ).map((contact, contactIndex) => (
-                                              <CommandItem
-                                                value={`${
-                                                  contact.firstName || ''
-                                                } ${contact.lastName || ''}`}
-                                                key={contactIndex}
-                                                onSelect={() => {
-                                                  onChange(
-                                                    `${
-                                                      contact.firstName || ''
-                                                    } ${
-                                                      contact.lastName || ''
-                                                    }`.trim()
-                                                  );
-                                                  setValue(
-                                                    `approvals.${index}.position`,
-                                                    contact.occupation || ''
-                                                  );
-                                                  setOpenPopovers((prev) => ({
-                                                    ...prev,
-                                                    approval: {
-                                                      ...prev.approval,
-                                                      [index]: false,
-                                                    },
-                                                  }));
-                                                }}
-                                              >
-                                                <Check
-                                                  className={cn(
-                                                    'mr-2 h-4 w-4',
-                                                    value ===
-                                                      `${
-                                                        contact.firstName || ''
-                                                      } ${
-                                                        contact.lastName || ''
-                                                      }`.trim()
-                                                      ? 'opacity-100'
-                                                      : 'opacity-0'
-                                                  )}
-                                                />
-                                                {`${
-                                                  contact.firstName || ''
-                                                } ${
-                                                  contact.lastName || ''
-                                                }`.trim()}
-                                              </CommandItem>
-                                            ))}
-                                          </CommandGroup>
-                                        </CommandList>
-                                      </Command>
-                                    </PopoverContent>
-                                  </Popover>
+                                    <FormControl>
+                                      <Input
+                                        placeholder="Type or select a contact"
+                                        value={value || ''}
+                                        onChange={onChange}
+                                        disabled={isClientView}
+                                        className={isClientView ? "bg-muted" : ""}
+                                      />
+                                    </FormControl>
                                   <FormMessage />
                                 </FormItem>
                               )}
@@ -1443,6 +1315,8 @@ export default function EditReportPage() {
                                     <Input
                                       placeholder="e.g. Project Manager"
                                       {...field}
+                                      disabled={isClientView}
+                                      className={isClientView ? "bg-muted" : ""}
                                     />
                                   </FormControl>
                                 </FormItem>
