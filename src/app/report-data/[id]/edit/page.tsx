@@ -705,7 +705,7 @@ export default function EditReportPage() {
   const { toast } = useToast();
   const { clients } = useClients();
   const { reports, loading: reportsLoading, updateReport } = useReports();
-  const { authenticatedClient } = useAuth();
+  const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
 
   const [report, setReport] = useState<ReportFormData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1213,6 +1213,8 @@ export default function EditReportPage() {
                           type="button"
                           variant="outline"
                           size="sm"
+                          disabled={!!authenticatedClient}
+                          title={authenticatedClient ? "Clients cannot edit engineer signatures." : "Add or edit engineer signature"}
                           onClick={() =>
                             setSignatureDialog({ open: true, type: 'engineer' })
                           }
