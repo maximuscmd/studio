@@ -1,7 +1,6 @@
 
 'use client';
 
-import { EngineerProvider } from '@/contexts/engineer-context';
 import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 

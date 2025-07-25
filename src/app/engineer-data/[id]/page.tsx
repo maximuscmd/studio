@@ -31,17 +31,24 @@ export default function EngineerPreviewPage() {
   const loading = engineersLoading || reportsLoading || expenseReportsLoading;
 
   useEffect(() => {
-    if (engineerId) {
+    if (engineerId && !engineersLoading) {
       const foundEngineer = engineers.find(e => e.id === engineerId);
       if (foundEngineer) {
         setEngineer(foundEngineer);
       }
     }
-  }, [engineerId, engineers]);
+  }, [engineerId, engineers, engineersLoading]);
   
   const engineerJobReports = useMemo(() => {
     if (!engineer) return [];
-    return reports.filter(r => r.works.some(w => w.engineer.firstName === engineer.firstName && w.engineer.lastName === engineer.lastName));
+    // This filter is intentionally loose, matching by name.
+    // A more robust solution would involve an engineer ID in the work entry.
+    return reports.filter(r => 
+      r.works.some(w => 
+        w.engineer.firstName === engineer.firstName && 
+        w.engineer.lastName === engineer.lastName
+      )
+    );
   }, [reports, engineer]);
 
   const engineerExpenseReports = useMemo(() => {
