@@ -1276,8 +1276,9 @@ export default function EditReportPage() {
                       <div className="space-y-4">
                         {approvalFields.map((field, index) => {
                           const approverName = (approvalsValue?.[index]?.name || '').trim();
-                          const loggedInClientName = (authenticatedClient?.contact?.firstName || '').trim();
-                          const canSign = authenticatedClient && approverName && (loggedInClientName === approverName);
+                          const loggedInContact = authenticatedClient?.contact;
+                          const loggedInClientFullName = loggedInContact ? `${loggedInContact.firstName || ''} ${loggedInContact.lastName || ''}`.trim() : '';
+                          const canSign = authenticatedClient && approverName && (loggedInClientFullName === approverName);
                           
                           return (
                           <div
