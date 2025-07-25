@@ -127,7 +127,7 @@ export default function DashboardPage() {
     {
       title: "Expense Report",
       description: "View and manage your expense reports.",
-      href: "/expense-report/overview",
+      href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
      {
