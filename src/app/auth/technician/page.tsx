@@ -120,16 +120,6 @@ export default function UnifiedLoginPage() {
             </form>
           </Form>
         </CardContent>
-         <CardFooter className="flex flex-col gap-4 items-center justify-center p-4 pt-0">
-             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <p>
-                    Technician?{' '}
-                    <Link href="/auth/register" className="underline hover:text-primary">
-                        Register here
-                    </Link>
-                </p>
-             </div>
-        </CardFooter>
       </Card>
     </main>
   );
