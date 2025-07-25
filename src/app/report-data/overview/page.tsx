@@ -9,7 +9,6 @@ import { PlusCircle, Archive, ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
-import { useToast } from '@/hooks/use-toast';
 import { ReportActions } from '@/components/report-actions';
 import { ReportCard } from '@/components/report-card';
 import { useAuth } from '@/contexts/auth-context';
