@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -329,7 +330,19 @@ export default function ReportPreviewPage() {
                         <h4 className="font-semibold mb-2">Engineer</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                            {report.signature ? (
-                                <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                <div className="relative w-full h-full">
+                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                    {canEngineerSign && (
+                                        <Button 
+                                            variant="outline" 
+                                            size="icon" 
+                                            className="absolute -top-2 -right-2 h-7 w-7"
+                                            onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
+                                        >
+                                            <Edit className="h-4 w-4"/>
+                                        </Button>
+                                    )}
+                                </div>
                             ) : canEngineerSign ? (
                                 <Button
                                   variant="secondary"
@@ -355,7 +368,19 @@ export default function ReportPreviewPage() {
                         <h4 className="font-semibold mb-2">Client</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                             {approval.signature ? (
-                                <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                 <div className="relative w-full h-full">
+                                    <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                    {canSign && (
+                                        <Button 
+                                            variant="outline" 
+                                            size="icon" 
+                                            className="absolute -top-2 -right-2 h-7 w-7"
+                                            onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
+                                        >
+                                            <Edit className="h-4 w-4"/>
+                                        </Button>
+                                    )}
+                                </div>
                             ) : canSign ? (
                                 <Button
                                   variant="secondary"
@@ -442,3 +467,4 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
