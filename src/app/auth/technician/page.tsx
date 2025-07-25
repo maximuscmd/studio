@@ -59,8 +59,8 @@ export default function UnifiedLoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
-       {isAdmin && (
+    <>
+      {isAdmin && (
         <div className="absolute top-4 right-4">
           <Button asChild variant="outline">
             <Link href="/">
@@ -69,77 +69,77 @@ export default function UnifiedLoginPage() {
           </Button>
        </div>
       )}
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
-          <CardDescription>Enter your username and password to access your portal.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Username</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter your username" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex justify-between items-center">
-                        <FormLabel>Password / Security Code</FormLabel>
-                        <Link href="/auth/forgot-password" passHref>
-                          <Button variant="link" size="sm" className="p-0 h-auto text-xs">
-                            Forgot password?
-                          </Button>
-                        </Link>
-                    </div>
-                    <FormControl>
-                       <div className="relative">
-                        <Input type={showPassword ? 'text' : 'password'} placeholder="••••" {...field} />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
-                        </Button>
+      <main className="flex min-h-screen flex-col items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold">Portal Login</CardTitle>
+            <CardDescription>Enter your username and password to access your portal.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="username"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter your username" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex justify-between items-center">
+                          <FormLabel>Password / Security Code</FormLabel>
+                          <Link href="/auth/forgot-password" passHref>
+                            <Button variant="link" size="sm" className="p-0 h-auto text-xs">
+                              Forgot password?
+                            </Button>
+                          </Link>
                       </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isSubmitting ? 'Logging in...' : 'Login'}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-        <CardFooter className="flex justify-center p-4 border-t">
-            <p className="text-sm text-muted-foreground">
-                Need an account?{' '}
-                <Link href="/auth/request-register" className="underline hover:text-primary">
-                    Request to register an account
-                </Link>
-            </p>
-        </CardFooter>
-      </Card>
-    </main>
+                      <FormControl>
+                        <div className="relative">
+                          <Input type={showPassword ? 'text' : 'password'} placeholder="••••" {...field} />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                          >
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
+                          </Button>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isSubmitting ? 'Logging in...' : 'Login'}
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+          <CardFooter className="flex justify-center p-4 border-t">
+              <p className="text-sm text-muted-foreground">
+                  Need an account?{' '}
+                  <Link href="/auth/request-register" className="underline hover:text-primary">
+                      Request to register an account
+                  </Link>
+              </p>
+          </CardFooter>
+        </Card>
+      </main>
+    </>
   );
 }
-
-    
