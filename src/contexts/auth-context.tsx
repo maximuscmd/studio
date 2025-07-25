@@ -12,6 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
 const ADMIN_AUTH_KEY = 'auth-admin';
+const DEFAULT_PASSWORD = 'solna1234';
 
 interface AuthenticatedClient {
   client: Client;
@@ -22,6 +23,7 @@ interface LoginResult {
   success: boolean;
   message?: string;
   name?: string;
+  forcePasswordChange?: boolean;
 }
 
 interface AuthContextType {
@@ -30,7 +32,7 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   login: (username: string, password_or_code: string) => Promise<LoginResult>;
-  logout: () => void;
+  logout: (isChangingPassword?: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -109,23 +111,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const authData = { client, contact: contactPerson };
         setAuthenticatedClient(authData);
         sessionStorage.setItem(CLIENT_AUTH_KEY, JSON.stringify(authData));
+        
+        // Check for default password
+        if (passwordOrCode === DEFAULT_PASSWORD) {
+          return { success: true, name: contactPerson.firstName, forcePasswordChange: true };
+        }
+
         return { success: true, name: contactPerson.firstName };
       }
     }
 
     return { success: false, message: 'User not found or password incorrect.' };
-  }, [engineers, clients, engineersLoading, clientsLoading, updateClient, toast]);
+  }, [engineers, clients, engineersLoading, clientsLoading]);
 
-  const logout = useCallback(() => {
-    const wasAdmin = isAdmin;
-    
+  const logout = useCallback((isChangingPassword = false) => {
     clearAllAuth();
 
-    toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
+    if (!isChangingPassword) {
+      toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
+      router.push('/auth/technician');
+    } else {
+       router.push('/auth/technician');
+    }
 
-    router.push('/auth/technician');
-
-  }, [toast, router, isAdmin]);
+  }, [toast, router]);
 
   const value = { authenticatedTechnician, authenticatedClient, isAdmin, loading, login, logout };
 

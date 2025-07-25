@@ -21,7 +21,7 @@ import { useClients } from '@/contexts/client-context';
 
 type ClientFormValues = z.infer<typeof clientFormSchema>;
 
-const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '', securityCode: '' };
+const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '', securityCode: 'solna1234' };
 
 export default function EditClientPage() {
   const router = useRouter();
@@ -89,7 +89,10 @@ export default function EditClientPage() {
     try {
       const updatedData = { 
         ...data, 
-        contactPersons: filterEmptyContactPersons(data.contactPersons),
+        contactPersons: filterEmptyContactPersons(data.contactPersons).map(cp => ({
+            ...cp,
+            securityCode: cp.securityCode || 'solna1234'
+        })),
       };
       await updateClient(clientId, updatedData);
 
@@ -301,7 +304,7 @@ export default function EditClientPage() {
                               </Button>
                             </div>
                           </FormControl>
-                          <FormDescription>The PIN used for portal login.</FormDescription>
+                          <FormDescription>The PIN used for portal login. Defaults to 'solna1234'.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}

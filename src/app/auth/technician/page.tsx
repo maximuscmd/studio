@@ -49,7 +49,12 @@ export default function UnifiedLoginPage() {
         title: 'Login Successful',
         description: `Welcome, ${result.name}!`,
       });
-      router.push('/'); // Redirect to the main dashboard
+
+      if (result.forcePasswordChange) {
+        router.push('/auth/change-password');
+      } else {
+        router.push('/'); // Redirect to the main dashboard
+      }
     } else {
         toast({
             title: 'Login Failed',
