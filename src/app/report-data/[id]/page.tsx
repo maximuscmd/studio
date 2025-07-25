@@ -5,9 +5,9 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type Report } from '@/lib/schema';
+import { type Report, type ReportFormData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, FileText, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Pencil, FileText, Loader2, Save, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,15 +16,19 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import { generateReportPages, Page } from '@/lib/page-splitter';
+import { useAuth } from '@/contexts/auth-context';
+import { SignatureDialog } from '@/components/signature-dialog';
 
 export default function ReportPreviewPage() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const { reports, loading } = useReports();
+  const { reports, loading, updateReport } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
+  const { authenticatedClient } = useAuth();
+  const [signatureState, setSignatureState] = useState<{ open: boolean, approvalIndex: number | null }>({ open: false, approvalIndex: null });
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const fromEngineerId = searchParams.get('fromEngineer');
@@ -125,6 +129,25 @@ export default function ReportPreviewPage() {
     if (!report) return [];
     return generateReportPages(report);
   }, [report]);
+
+  const handleSignatureSave = async (signature: string) => {
+    if (!report || signatureState.approvalIndex === null) return;
+
+    const newApprovals = [...(report.approvals || [])];
+    newApprovals[signatureState.approvalIndex] = {
+      ...newApprovals[signatureState.approvalIndex],
+      signature,
+    };
+
+    try {
+      await updateReport(report.id, { approvals: newApprovals });
+      toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+    } finally {
+      setSignatureState({ open: false, approvalIndex: null });
+    }
+  };
 
   const renderLoadingSkeleton = () => (
       <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40">
@@ -277,6 +300,7 @@ export default function ReportPreviewPage() {
         );
       case 'SIGNATURES':
         const allApprovals = report.approvals || [];
+        const loggedInContactName = authenticatedClient ? `${authenticatedClient.contact.firstName} ${authenticatedClient.contact.lastName || ''}`.trim().toLowerCase() : null;
         return (
           <div className="pt-16">
             <h3 className="font-semibold text-xl text-gray-800 mb-4">Signature Authorization</h3>
@@ -300,20 +324,32 @@ export default function ReportPreviewPage() {
                         </div>
                     </div>
                 )}
-                {allApprovals.map((approval, index) => (
-                approval.signature && (
+                {allApprovals.map((approval, index) => {
+                  const canSign = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
+                  return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Client</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                            <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                            {approval.signature ? (
+                                <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                            ) : canSign ? (
+                                <Button
+                                  variant="secondary"
+                                  onClick={() => setSignatureState({ open: true, approvalIndex: index })}
+                                >
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Sign Here
+                                </Button>
+                            ) : (
+                              <div className="text-xs text-muted-foreground italic">Signature required</div>
+                            )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                             <p className="font-medium leading-none text-gray-900 pt-2">{approval.name || ' '}</p>
                             <p className="text-gray-500 text-xs">{approval.position || ' '}</p>
                         </div>
                     </div>
-                )
-                ))}
+                )})}
             </div>
           </div>
         );
@@ -323,6 +359,7 @@ export default function ReportPreviewPage() {
   };
   
   return (
+    <>
     <main className="flex-1 flex flex-col font-sans">
        <header className="bg-background/80 backdrop-blur-sm p-4 flex items-center justify-between gap-4 sticky top-0 z-10 border-b">
             <div className="flex items-center gap-4">
@@ -364,5 +401,16 @@ export default function ReportPreviewPage() {
         </div>
       </div>
     </main>
+    <SignatureDialog
+        isOpen={signatureState.open}
+        onClose={() => setSignatureState({ open: false, approvalIndex: null })}
+        value={
+          signatureState.approvalIndex !== null
+            ? report?.approvals?.[signatureState.approvalIndex]?.signature || ''
+            : ''
+        }
+        onSave={handleSignatureSave}
+    />
+    </>
   );
 }
