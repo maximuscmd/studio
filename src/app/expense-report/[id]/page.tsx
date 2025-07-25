@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
@@ -28,6 +28,7 @@ import { usePdfArchive } from '@/contexts/pdf-archive-context';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const { reports: expenseReports, loading: expenseLoading, updateReport: updateExpenseReport } = useExpenseReports();
   const { addPdf, updatePdf } = usePdfArchive();
   const { clients, loading: clientsLoading } = useClients();
@@ -44,7 +45,10 @@ export default function ExpenseReportPreviewPage() {
   const [pdfToMove, setPdfToMove] = useState<string | null>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const fromEngineerId = searchParams.get('fromEngineer');
   const loading = expenseLoading || clientsLoading || engineersLoading || brandingLoading;
+
+  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/expense-report/overview';
 
   useEffect(() => {
     if (!loading) {
@@ -334,9 +338,9 @@ export default function ExpenseReportPreviewPage() {
         <header className="bg-background/80 backdrop-blur-sm p-4 flex items-center justify-between gap-4 sticky top-0 z-10 border-b">
              <div className="flex items-center gap-4">
                 <Button variant="outline" size="icon" asChild>
-                    <Link href="/expense-report">
+                    <Link href={backLink}>
                     <ArrowLeft className="h-4 w-4" />
-                    <span className="sr-only">Back to list</span>
+                    <span className="sr-only">Back</span>
                     </Link>
                 </Button>
                 <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Expense Report Preview</h1>

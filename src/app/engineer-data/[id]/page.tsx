@@ -184,7 +184,7 @@ export default function EngineerPreviewPage() {
                                                 <TableCell>{safeFormatDate(report.date)}</TableCell>
                                                 <TableCell className="text-right">
                                                     <Button asChild variant="outline" size="sm">
-                                                        <Link href={`/report-data/${report.id}`}>
+                                                        <Link href={`/report-data/${report.id}?fromEngineer=${engineerId}`}>
                                                             <Eye className="mr-2 h-4 w-4" /> View
                                                         </Link>
                                                     </Button>
@@ -233,7 +233,7 @@ export default function EngineerPreviewPage() {
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <Button asChild variant="outline" size="sm">
-                                                        <Link href={`/expense-report/${report.id}`}>
+                                                        <Link href={`/expense-report/${report.id}?fromEngineer=${engineerId}`}>
                                                             <Eye className="mr-2 h-4 w-4" /> View
                                                         </Link>
                                                     </Button>

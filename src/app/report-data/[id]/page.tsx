@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { type Report } from '@/lib/schema';
@@ -19,6 +19,7 @@ import { generateReportPages, Page } from '@/lib/page-splitter';
 
 export default function ReportPreviewPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const { reports, loading } = useReports();
   const [report, setReport] = useState<Report | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
@@ -26,6 +27,7 @@ export default function ReportPreviewPage() {
   const { branding, loading: brandingLoading, logo } = useBranding();
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const fromEngineerId = searchParams.get('fromEngineer');
 
   useEffect(() => {
     const foundReport = reports.find(r => r.id === reportId);
@@ -35,6 +37,8 @@ export default function ReportPreviewPage() {
   }, [reportId, reports]);
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
+
+  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/report-data/overview';
 
   const handleSaveAsPdf = async () => {
     const pagesToPrint = document.querySelectorAll<HTMLDivElement>('.pdf-page-render');
@@ -323,9 +327,9 @@ export default function ReportPreviewPage() {
        <header className="bg-background/80 backdrop-blur-sm p-4 flex items-center justify-between gap-4 sticky top-0 z-10 border-b">
             <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
-                <Link href="/report-data">
+                <Link href={backLink}>
                 <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back to reports</span>
+                <span className="sr-only">Back</span>
                 </Link>
             </Button>
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
