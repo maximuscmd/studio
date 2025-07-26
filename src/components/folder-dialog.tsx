@@ -11,16 +11,19 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { useFolders } from '@/contexts/folder-context';
-import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Loader2, Check, ChevronsUpDown } from 'lucide-react';
 import { folderSchema } from '@/lib/schema';
-import { useRouter } from 'next/navigation';
+import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
+import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from './ui/command';
+import { useClients } from '@/contexts/client-context';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface FolderDialogProps {
   isOpen: boolean;
@@ -31,9 +34,11 @@ interface FolderDialogProps {
 type FolderFormValues = z.infer<typeof folderSchema>;
 
 export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogProps) {
-  const { addFolder } = useFolders();
+  const { addFolder, folders } = useFolders();
+  const { clients, loading: clientsLoading } = useClients();
+  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   const form = useForm<FolderFormValues>({
     resolver: zodResolver(folderSchema),
@@ -42,28 +47,46 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
     },
   });
 
+  useEffect(() => {
+    if (!isOpen) {
+      form.reset({ name: '' });
+    }
+  }, [isOpen, form]);
+
   const onSubmit = async (data: FolderFormValues) => {
     setIsSubmitting(true);
+    
+    // Check for duplicate folder name in the same directory
+    const siblingFolders = folders.filter(f => f.parentId === parentId);
+    if (siblingFolders.some(f => f.name.toLowerCase() === data.name.toLowerCase())) {
+        toast({
+            title: 'Duplicate Folder',
+            description: `A folder named "${data.name}" already exists in this location.`,
+            variant: 'destructive',
+        });
+        setIsSubmitting(false);
+        return;
+    }
+
     try {
       await addFolder(data.name, parentId);
       form.reset();
       onClose();
-      if (!parentId) {
-         router.push('/report-data/archive'); // Navigate to root archive page if it's a root folder
-      }
     } catch (error) {
       console.error(error);
     } finally {
       setIsSubmitting(false);
     }
   };
+  
+  const currentFolderName = form.watch('name');
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Folder</DialogTitle>
-          <DialogDescription>Enter a name for your new folder.</DialogDescription>
+          <DialogDescription>Select a client name to create a corresponding folder.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -71,11 +94,46 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
               control={form.control}
               name="name"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Folder Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Q1 Reports" {...field} />
-                  </FormControl>
+                <FormItem className="flex flex-col">
+                  <FormLabel>Client Name</FormLabel>
+                   <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            disabled={clientsLoading}
+                            className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}
+                          >
+                            {field.value || 'Select a client...'}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                          <CommandInput placeholder="Search client..." />
+                          <CommandList>
+                            <CommandEmpty>No client found.</CommandEmpty>
+                            <CommandGroup>
+                              {clients.map((client) => (
+                                <CommandItem
+                                  value={client.name}
+                                  key={client.id}
+                                  onSelect={() => {
+                                    form.setValue('name', client.name);
+                                    setIsPopoverOpen(false);
+                                  }}
+                                >
+                                  <Check className={cn('mr-2 h-4 w-4', client.name === field.value ? 'opacity-100' : 'opacity-0')} />
+                                  {client.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   <FormMessage />
                 </FormItem>
               )}

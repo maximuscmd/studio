@@ -173,7 +173,7 @@ export type Report = ReportFormData & {
 
 // Schema for folder
 export const folderSchema = z.object({
-  name: z.string().min(1, { message: "Folder name cannot be empty." }),
+  name: z.string().min(1, { message: "A client must be selected." }),
 });
 
 export type Folder = {
