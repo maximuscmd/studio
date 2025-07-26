@@ -98,90 +98,84 @@ export default function MaintenanceHistoryPage() {
                         />
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-2">
                         {filteredWorkEntries.length === 0 ? (
                             <div className="text-center py-12 text-muted-foreground">
                                 {searchQuery ? 'Tidak ada riwayat yang cocok.' : 'Tidak ada riwayat perawatan.'}
                             </div>
                         ) : (
-                            filteredWorkEntries.map((work) => (
-                                <Collapsible key={work.id} className="border rounded-lg">
-                                    <CollapsibleTrigger className="w-full p-4 hover:bg-muted/50 transition-colors">
-                                        <div className="flex justify-between items-start w-full text-left">
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 flex-1 text-sm">
-                                                <div className="flex items-center gap-2" title="Klien">
-                                                    <Building className="h-4 w-4 text-muted-foreground shrink-0" />
-                                                    <span className="font-medium">{work.clientName}</span>
-                                                </div>
-                                                <div className="flex items-center gap-2" title="Mesin">
-                                                    <HardHat className="h-4 w-4 text-muted-foreground shrink-0" />
-                                                    <span>{work.machineName || 'N/A'}</span>
-                                                </div>
-                                                <div className="flex items-center gap-2" title="Teknisi">
-                                                    <User className="h-4 w-4 text-muted-foreground shrink-0" />
-                                                    <span>{work.engineer.firstName} {work.engineer.lastName}</span>
-                                                </div>
-                                                <div className="flex items-start gap-2 md:col-span-2" title="Kerusakan/Pekerjaan">
-                                                    <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                            <div className="border rounded-lg">
+                                 {/* Header */}
+                                <div className="grid grid-cols-4 gap-4 font-semibold p-4 bg-muted/50 border-b text-sm">
+                                    <div className="col-span-1">Perusahaan</div>
+                                    <div className="col-span-1">Mesin</div>
+                                    <div className="col-span-1">Engineer</div>
+                                    <div className="col-span-1">Kerusakan</div>
+                                </div>
+                                {filteredWorkEntries.map((work) => (
+                                    <Collapsible key={work.id} className="border-b last:border-b-0">
+                                        <CollapsibleTrigger className="w-full text-left hover:bg-muted/50 transition-colors">
+                                            <div className="grid grid-cols-4 gap-4 p-4 text-sm items-start">
+                                                <div className="font-medium text-foreground">{work.clientName}</div>
+                                                <div>{work.machineName || 'N/A'}</div>
+                                                <div>{work.engineer.firstName} {work.engineer.lastName}</div>
+                                                <div className="flex justify-between items-start">
                                                     <p className="line-clamp-2 text-muted-foreground">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</p>
+                                                    <ChevronsUpDown className="h-4 w-4 shrink-0 ml-2" />
                                                 </div>
                                             </div>
-                                            <div className="flex flex-col items-center ml-4">
-                                                <ChevronsUpDown className="h-4 w-4 shrink-0" />
-                                                <span className="text-xs text-muted-foreground mt-1">{safeFormatDate(work.date, 'dd/MM/yy')}</span>
-                                            </div>
-                                        </div>
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent className="p-4 pt-0">
-                                        <div className="p-4 bg-muted/50 rounded-md space-y-4">
-                                            <div className="flex justify-between items-center">
-                                                <h4 className="font-semibold">Detail Pekerjaan & Penanganan</h4>
-                                                <Button asChild variant="outline" size="sm">
-                                                    <Link href={`/report-data/${work.reportId}`}>
-                                                        <FileText className="h-4 w-4 mr-2" />Lihat Laporan Lengkap
-                                                    </Link>
-                                                </Button>
-                                            </div>
-                                            {work.activities.map((activity, actIndex) => (
-                                                <div key={actIndex} className="p-4 border rounded-md bg-background">
-                                                    <div className="flex justify-between items-center text-sm mb-2">
-                                                        <p className="font-semibold">Aktivitas #{actIndex + 1}</p>
-                                                        <div className="flex items-center gap-2 text-muted-foreground">
-                                                            <Clock className="h-4 w-4" />
-                                                            <span>{activity.startTime} - {activity.endTime} ({activity.totalTime})</span>
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent className="p-4 pt-0">
+                                            <div className="p-4 bg-muted/50 rounded-md space-y-4">
+                                                <div className="flex justify-between items-center">
+                                                    <h4 className="font-semibold">Detail Pekerjaan & Penanganan</h4>
+                                                    <Button asChild variant="outline" size="sm">
+                                                        <Link href={`/report-data/${work.reportId}`}>
+                                                            <FileText className="h-4 w-4 mr-2" />Lihat Laporan Lengkap
+                                                        </Link>
+                                                    </Button>
+                                                </div>
+                                                {work.activities.map((activity, actIndex) => (
+                                                    <div key={actIndex} className="p-4 border rounded-md bg-background">
+                                                        <div className="flex justify-between items-center text-sm mb-2">
+                                                            <p className="font-semibold">Aktivitas #{actIndex + 1}</p>
+                                                            <div className="flex items-center gap-2 text-muted-foreground">
+                                                                <Clock className="h-4 w-4" />
+                                                                <span>{activity.startTime} - {activity.endTime} ({activity.totalTime})</span>
+                                                            </div>
                                                         </div>
+                                                        <p className="whitespace-pre-wrap text-sm text-muted-foreground mb-4">{activity.content}</p>
+                                                        {activity.attachments && activity.attachments.length > 0 && (
+                                                            <>
+                                                            <Separator className="my-2"/>
+                                                            <p className="text-sm font-semibold mb-2">Lampiran</p>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {activity.attachments.map((att, attIndex) => (
+                                                                    <a key={attIndex} href={att.url} target="_blank" rel="noopener noreferrer" className="relative group">
+                                                                        {att.type.startsWith('image/') ? (
+                                                                            <Image src={att.url} alt={att.name} width={80} height={80} className="rounded-md object-cover border"/>
+                                                                        ) : (
+                                                                            <div className="w-20 h-20 bg-muted flex items-center justify-center rounded-md border">
+                                                                                <Paperclip className="h-8 w-8 text-muted-foreground"/>
+                                                                            </div>
+                                                                        )}
+                                                                        {att.comment && (
+                                                                            <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] p-1 text-center opacity-0 group-hover:opacity-100 transition-opacity rounded-b-md">
+                                                                                {att.comment}
+                                                                            </div>
+                                                                        )}
+                                                                    </a>
+                                                                ))}
+                                                            </div>
+                                                            </>
+                                                        )}
                                                     </div>
-                                                    <p className="whitespace-pre-wrap text-sm text-muted-foreground mb-4">{activity.content}</p>
-                                                    {activity.attachments && activity.attachments.length > 0 && (
-                                                        <>
-                                                        <Separator className="my-2"/>
-                                                        <p className="text-sm font-semibold mb-2">Lampiran</p>
-                                                        <div className="flex flex-wrap gap-2">
-                                                            {activity.attachments.map((att, attIndex) => (
-                                                                <a key={attIndex} href={att.url} target="_blank" rel="noopener noreferrer" className="relative group">
-                                                                    {att.type.startsWith('image/') ? (
-                                                                        <Image src={att.url} alt={att.name} width={80} height={80} className="rounded-md object-cover border"/>
-                                                                    ) : (
-                                                                        <div className="w-20 h-20 bg-muted flex items-center justify-center rounded-md border">
-                                                                            <Paperclip className="h-8 w-8 text-muted-foreground"/>
-                                                                        </div>
-                                                                    )}
-                                                                    {att.comment && (
-                                                                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] p-1 text-center opacity-0 group-hover:opacity-100 transition-opacity rounded-b-md">
-                                                                            {att.comment}
-                                                                        </div>
-                                                                    )}
-                                                                </a>
-                                                            ))}
-                                                        </div>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </CollapsibleContent>
-                                </Collapsible>
-                            ))
+                                                ))}
+                                            </div>
+                                        </CollapsibleContent>
+                                    </Collapsible>
+                                ))}
+                            </div>
                         )}
                     </div>
                 </CardContent>
