@@ -43,10 +43,10 @@ export function ClientCard({ client }: ClientCardProps) {
       <div id={`client-card-${client.id}`} className="flex flex-col flex-grow">
         <CardHeader className="pt-6">
           <CardTitle className="flex items-start gap-2">
-             <Link href={`/client-data/${client.id}`} className="flex items-start gap-2 hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
+             <div className="flex items-start gap-2 p-1 -m-1">
                 <Building className="h-6 w-6 text-muted-foreground mt-1" />
                 <span className="flex-1">{client.name}</span>
-            </Link>
+            </div>
           </CardTitle>
            {client.code && <p className="text-sm text-muted-foreground ml-8 -mt-1">{client.code}</p>}
         </CardHeader>
@@ -100,12 +100,6 @@ export function ClientCard({ client }: ClientCardProps) {
 
         </CardContent>
         <CardFooter className="flex justify-end gap-2 !p-3 !pt-0 mt-4">
-            <Button variant="outline" size="icon" asChild>
-                <Link href={`/client-data/${client.id}`}>
-                    <Eye className="h-4 w-4" />
-                    <span className="sr-only">Preview Client</span>
-                </Link>
-            </Button>
             <Button variant="secondary" size="icon" asChild>
                 <Link href={`/client-data/${client.id}/edit`}>
                     <Pencil className="h-4 w-4" />
