@@ -138,12 +138,10 @@ export default function NewExpenseReportPage() {
     <>
     <main className="flex-1 p-6 md:p-8">
       <div className="flex items-center gap-4 mb-8">
-        <Link href="/" passHref>
-          <Button variant="outline" size="icon">
-            <Home className="h-4 w-4" />
-            <span className="sr-only">Home</span>
-          </Button>
-        </Link>
+        <Button variant="outline" size="icon" onClick={() => router.back()}>
+          <ArrowLeft className="h-4 w-4" />
+          <span className="sr-only">Back</span>
+        </Button>
         <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
           New Expense Report
         </h1>
