@@ -16,7 +16,6 @@ export type TechnicianRequestData = {
   username: string;
   email: string;
   phone: string;
-  companyName: string;
   specialization?: string;
 };
 

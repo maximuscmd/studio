@@ -87,7 +87,6 @@ export const technicianRegistrationRequestSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters."),
   email: z.string().email("Invalid email address."),
   phone: z.string().min(5, "Phone number is required."),
-  companyName: z.string().min(2, "Company name is required."),
   specialization: z.string().optional(),
 });
 

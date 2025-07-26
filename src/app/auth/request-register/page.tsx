@@ -30,7 +30,7 @@ function TechnicianForm() {
     
     const form = useForm<TechnicianRequestValues>({
         resolver: zodResolver(technicianRegistrationRequestSchema),
-        defaultValues: { firstName: '', lastName: '', username: '', email: '', phone: '', companyName: '', specialization: '' },
+        defaultValues: { firstName: '', lastName: '', username: '', email: '', phone: '', specialization: '' },
     });
 
     const onSubmit = async (data: TechnicianRequestValues) => {
@@ -62,8 +62,7 @@ function TechnicianForm() {
                     <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="johndoe" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="companyName" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input placeholder="Acme Inc." {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., HVAC Specialist" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., HVAC Specialist" {...field} /></FormControl><FormMessage /></FormItem>)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

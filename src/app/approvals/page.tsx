@@ -27,6 +27,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                 const { type, ...engineerData } = request;
                 await addEngineer({
                     ...engineerData,
+                    companyName: '', // Company name to be filled by admin later
                     securityCode: 'solna1234', // Default password
                     role: 'engineer',
                 });
@@ -84,7 +85,6 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                 <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {request.phone}</p>
                  {request.type === 'technician' && (
                     <>
-                        <p className="flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" /> {request.companyName}</p>
                         {request.specialization && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.specialization}</p>}
                     </>
                  )}
