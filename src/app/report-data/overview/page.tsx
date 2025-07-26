@@ -4,7 +4,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { PlusCircle, Archive, ArrowLeft, Search } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useReports } from '@/contexts/report-context';
