@@ -17,20 +17,19 @@ export default function ClientPreviewPage() {
   const params = useParams();
   const { clients, loading: clientsLoading } = useClients();
   const [client, setClient] = useState<Client | null>(null);
+  const [pageLoading, setPageLoading] = useState(true);
 
   const clientId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const loading = clientsLoading;
 
   useEffect(() => {
-    if (!loading && clientId) {
+    if (!clientsLoading && clientId) {
       const foundClient = clients.find(c => c.id === clientId);
-      if (foundClient) {
-        setClient(foundClient);
-      }
+      setClient(foundClient || null);
+      setPageLoading(false);
     }
-  }, [clientId, clients, loading]);
+  }, [clientId, clients, clientsLoading]);
   
-  if (loading && !client) {
+  if (pageLoading) {
     return (
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">
