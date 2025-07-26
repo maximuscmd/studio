@@ -5,8 +5,9 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
+import { get, set, del, keys, delMany } from 'idb-keyval';
 
-const LOCAL_STORAGE_KEY = 'engineers';
+const ENGINEER_STORE_PREFIX = 'engineer-';
 const ENGINEER_STORAGE_EVENT = 'engineer-storage-changed';
 
 interface EngineerContextType {
@@ -29,21 +30,26 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const loadEngineers = useCallback(() => {
+  const loadEngineers = useCallback(async () => {
     setLoading(true);
     try {
-      const storedEngineers = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedEngineers) {
-        const parsedEngineers = JSON.parse(storedEngineers).map((e: any) => ({
-          ...e,
-          createdAt: new Date(e.createdAt),
-          updatedAt: new Date(e.updatedAt),
-        }));
-        setEngineers(parsedEngineers.sort((a: Engineer, b: Engineer) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
-      }
+      const allKeys = await keys();
+      const engineerKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(ENGINEER_STORE_PREFIX));
+
+      const engineerDataPromises = engineerKeys.map(key => get(key as string));
+      const storedEngineers = await Promise.all(engineerDataPromises);
+      
+      const parsedEngineers = storedEngineers.filter(Boolean).map((e: any) => ({
+        ...e,
+        createdAt: e.createdAt ? new Date(e.createdAt) : new Date(),
+        updatedAt: e.updatedAt ? new Date(e.updatedAt) : new Date(),
+      }));
+
+      setEngineers(parsedEngineers.sort((a: Engineer, b: Engineer) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+
     } catch (error) {
-      console.error("Failed to load engineers from localStorage", error);
-      toast({ title: "Error", description: "Could not load local data.", variant: "destructive" });
+      console.error("Failed to load engineers from IndexedDB", error);
+      toast({ title: "Error", description: "Could not load local engineer data.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -57,31 +63,10 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     };
 
     window.addEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
-    // Also listen to the standard storage event for cross-tab sync
-    window.addEventListener('storage', (e) => {
-        if (e.key === LOCAL_STORAGE_KEY) {
-            handleStorageChange();
-        }
-    });
-
     return () => {
         window.removeEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
-        window.removeEventListener('storage', (e) => {
-            if (e.key === LOCAL_STORAGE_KEY) {
-                handleStorageChange();
-            }
-        });
     };
   }, [loadEngineers]);
-
-  const persistEngineers = (updatedEngineers: Engineer[]) => {
-    const sortedEngineers = updatedEngineers.sort((a, b) => 
-      (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)
-    );
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortedEngineers));
-    setEngineers(sortedEngineers);
-    triggerStorageUpdate();
-  };
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     // Check for username uniqueness
@@ -97,8 +82,8 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         createdAt: new Date(),
         updatedAt: new Date(),
       };
-      const updatedEngineers = [...engineers, newEngineer];
-      persistEngineers(updatedEngineers);
+      await set(`${ENGINEER_STORE_PREFIX}${newEngineer.id}`, newEngineer);
+      triggerStorageUpdate();
       return newEngineer;
     } catch (error) {
       console.error("Error adding engineer: ", error);
@@ -115,12 +100,18 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const updatedEngineers = engineers.map(e => 
-        e.id === engineerId 
-          ? { ...e, ...engineerData, updatedAt: new Date() } 
-          : e
-      );
-      persistEngineers(updatedEngineers);
+      const existingEngineer: Engineer | undefined = await get(`${ENGINEER_STORE_PREFIX}${engineerId}`);
+      if (!existingEngineer) {
+        throw new Error('Engineer not found');
+      }
+      
+      const updatedEngineer: Engineer = {
+        ...existingEngineer,
+        ...engineerData,
+        updatedAt: new Date(),
+      };
+      await set(`${ENGINEER_STORE_PREFIX}${engineerId}`, updatedEngineer);
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error updating engineer: ", error);
       toast({ title: "Error", description: "Failed to update engineer.", variant: "destructive" });
@@ -130,25 +121,26 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
     try {
-      const updatedEngineers = engineers.filter(e => e.id !== engineerId);
-      persistEngineers(updatedEngineers);
+      await del(`${ENGINEER_STORE_PREFIX}${engineerId}`);
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting engineer: ", error);
       toast({ title: "Error", description: "Failed to delete engineer.", variant: "destructive" });
       throw error;
     }
-  }, [engineers, toast]);
+  }, [toast]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
     try {
-      const updatedEngineers = engineers.filter(e => !engineerIds.includes(e.id));
-      persistEngineers(updatedEngineers);
+      const keysToDelete = engineerIds.map(id => `${ENGINEER_STORE_PREFIX}${id}`);
+      await delMany(keysToDelete);
+      triggerStorageUpdate();
     } catch (error) {
       console.error("Error deleting engineers: ", error);
       toast({ title: "Error", description: "Failed to delete selected engineers.", variant: "destructive" });
       throw error;
     }
-  }, [engineers, toast]);
+  }, [toast]);
 
   return (
     <EngineerContext.Provider value={{ engineers, loading, addEngineer, updateEngineer, deleteEngineer, deleteEngineers }}>
