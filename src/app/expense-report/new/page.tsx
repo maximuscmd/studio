@@ -113,7 +113,7 @@ export default function NewExpenseReportPage() {
       // Ensure ownerId is set from authenticated technician if applicable
       const reportDataWithOwner = {
         ...data,
-        ownerId: isAdmin ? data.engineerId : authenticatedTechnician?.id,
+        ownerId: (isAdmin || !authenticatedTechnician) ? data.engineerId : authenticatedTechnician?.id,
       };
 
       await addReport(reportDataWithOwner);
@@ -219,7 +219,7 @@ export default function NewExpenseReportPage() {
                     <DialogTrigger asChild>
                             <FormItem>
                             <FormLabel>Engineer</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!!authenticatedTechnician && !isAdmin}>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>
