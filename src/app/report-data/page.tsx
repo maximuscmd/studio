@@ -19,12 +19,6 @@ export default function ReportDataPage() {
           hideForClient: true,
         },
         {
-          title: "Job Report Overview",
-          description: "View and manage all active service reports.",
-          href: "/report-data/overview",
-          icon: <ListChecks className="w-8 h-8 text-primary" />,
-        },
-        {
           title: "Archive",
           description: "View and manage archived reports.",
           href: "/report-data/archive",
