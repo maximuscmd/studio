@@ -11,6 +11,7 @@ import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useFolders } from '@/contexts/folder-context';
 
 const safeFormatDate = (date: any) => {
     try {
@@ -24,13 +25,15 @@ const safeFormatDate = (date: any) => {
 
 export function ReportCard({ report, isSelected, onSelectionChange, showAdminActions }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; }) {
     const { setReportArchived } = useReports();
+    const { findOrCreateFolder } = useFolders();
     const { toast } = useToast();
     const [isArchiving, setIsArchiving] = useState(false);
     
     const handleArchive = async () => {
         setIsArchiving(true);
         try {
-          await setReportArchived(report.id, true);
+          const folderId = await findOrCreateFolder(report.clientName);
+          await setReportArchived(report.id, true, folderId);
           toast({ title: 'Report Archived', description: `Report for "${report.clientName}" has been archived.` });
         } catch (error) {
            console.error("Error archiving report: ", error);

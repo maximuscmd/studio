@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Trash2, Loader2, Archive, RotateCw } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
+import { useFolders } from '@/contexts/folder-context';
 
 
 interface ReportActionsProps {
@@ -18,6 +19,7 @@ interface ReportActionsProps {
 export function ReportActions({ selectedReports, onActionComplete, context = 'active' }: ReportActionsProps) {
   const { toast } = useToast();
   const { deleteReports, setReportArchived } = useReports();
+  const { findOrCreateFolder } = useFolders();
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -46,17 +48,27 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
   
   const handleArchiveSelected = async () => {
     if (confirm(`Are you sure you want to archive ${selectedReports.length} selected report(s)?`)) {
-       handleAction(
-        () => Promise.all(selectedReports.map(r => setReportArchived(r.id, true))),
-        { title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` }
-      );
+       setIsLoading(true);
+       try {
+         for (const report of selectedReports) {
+           const folderId = await findOrCreateFolder(report.clientName);
+           await setReportArchived(report.id, true, folderId);
+         }
+         toast({ title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` });
+         onActionComplete();
+       } catch (error) {
+         console.error(`Error during archiving:`, error);
+         toast({ title: 'Error', description: `Failed to archive reports.`, variant: 'destructive'});
+       } finally {
+         setIsLoading(false);
+       }
     }
   };
   
   const handleRestoreSelected = () => {
      if (confirm(`Are you sure you want to restore ${selectedReports.length} selected report(s)?`)) {
         handleAction(
-            () => Promise.all(selectedReports.map(r => setReportArchived(r.id, false))),
+            () => Promise.all(selectedReports.map(r => setReportArchived(r.id, false, null))),
             { title: 'Reports Restored', description: `${selectedReports.length} report(s) have been successfully restored.` }
         );
     }

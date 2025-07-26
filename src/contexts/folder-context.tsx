@@ -16,7 +16,8 @@ const FOLDER_STORAGE_EVENT = 'folder-storage-changed';
 interface FolderContextType {
   folders: Folder[];
   loading: boolean;
-  addFolder: (folderName: string, parentId?: string | null) => Promise<void>;
+  addFolder: (folderName: string, parentId?: string | null) => Promise<Folder>;
+  findOrCreateFolder: (folderName: string, parentId?: string | null) => Promise<string>;
   deleteFolder: (folderId: string) => Promise<void>;
   getFolderById: (folderId: string) => Folder | undefined;
 }
@@ -90,7 +91,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchFolders]);
 
-  const addFolder = useCallback(async (name: string, parentId: string | null = null) => {
+  const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
     const newFolder: Folder = {
       id: uuidv4(),
       name,
@@ -100,13 +101,23 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     try {
       await set(`${FOLDER_STORE_PREFIX}${newFolder.id}`, newFolder);
       triggerStorageUpdate();
-      toast({ title: 'Folder Created', description: `Folder "${name}" has been created.` });
+      return newFolder;
     } catch (error) {
       console.error("Error adding folder: ", error);
       toast({ title: "Error", description: "Failed to create folder.", variant: "destructive" });
       throw error;
     }
   }, [toast]);
+  
+  const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
+    const existingFolder = folders.find(f => f.name.toLowerCase() === name.toLowerCase() && f.parentId === parentId);
+    if (existingFolder) {
+      return existingFolder.id;
+    }
+    const newFolder = await addFolder(name, parentId);
+    toast({ title: 'Folder Created', description: `New archive folder "${name}" was created automatically.` });
+    return newFolder.id;
+  }, [folders, addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
     try {
@@ -150,7 +161,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [folders]);
 
   return (
-    <FolderContext.Provider value={{ folders, loading, addFolder, deleteFolder, getFolderById }}>
+    <FolderContext.Provider value={{ folders, loading, addFolder, findOrCreateFolder, deleteFolder, getFolderById }}>
       {children}
     </FolderContext.Provider>
   );
