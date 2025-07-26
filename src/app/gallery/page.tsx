@@ -52,11 +52,11 @@ export default function GalleryPage() {
               onChange={handleFileChange}
               className="hidden"
               multiple
-              accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
+              accept="*"
             />
             <Button onClick={handleImportClick}>
                 <Upload className="mr-2 h-4 w-4" />
-                Import Data
+                Import Document
             </Button>
          </div>
       </div>
