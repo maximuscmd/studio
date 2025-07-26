@@ -73,11 +73,11 @@ function TechnicianForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="johndoe" {...field} /></FormControl><FormDescription>Please add @{branding.text.toLowerCase()} after your username.</FormDescription><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="johndoe" {...field} /></FormControl><FormDescription>e.g. arifin@{branding.text.toLowerCase()}</FormDescription><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., HVAC Specialist" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="companyName" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input disabled {...field} className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="companyName" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input readOnly {...field} className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
