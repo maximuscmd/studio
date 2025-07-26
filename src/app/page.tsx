@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -86,10 +86,10 @@ export default function DashboardPage() {
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Machine History",
+      title: "History",
       description: "View repair history and maintenance logs.",
       href: "/maintenance",
-      icon: <ListChecks className="w-8 h-8 text-primary" />,
+      icon: <History className="w-8 h-8 text-primary" />,
     },
      {
       title: "Registration Portal",
