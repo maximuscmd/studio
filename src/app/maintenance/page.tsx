@@ -106,22 +106,34 @@ export default function MaintenanceHistoryPage() {
                         ) : (
                             <div className="border rounded-lg">
                                  {/* Header */}
-                                <div className="grid grid-cols-4 gap-4 font-semibold p-4 bg-muted/50 border-b text-sm">
-                                    <div className="col-span-1">Perusahaan</div>
-                                    <div className="col-span-1">Mesin</div>
-                                    <div className="col-span-1">Engineer</div>
-                                    <div className="col-span-1">Kerusakan</div>
+                                <div className="hidden md:grid grid-cols-4 gap-4 font-semibold p-4 bg-muted/50 border-b text-sm text-left">
+                                    <div className="col-span-1 flex items-center gap-2"><Building className="h-4 w-4" />Perusahaan</div>
+                                    <div className="col-span-1 flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
+                                    <div className="col-span-1 flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
+                                    <div className="col-span-1 flex items-center gap-2"><FileText className="h-4 w-4" />Kerusakan</div>
                                 </div>
                                 {filteredWorkEntries.map((work) => (
-                                    <Collapsible key={work.id} className="border-b last:border-b-0">
-                                        <CollapsibleTrigger className="w-full text-left hover:bg-muted/50 transition-colors">
-                                            <div className="grid grid-cols-4 gap-4 p-4 text-sm items-start">
-                                                <div className="font-medium text-foreground">{work.clientName}</div>
-                                                <div>{work.machineName || 'N/A'}</div>
-                                                <div>{work.engineer.firstName} {work.engineer.lastName}</div>
-                                                <div className="flex justify-between items-start">
-                                                    <p className="line-clamp-2 text-muted-foreground">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</p>
-                                                    <ChevronsUpDown className="h-4 w-4 shrink-0 ml-2" />
+                                    <Collapsible key={work.id} className="border-b last:border-b-0 group">
+                                        <CollapsibleTrigger className="w-full text-left hover:bg-muted/50 transition-colors p-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-2 text-sm items-start">
+                                                <div className="font-medium text-foreground flex items-center gap-2">
+                                                    <Building className="h-4 w-4 md:hidden text-muted-foreground" />
+                                                    {work.clientName}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <HardHat className="h-4 w-4 md:hidden text-muted-foreground" />
+                                                    {work.machineName || 'N/A'}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <User className="h-4 w-4 md:hidden text-muted-foreground" />
+                                                    {work.engineer.firstName} {work.engineer.lastName}
+                                                </div>
+                                                <div className="flex justify-between items-start col-span-1">
+                                                    <p className="line-clamp-2 text-muted-foreground flex items-start gap-2">
+                                                        <FileText className="h-4 w-4 mt-0.5 md:hidden text-muted-foreground shrink-0" />
+                                                        <span className="flex-1">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</span>
+                                                    </p>
+                                                    <ChevronsUpDown className="h-4 w-4 shrink-0 ml-2 text-muted-foreground group-data-[state=open]:rotate-180 transition-transform" />
                                                 </div>
                                             </div>
                                         </CollapsibleTrigger>
