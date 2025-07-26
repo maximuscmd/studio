@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -58,7 +58,7 @@ export default function NewExpenseReportPage() {
   const { clients } = useClients();
   const { engineers } = useEngineers();
   const { addReport } = useExpenseReports();
-  const { authenticatedTechnician } = useAuth();
+  const { authenticatedTechnician, isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
@@ -86,6 +86,15 @@ export default function NewExpenseReportPage() {
     name: 'transactions'
   });
 
+  useEffect(() => {
+    // If a technician is logged in and not an admin, set their ID as the engineer.
+    // This will be the default and they won't be able to change it.
+    if (authenticatedTechnician && !isAdmin) {
+        setValue('engineerId', authenticatedTechnician.id);
+        setValue('ownerId', authenticatedTechnician.id);
+    }
+  }, [authenticatedTechnician, isAdmin, setValue]);
+
   const selectedClientId = watch('clientId');
   const selectedEngineerId = watch('engineerId');
   const signatureValue = watch('engineerSignature');
@@ -102,10 +111,10 @@ export default function NewExpenseReportPage() {
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
     try {
-      // Ensure ownerId is set from authenticated technician
+      // Ensure ownerId is set from authenticated technician if applicable
       const reportDataWithOwner = {
         ...data,
-        ownerId: authenticatedTechnician?.id,
+        ownerId: data.ownerId || authenticatedTechnician?.id,
       };
 
       await addReport(reportDataWithOwner);
@@ -121,7 +130,7 @@ export default function NewExpenseReportPage() {
           </Button>
         ),
       });
-      reset(); // Use reset instead of form.reset()
+      reset(); 
     } catch (error) {
       toast({
         title: 'Error Adding Report',
@@ -211,7 +220,7 @@ export default function NewExpenseReportPage() {
                     <DialogTrigger asChild>
                             <FormItem>
                             <FormLabel>Engineer</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!!authenticatedTechnician}>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>

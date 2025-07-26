@@ -41,6 +41,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { SignatureDialog } from '@/components/signature-dialog';
+import { useAuth } from '@/contexts/auth-context';
 
 
 const defaultTransaction = {
@@ -254,6 +255,7 @@ export default function EditExpenseReportPage() {
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
   const { reports, getReportById, updateReport, loading: reportsLoading } = useExpenseReports();
+  const { isAdmin } = useAuth();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
@@ -448,8 +450,8 @@ export default function EditExpenseReportPage() {
                     <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
                     <DialogTrigger asChild>
                             <FormItem>
-                            <FormLabel>Engineer (Optional)</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal">
+                            <FormLabel>Engineer</FormLabel>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>
