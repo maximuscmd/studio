@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
@@ -72,12 +71,6 @@ export default function DashboardPage() {
       href: "/approvals",
       icon: <UserCheck className="w-8 h-8 text-primary" />,
       badge: requests.length > 0 ? requests.length : undefined,
-    },
-    {
-      title: "Job Report",
-      description: "Create and manage service reports.",
-      href: "/report-data",
-      icon: <FileText className="w-8 h-8 text-primary" />,
     },
     {
       title: "Expense Report",
