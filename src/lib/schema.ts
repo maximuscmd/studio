@@ -88,6 +88,7 @@ export const technicianRegistrationRequestSchema = z.object({
   email: z.string().email("Invalid email address."),
   phone: z.string().min(5, "Phone number is required."),
   specialization: z.string().optional(),
+  companyName: z.string().optional(),
 });
 
 // New schema for client contact registration request

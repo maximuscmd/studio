@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
+import { useBranding } from '@/contexts/branding-context';
 
 type TechnicianRequestValues = z.infer<typeof technicianRegistrationRequestSchema>;
 type ClientRequestValues = z.infer<typeof clientRegistrationRequestSchema>;
@@ -27,11 +28,24 @@ function TechnicianForm() {
     const { toast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { addRequest } = useRegistrationRequests();
+    const { branding } = useBranding();
     
     const form = useForm<TechnicianRequestValues>({
         resolver: zodResolver(technicianRegistrationRequestSchema),
-        defaultValues: { firstName: '', lastName: '', username: '', email: '', phone: '', specialization: '' },
+        defaultValues: { 
+            firstName: '', 
+            lastName: '', 
+            username: '', 
+            email: '', 
+            phone: '', 
+            specialization: '',
+            companyName: branding.text || 'SOLNA',
+        },
     });
+
+    useEffect(() => {
+        form.setValue('companyName', branding.text || 'SOLNA');
+    }, [branding.text, form]);
 
     const onSubmit = async (data: TechnicianRequestValues) => {
         setIsSubmitting(true);
@@ -59,10 +73,11 @@ function TechnicianForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="johndoe" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="johndoe" {...field} /></FormControl><FormDescription>Please add @{branding.text.toLowerCase()} after your username.</FormDescription><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., HVAC Specialist" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="companyName" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input disabled {...field} className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
