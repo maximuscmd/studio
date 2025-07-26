@@ -83,9 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
 
+    // Always clear previous session before attempting a new login
+    clearAllAuth();
+
     // Attempt to log in as system admin
     if ((username.toLowerCase() === 'admin' || username.toLowerCase() === 'kiswo@solna') && passwordOrCode === adminPassword) {
-        clearAllAuth();
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
         const adminName = username.toLowerCase() === 'kiswo@solna' ? 'Kiswo' : 'Admin';
@@ -96,7 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const technician = engineers.find(e => e.username && e.username.toLowerCase() === username.toLowerCase());
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
-        clearAllAuth();
         setAuthenticatedTechnician(technician);
         sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
 
@@ -117,7 +118,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === username.toLowerCase());
       
       if (contactPerson && contactPerson.securityCode === passwordOrCode) {
-        clearAllAuth();
         const authData = { client, contact: contactPerson };
         setAuthenticatedClient(authData);
         sessionStorage.setItem(CLIENT_AUTH_KEY, JSON.stringify(authData));
