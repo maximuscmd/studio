@@ -1,17 +1,25 @@
 
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, Upload } from 'lucide-react';
+import { Home, Upload, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+
+interface ImportedFile {
+  name: string;
+  type: string;
+  url: string; 
+  isImage: boolean;
+}
 
 export default function GalleryPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [importedFiles, setImportedFiles] = useState<ImportedFile[]>([]);
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -20,15 +28,20 @@ export default function GalleryPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (files && files.length > 0) {
+      const newFiles: ImportedFile[] = Array.from(files).map(file => ({
+        name: file.name,
+        type: file.type,
+        url: URL.createObjectURL(file),
+        isImage: file.type.startsWith('image/'),
+      }));
+      setImportedFiles(prevFiles => [...prevFiles, ...newFiles]);
+
       toast({
-        title: "Files Selected",
-        description: `${files.length} file(s) ready for import. Processing logic to be implemented.`,
+        title: "Files Imported",
+        description: `${files.length} file(s) have been successfully imported and are now displayed.`,
       });
-      // Here you would typically handle the file upload and processing
-      console.log(files);
     }
-     // Reset file input to allow selecting the same file again
-    if(event.target) {
+    if (event.target) {
       event.target.value = '';
     }
   };
@@ -64,47 +77,37 @@ export default function GalleryPage() {
       <Card>
         <CardHeader>
           <CardTitle>General Collection</CardTitle>
-          <CardDescription>A collection of memorable moments.</CardDescription>
+          <CardDescription>A collection of memorable moments and documents.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <div className="relative aspect-square">
-                <Image 
-                    src="https://placehold.co/600x600.png"
-                    alt="Placeholder image" 
-                    fill
-                    className="rounded-md object-cover"
-                    data-ai-hint="gallery photo"
-                />
+          {importedFiles.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {importedFiles.map((file, index) => (
+                <div key={index} className="group relative aspect-square flex flex-col items-center justify-center border rounded-md p-2 gap-2 text-center">
+                  {file.isImage ? (
+                    <Image 
+                      src={file.url}
+                      alt={file.name} 
+                      fill
+                      className="rounded-md object-cover"
+                      onLoad={() => URL.revokeObjectURL(file.url)} // Revoke object URL after image loads to free memory
+                    />
+                  ) : (
+                    <FileText className="h-12 w-12 text-muted-foreground" />
+                  )}
+                  <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 truncate group-hover:whitespace-normal">
+                    {file.name}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="relative aspect-square">
-                <Image 
-                    src="https://placehold.co/600x600.png"
-                    alt="Placeholder image" 
-                    fill
-                    className="rounded-md object-cover"
-                    data-ai-hint="company event"
-                />
+          ) : (
+             <div className="text-center py-12 text-muted-foreground">
+                <Upload className="mx-auto h-12 w-12" />
+                <p className="mt-4">No documents imported yet.</p>
+                <p className="text-sm">Click "Import Document" to add files.</p>
             </div>
-             <div className="relative aspect-square">
-                <Image 
-                    src="https://placehold.co/600x600.png"
-                    alt="Placeholder image" 
-                    fill
-                    className="rounded-md object-cover"
-                    data-ai-hint="team picture"
-                />
-            </div>
-             <div className="relative aspect-square">
-                <Image 
-                    src="https://placehold.co/600x600.png"
-                    alt="Placeholder image" 
-                    fill
-                    className="rounded-md object-cover"
-                    data-ai-hint="office workspace"
-                />
-            </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </main>
