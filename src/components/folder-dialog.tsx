@@ -79,14 +79,15 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
     }
   };
   
-  const currentFolderName = form.watch('name');
+  const currentFolderCode = form.watch('name');
+  const clientsWithCode = clients.filter(c => c.code && c.code.trim() !== '');
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Folder</DialogTitle>
-          <DialogDescription>Select a client name to create a corresponding folder.</DialogDescription>
+          <DialogDescription>Select a client code to create a corresponding folder.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -95,7 +96,7 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
               name="name"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Client Name</FormLabel>
+                  <FormLabel>Client Code</FormLabel>
                    <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                       <PopoverTrigger asChild>
                         <FormControl>
@@ -105,7 +106,9 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
                             disabled={clientsLoading}
                             className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}
                           >
-                            {field.value || 'Select a client...'}
+                            {field.value
+                              ? (clientsWithCode.find((client) => client.code === field.value)?.name || field.value)
+                              : 'Select a client...'}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
@@ -114,19 +117,19 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
                         <Command>
                           <CommandInput placeholder="Search client..." />
                           <CommandList>
-                            <CommandEmpty>No client found.</CommandEmpty>
+                            <CommandEmpty>No client with a code found.</CommandEmpty>
                             <CommandGroup>
-                              {clients.map((client) => (
+                              {clientsWithCode.map((client) => (
                                 <CommandItem
                                   value={client.name}
                                   key={client.id}
                                   onSelect={() => {
-                                    form.setValue('name', client.name);
+                                    form.setValue('name', client.code!);
                                     setIsPopoverOpen(false);
                                   }}
                                 >
-                                  <Check className={cn('mr-2 h-4 w-4', client.name === field.value ? 'opacity-100' : 'opacity-0')} />
-                                  {client.name}
+                                  <Check className={cn('mr-2 h-4 w-4', client.code === field.value ? 'opacity-100' : 'opacity-0')} />
+                                  <span>{client.name} <span className="text-muted-foreground">({client.code})</span></span>
                                 </CommandItem>
                               ))}
                             </CommandGroup>
