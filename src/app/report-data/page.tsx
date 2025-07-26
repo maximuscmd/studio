@@ -24,13 +24,6 @@ export default function ReportDataPage() {
           href: "/report-data/overview",
           icon: <ListChecks className="w-8 h-8 text-primary" />,
         },
-        {
-          title: "Log Data",
-          description: "Halaman folder klien",
-          href: "/report-data/archive",
-          icon: <Archive className="w-8 h-8 text-primary" />,
-          hideForClient: !isAdmin,
-        },
     ];
 
     const features = allFeatures.filter(feature => {
