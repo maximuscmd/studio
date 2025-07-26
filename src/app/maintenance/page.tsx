@@ -17,7 +17,7 @@ export default function MaintenancePage() {
         },
         {
           title: "Riwayat Perawatan",
-          description: "Akses riwayat semua pekerjaan perbaikan dan perawatan.",
+          description: "Akses riwayat semua pekerjaan perbaikan dan perawatan dari Job Report.",
           href: "/maintenance/history",
           icon: <History className="w-8 h-8 text-primary" />,
         },
@@ -36,9 +36,9 @@ export default function MaintenancePage() {
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Perbaikan & Perawatan</h1>
                 </div>
                  <Button asChild>
-                    <Link href="#">
+                    <Link href="/report-data/new">
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Jadwal Baru
+                        Buat Laporan Baru
                     </Link>
                 </Button>
             </div>

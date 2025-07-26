@@ -38,11 +38,13 @@ const triggerStorageUpdate = () => {
 
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [allReports, setAllReports] = useState<Report[]>([]);
-  const [filteredReports, setFilteredReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const { isAdmin, authenticatedTechnician, authenticatedClient, loading: authLoading } = useAuth();
-
+  
+  // Note: We are now providing all reports to consumers,
+  // and letting the individual pages do the filtering based on auth context.
+  // This is to support features like Maintenance History that need all reports.
+  // We can optimize this later if performance becomes an issue.
 
   const fetchReportsFromIndexedDB = useCallback(async () => {
     setLoading(true);
@@ -73,21 +75,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [toast]);
-
-  useEffect(() => {
-    if (!authLoading) {
-      if (isAdmin) {
-        setFilteredReports(allReports);
-      } else if (authenticatedTechnician) {
-        setFilteredReports(allReports.filter(r => r.ownerId === authenticatedTechnician.id));
-      } else if (authenticatedClient) {
-        setFilteredReports(allReports.filter(r => r.clientName === authenticatedClient.client.name));
-      } else {
-        setFilteredReports([]); // No user, no reports
-      }
-    }
-  }, [allReports, authLoading, isAdmin, authenticatedTechnician, authenticatedClient]);
-
 
   useEffect(() => {
     fetchReportsFromIndexedDB();
@@ -183,7 +170,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   return (
-    <ReportContext.Provider value={{ reports: filteredReports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
+    <ReportContext.Provider value={{ reports: allReports, loading, addReport, updateReport, deleteReport, deleteReports, setReportArchived }}>
       {children}
     </ReportContext.Provider>
   );
