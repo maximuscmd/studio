@@ -5,15 +5,18 @@ import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Home, ListChecks, PlusCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
 
 export default function ReportDataPage() {
+    const { authenticatedClient } = useAuth();
     
-    const features = [
+    const allFeatures = [
         {
           title: "New Job Report",
           description: "Create a new service report from scratch.",
           href: "/report-data/new",
           icon: <PlusCircle className="w-8 h-8 text-primary" />,
+          hideForClient: true,
         },
         {
           title: "Job Report Overview",
@@ -22,6 +25,13 @@ export default function ReportDataPage() {
           icon: <ListChecks className="w-8 h-8 text-primary" />,
         },
     ];
+
+    const features = allFeatures.filter(feature => {
+        if (authenticatedClient && feature.hideForClient) {
+            return false;
+        }
+        return true;
+    });
 
     return (
         <main className="flex-1 p-6 md:p-8">
