@@ -4,10 +4,11 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, Loader2, Archive, RotateCw } from 'lucide-react';
+import { Trash2, Loader2, Archive, RotateCw, Folder } from 'lucide-react';
 import type { Report } from '@/lib/schema';
 import { useReports } from '@/contexts/report-context';
 import { useFolders } from '@/contexts/folder-context';
+import { MoveToFolderDialog } from './move-to-folder-dialog';
 
 
 interface ReportActionsProps {
@@ -18,10 +19,11 @@ interface ReportActionsProps {
 
 export function ReportActions({ selectedReports, onActionComplete, context = 'active' }: ReportActionsProps) {
   const { toast } = useToast();
-  const { deleteReports, setReportArchived } = useReports();
+  const { deleteReports, setReportArchived, updateReport } = useReports();
   const { findOrCreateFolder } = useFolders();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
 
   const handleAction = async (action: () => Promise<any>, messages: { title: string, description: string }) => {
     setIsLoading(true);
@@ -78,8 +80,26 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
     }
   };
 
+  const handleMoveToFolder = (folderId: string | null) => {
+    setIsMoveDialogOpen(false);
+    handleAction(
+        () => Promise.all(selectedReports.map(report => {
+            return updateReport(report.id, {
+                folderId: folderId ?? undefined,
+            });
+        })),
+        { title: 'Reports Moved', description: `${selectedReports.length} report(s) have been moved.` }
+    );
+  };
+
   return (
     <>
+      <MoveToFolderDialog
+        isOpen={isMoveDialogOpen}
+        onClose={() => setIsMoveDialogOpen(false)}
+        onMove={handleMoveToFolder}
+        isMoving={isLoading}
+      />
       <div className="flex items-center gap-2">
          {context === 'active' && (
            <Button variant="default" onClick={handleArchiveSelected} disabled={isLoading || selectedReports.length === 0}>
@@ -93,10 +113,16 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
          )}
 
          {context === 'archived' && (
-            <Button variant="secondary" onClick={handleRestoreSelected} disabled={isLoading || selectedReports.length === 0}>
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCw className="mr-2 h-4 w-4" />}
-                Restore ({selectedReports.length})
-            </Button>
+            <>
+                <Button variant="outline" onClick={() => setIsMoveDialogOpen(true)} disabled={isLoading || selectedReports.length === 0}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Folder className="mr-2 h-4 w-4" />}
+                    Move ({selectedReports.length})
+                </Button>
+                <Button variant="secondary" onClick={handleRestoreSelected} disabled={isLoading || selectedReports.length === 0}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCw className="mr-2 h-4 w-4" />}
+                    Restore ({selectedReports.length})
+                </Button>
+            </>
         )}
 
         <Button variant="destructive" onClick={handleDeleteSelected} disabled={isLoading || selectedReports.length === 0}>
