@@ -119,8 +119,8 @@ export default function MaintenanceHistoryPage() {
                                     </TableRow>
                                 ) : (
                                     filteredWorkEntries.map((work, index) => (
-                                       <Collapsible asChild key={`${work.reportId}-${index}`} open={openCollapsibles[`${work.reportId}-${index}`]} onOpenChange={() => toggleCollapsible(`${work.reportId}-${index}`)}>
-                                         <tbody className="border-b">
+                                       <Collapsible asChild key={`${work.reportId}-${index}`} open={openCollapsibles[`${work.reportId}-${index}`] || false} onOpenChange={() => toggleCollapsible(`${work.reportId}-${index}`)}>
+                                         <React.Fragment>
                                             <TableRow className="cursor-pointer hover:bg-muted/50">
                                                 <TableCell className="font-medium flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" />{work.clientName}</TableCell>
                                                 <TableCell><HardHat className="h-4 w-4 text-muted-foreground inline mr-2" />{work.machineName || 'N/A'}</TableCell>
@@ -187,7 +187,7 @@ export default function MaintenanceHistoryPage() {
                                                     </TableCell>
                                                 </TableRow>
                                             </CollapsibleContent>
-                                         </tbody>
+                                         </React.Fragment>
                                        </Collapsible>
                                     ))
                                 )}
