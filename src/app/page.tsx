@@ -86,12 +86,6 @@ export default function DashboardPage() {
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Document AI",
-      description: "Extract data from documents.",
-      href: "/document-ai",
-      icon: <BrainCircuit className="w-8 h-8 text-primary" />,
-    },
-    {
       title: "Machine History",
       description: "View repair history and maintenance logs.",
       href: "/maintenance",
