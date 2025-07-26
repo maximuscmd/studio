@@ -106,7 +106,7 @@ export default function MaintenanceHistoryPage() {
                         ) : (
                             <div className="border rounded-lg">
                                  {/* Header */}
-                                <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center">
+                                <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center rounded-t-lg">
                                     <div className="flex items-center gap-2"><Building className="h-4 w-4" />Perusahaan</div>
                                     <div className="flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
                                     <div className="flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
@@ -114,8 +114,8 @@ export default function MaintenanceHistoryPage() {
                                     <div className="w-10"></div>
                                 </div>
                                 {filteredWorkEntries.map((work) => (
-                                    <Collapsible key={work.id} className="group odd:bg-white even:bg-muted/50">
-                                        <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b border-border/50">
+                                    <Collapsible key={work.id} className="group border-b last:border-b-0">
+                                        <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 group-hover:bg-muted/50 transition-colors">
                                             <div className="font-medium text-foreground truncate">{work.clientName}</div>
                                             <div className="truncate">{work.machineName || 'N/A'}</div>
                                             <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
@@ -127,8 +127,8 @@ export default function MaintenanceHistoryPage() {
                                             </CollapsibleTrigger>
                                         </div>
                                         <CollapsibleContent>
-                                            <div className="p-4 bg-background border-b border-border/50">
-                                                <Card>
+                                            <div className="p-4 bg-background">
+                                                <Card className="bg-muted/30">
                                                     <CardHeader className="flex flex-row justify-between items-center">
                                                         <div>
                                                             <CardTitle className="text-lg">Detail Pekerjaan & Penanganan</CardTitle>
@@ -144,7 +144,7 @@ export default function MaintenanceHistoryPage() {
                                                     </CardHeader>
                                                     <CardContent className="space-y-4">
                                                     {work.activities.map((activity, actIndex) => (
-                                                        <div key={actIndex} className="p-4 border rounded-md bg-muted/30">
+                                                        <div key={actIndex} className="p-4 border rounded-md bg-background">
                                                             <div className="flex justify-between items-center text-sm mb-2">
                                                                 <p className="font-semibold">Aktivitas #{actIndex + 1}</p>
                                                                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -195,3 +195,4 @@ export default function MaintenanceHistoryPage() {
         </main>
     );
 }
+
