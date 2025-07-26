@@ -114,7 +114,6 @@ export default function GalleryPage() {
                         width={150}
                         height={150}
                         className="max-h-full max-w-full object-contain rounded-md"
-                        onLoad={() => URL.revokeObjectURL(file.url)} // Revoke object URL after image loads to free memory
                       />
                     ) : (
                       getFileIcon(file.type)
