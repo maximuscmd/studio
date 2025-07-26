@@ -86,8 +86,8 @@ export default function DashboardPage() {
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
-      title: "Perbaikan & Perawatan",
-      description: "Kelola jadwal dan riwayat perbaikan.",
+      title: "Machine History",
+      description: "Manage machine repair history and schedules.",
       href: "/maintenance",
       icon: <ListChecks className="w-8 h-8 text-primary" />,
     },
