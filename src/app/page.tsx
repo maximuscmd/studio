@@ -66,6 +66,12 @@ export default function DashboardPage() {
       icon: <Wrench className="w-8 h-8 text-primary" />,
     },
      {
+      title: "Job Report",
+      description: "Manage and create service reports.",
+      href: "/report-data",
+      icon: <FileText className="w-8 h-8 text-primary" />,
+    },
+     {
       title: "Registration Approvals",
       description: "Approve new user registrations.",
       href: "/approvals",
