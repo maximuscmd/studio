@@ -97,7 +97,7 @@ export default function MaintenanceHistoryPage() {
              <Dialog>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Work & Damage History</CardTitle>
+                        <CardTitle>Machine History</CardTitle>
                         <CardDescription>
                             A list of all recorded repair and maintenance jobs, grouped by client company.
                         </CardDescription>
