@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, Upload, FileText, FileSpreadsheet, FileWord, FileType2 } from 'lucide-react';
+import { Home, Upload, FileText, FileSpreadsheet, FileCode, FileType2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ImportedFile {
@@ -24,7 +24,7 @@ const getFileIcon = (fileType: string): React.ReactNode => {
         return <FileType2 className="h-12 w-12 text-destructive" />;
     }
     if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || fileType === 'application/msword') {
-        return <FileWord className="h-12 w-12 text-blue-600" />;
+        return <FileCode className="h-12 w-12 text-blue-600" />;
     }
     if (fileType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || fileType === 'application/vnd.ms-excel') {
         return <FileSpreadsheet className="h-12 w-12 text-green-600" />;
