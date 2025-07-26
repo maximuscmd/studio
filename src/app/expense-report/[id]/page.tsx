@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, FileArchive, Download, FileText, Eye } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -22,15 +22,11 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import { format } from 'date-fns';
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { MoveToFolderDialog } from '@/components/move-to-folder-dialog';
-import { usePdfArchive } from '@/contexts/pdf-archive-context';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const { reports: expenseReports, loading: expenseLoading, updateReport: updateExpenseReport } = useExpenseReports();
-  const { addPdf, updatePdf } = usePdfArchive();
+  const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
 
@@ -40,9 +36,6 @@ export default function ExpenseReportPreviewPage() {
   const { branding, loading: brandingLoading, logo } = useBranding();
   
   const pdfContainerRef = useRef<HTMLDivElement>(null);
-  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
-  const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
-  const [pdfToMove, setPdfToMove] = useState<string | null>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const fromEngineerId = searchParams.get('fromEngineer');
@@ -216,77 +209,6 @@ export default function ExpenseReportPreviewPage() {
         toast({ title: 'Error', description: 'Failed to generate PDF for download.', variant: 'destructive' });
     } finally {
         setIsSaving(false);
-        setIsSaveDialogOpen(false);
-    }
-  };
-
-  const handlePreviewPdf = async () => {
-    setIsSaving(true);
-    toast({ title: 'Generating PDF...', description: 'Please wait while the preview is being created.' });
-    try {
-        const result = await generatePdfData();
-        if (result) {
-            const { pdf } = result;
-            pdf.output('dataurlnewwindow');
-            toast({ title: 'Preview Ready', description: `PDF is opening in a new tab.` });
-        }
-    } catch (error) {
-        console.error("Error generating PDF:", error);
-        toast({ title: 'Error', description: 'Failed to generate PDF for preview.', variant: 'destructive' });
-    } finally {
-        setIsSaving(false);
-        setIsSaveDialogOpen(false);
-    }
-    };
-  
-   const handleSaveAndArchive = async () => {
-      if (!report) return;
-      setIsSaving(true);
-      toast({ title: 'Saving PDF to Archive...', description: 'Please wait while the PDF is being generated and archived.' });
-      try {
-          const result = await generatePdfData();
-          if (result) {
-            const { pdf, fileName } = result;
-            const pdfDataUrl = pdf.output('datauristring');
-            
-            await updateExpenseReport(report.id, { folderId: report.folderId });
-
-            const newPdf = await addPdf({
-                name: fileName,
-                dataUrl: pdfDataUrl,
-                sourceReport: { id: report.id, title: report.title }
-            });
-
-            toast({ title: 'PDF Saved to Archive', description: `A copy of the PDF has been saved.` });
-            setPdfToMove(newPdf.id);
-            setIsMoveDialogOpen(true);
-          }
-      } catch (error) {
-          console.error("Error saving PDF to archive:", error);
-          toast({ title: 'Error', description: 'Failed to save PDF to archive.', variant: 'destructive' });
-      } finally {
-          setIsSaving(false);
-          setIsSaveDialogOpen(false);
-      }
-  };
-
-  const handleMoveToFolder = async (folderId: string | null) => {
-    if (!pdfToMove || !report) return;
-    setIsMoveDialogOpen(false);
-    setIsSaving(true);
-    try {
-        await updatePdf(pdfToMove, { folderId: folderId ?? undefined });
-        await updateExpenseReport(report.id, { folderId: folderId ?? undefined });
-
-        toast({
-            title: 'PDF Moved',
-            description: `PDF has been moved to the selected folder.`,
-        });
-    } catch (error) {
-        toast({ title: 'Error', description: 'Failed to move PDF.', variant: 'destructive' });
-    } finally {
-        setIsSaving(false);
-        setPdfToMove(null);
     }
   };
   
@@ -346,35 +268,10 @@ export default function ExpenseReportPreviewPage() {
                 <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Expense Report Preview</h1>
              </div>
              <div className="flex gap-2">
-                <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
-                    <DialogTrigger asChild>
-                        <Button disabled={isSaving}>
-                            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                            Save Options
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Save PDF</DialogTitle>
-                            <DialogDescription>Choose how you want to save the PDF report.</DialogDescription>
-                        </DialogHeader>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
-                             <Button variant="outline" onClick={handlePreviewPdf} disabled={isSaving}>
-                                <Eye className="mr-2 h-4 w-4" />
-                                Preview PDF
-                            </Button>
-                            <Button variant="secondary" onClick={handleSaveAndDownload} disabled={isSaving}>
-                                <Download className="mr-2 h-4 w-4" />
-                                Save & Download
-                            </Button>
-                            <Button onClick={handleSaveAndArchive} disabled={isSaving} className="md:col-span-2">
-                                <FileArchive className="mr-2 h-4 w-4" />
-                                Save to Archive
-                            </Button>
-                        </div>
-                        <DialogFooter><DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose></DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                <Button onClick={handleSaveAndDownload} disabled={isSaving}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save as PDF
+                </Button>
                 <Button asChild>
                     <Link href={`/expense-report/${report.id}/edit`}>
                     <Pencil className="mr-2 h-4 w-4" />
@@ -646,12 +543,6 @@ export default function ExpenseReportPreviewPage() {
         </div>
 
     </main>
-    <MoveToFolderDialog
-        isOpen={isMoveDialogOpen}
-        onClose={() => setIsMoveDialogOpen(false)}
-        onMove={handleMoveToFolder}
-        isMoving={isSaving}
-    />
     </>
   );
 }

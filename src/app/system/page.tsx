@@ -26,7 +26,6 @@ import { Label } from '@/components/ui/label';
 
 import { useReports } from '@/contexts/report-context';
 import { useExpenseReports } from '@/contexts/expense-report-context';
-import { usePdfArchive } from '@/contexts/pdf-archive-context';
 import { useFolders } from '@/contexts/folder-context';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
 import { useEngineers } from '@/contexts/engineer-context';
@@ -37,7 +36,6 @@ const dataTypes = [
     { id: 'engineers', label: 'Engineers', prefix: 'engineer-' },
     { id: 'jobReports', label: 'Job Reports', prefix: 'report-' },
     { id: 'expenseReports', label: 'Expense Reports', prefix: 'expense-report-' },
-    { id: 'archivedPdfs', label: 'Archived PDFs', prefix: 'archived-pdf-' },
     { id: 'folders', label: 'Folders', prefix: 'folder-' },
     { id: 'registrationRequests', label: 'Registration Requests', prefix: 'registration-request-' },
 ] as const;
@@ -57,7 +55,6 @@ export default function SystemPage() {
 
     const { reports: jobReports, loading: jobReportsLoading } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
-    const { pdfs, loading: pdfsLoading } = usePdfArchive();
     const { folders, loading: foldersLoading } = useFolders();
     const { requests, loading: requestsLoading } = useRegistrationRequests();
     const { engineers, loading: engineersLoading } = useEngineers();
@@ -66,19 +63,18 @@ export default function SystemPage() {
         engineers,
         jobReports,
         expenseReports,
-        archivedPdfs: pdfs,
         folders,
         registrationRequests: requests,
-    }), [engineers, jobReports, expenseReports, pdfs, folders, requests]);
+    }), [engineers, jobReports, expenseReports, folders, requests]);
 
-    const isDataLoading = jobReportsLoading || expenseReportsLoading || pdfsLoading || foldersLoading || requestsLoading || engineersLoading;
+    const isDataLoading = jobReportsLoading || expenseReportsLoading || foldersLoading || requestsLoading || engineersLoading;
 
     const handleCategoryCheckboxChange = (dataTypeId: DataType, checked: boolean) => {
         setSelectedItems(prev => {
             const newSet = new Set(prev[dataTypeId]);
-            const allItemIds = dataSources[dataTypeId].map((item: any) => item.id);
+            const allItemIds = (dataSources as any)[dataTypeId].map((item: any) => item.id);
             if (checked) {
-                allItemIds.forEach(id => newSet.add(id));
+                allItemIds.forEach((id: string) => newSet.add(id));
             } else {
                 newSet.clear();
             }
@@ -172,7 +168,7 @@ export default function SystemPage() {
                        
                         <Accordion type="multiple" className="w-full">
                             {dataTypes.map(dataType => {
-                                const items = dataSources[dataType.id] || [];
+                                const items = (dataSources as any)[dataType.id] || [];
                                 const itemCount = items.length;
                                 const selectedCount = selectedItems[dataType.id].size;
                                 const isAllSelected = itemCount > 0 && selectedCount === itemCount;

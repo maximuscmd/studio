@@ -8,7 +8,6 @@ import { v4 as uuidv4 } from 'uuid';
 import { get, set, del, keys } from 'idb-keyval';
 import { useReports } from './report-context';
 import { useExpenseReports } from './expense-report-context';
-import { usePdfArchive } from './pdf-archive-context';
 
 const FOLDER_STORE_PREFIX = 'folder-';
 const FOLDER_STORAGE_EVENT = 'folder-storage-changed';
@@ -27,12 +26,9 @@ const FolderContext = createContext<FolderContextType | undefined>(undefined);
 // Helper to safely get a context, returns null if not in a provider
 const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => {
   try {
-    // This will throw an error if the context is used outside its provider,
-    // which is what we want to catch.
     const ctx = useContext(context);
     return ctx || null;
   } catch (e) {
-    // This can happen if the context provider is not an ancestor
     return null;
   }
 };
@@ -46,11 +42,8 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  // Safely get contexts. They will be null if the provider is not present.
   const reportContext = useSafeContext(useReports.__Context);
   const expenseReportContext = useSafeContext(useExpenseReports.__Context);
-  const pdfArchiveContext = useSafeContext(usePdfArchive.__Context);
-
 
   const fetchFolders = useCallback(async () => {
     setLoading(true);
@@ -137,14 +130,6 @@ export function FolderProvider({ children }: { children: ReactNode }) {
         }
       }
       
-      // Un-file PDFs from "PDF Archive" if context is available
-      if (pdfArchiveContext) {
-        const pdfsToUpdate = pdfArchiveContext.pdfs.filter(p => p.folderId === folderId);
-        for (const pdf of pdfsToUpdate) {
-            await pdfArchiveContext.updatePdf(pdf.id, { folderId: undefined });
-        }
-      }
-      
       // Then, delete the folder
       await del(`${FOLDER_STORE_PREFIX}${folderId}`);
       triggerStorageUpdate();
@@ -154,7 +139,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       toast({ title: "Error", description: "Failed to delete folder.", variant: "destructive" });
       throw error;
     }
-  }, [toast, reportContext, expenseReportContext, pdfArchiveContext]);
+  }, [toast, reportContext, expenseReportContext]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);

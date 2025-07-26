@@ -3,7 +3,6 @@
 
 import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
-import { PdfArchiveProvider } from '@/contexts/pdf-archive-context';
 import { FolderProvider } from '@/contexts/folder-context';
 import { RegistrationRequestProvider } from '@/contexts/registration-request-context';
 import { EngineerProvider } from '@/contexts/engineer-context';
@@ -16,7 +15,6 @@ export default function SystemLayout({
   return (
     <ReportProvider>
       <ExpenseReportProvider>
-        <PdfArchiveProvider>
           <FolderProvider>
             <RegistrationRequestProvider>
               <EngineerProvider>
@@ -24,7 +22,6 @@ export default function SystemLayout({
               </EngineerProvider>
             </RegistrationRequestProvider>
           </FolderProvider>
-        </PdfArchiveProvider>
       </ExpenseReportProvider>
     </ReportProvider>
   );
