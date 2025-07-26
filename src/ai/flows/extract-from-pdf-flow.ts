@@ -25,6 +25,7 @@ const TransactionSchema = z.object({
   amount: z.number().describe('The transaction amount as a positive number.'),
   type: z.enum(['credit', 'debit']).describe("'credit' for income, 'debit' for expenses."),
   categoryId: z.string().describe('The ID of the most relevant category for this transaction.'),
+  currency: z.string().optional().describe('The currency of the transaction (e.g., USD, IDR).'),
 });
 
 const ExtractFromPdfOutputSchema = z.object({
@@ -49,6 +50,7 @@ The text may be unstructured. You must identify patterns that indicate transacti
 - Analyze the transaction description to determine the most appropriate category from the provided list and assign its ID.
 - Ensure the date is in a valid format (YYYY-MM-DD). If the year is missing, assume the current year. If the full date is invalid or missing, use today's date.
 - The amount should always be a positive number.
+- Identify the currency if mentioned (e.g., Rp, $, USD, IDR), otherwise default to IDR.
 
 Here are the available categories:
 ${categories.map(c => `- ${c.name} (id: ${c.id})`).join('\n')}

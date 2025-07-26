@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -84,6 +84,12 @@ export default function DashboardPage() {
       description: "Track job-related expenses.",
       href: "/expense-report",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
+    },
+    {
+      title: "Document AI",
+      description: "Extract data from documents.",
+      href: "/document-ai",
+      icon: <BrainCircuit className="w-8 h-8 text-primary" />,
     },
     {
       title: "Machine History",
