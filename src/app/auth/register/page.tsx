@@ -24,7 +24,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addEngineer, loading: engineersLoading } = useEngineers();
-  const { login, authenticatedTechnician } = useAuth();
+  const { login, authenticatedTechnician, isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -47,10 +47,11 @@ export default function RegisterPage() {
   });
 
   useEffect(() => {
-    if (authenticatedTechnician) {
+    // Redirect non-admins away from this page
+    if (!isAdmin) {
       router.push('/');
     }
-  }, [authenticatedTechnician, router]);
+  }, [isAdmin, router]);
 
   const onSubmit = async (data: EngineerFormValues) => {
     setIsSubmitting(true);
@@ -60,21 +61,15 @@ export default function RegisterPage() {
 
       toast({
         title: 'Registration Successful',
-        description: `Welcome, ${data.firstName}! You have been successfully registered.`,
+        description: `User ${data.username} has been successfully created.`,
       });
-
-      // Automatically log in the new technician
-      const loginResult = await login(newEngineer.username, data.securityCode);
-      if (loginResult.success) {
-         router.push('/');
-      } else {
-         router.push('/auth/technician');
-      }
       
-    } catch (error) {
+      form.reset();
+      
+    } catch (error: any) {
        toast({
         title: 'Error',
-        description: 'An unexpected error occurred during registration.',
+        description: error.message || 'An unexpected error occurred during registration.',
         variant: 'destructive',
       });
        console.error("Error adding document: ", error);
@@ -83,10 +78,11 @@ export default function RegisterPage() {
     }
   };
   
-  if (authenticatedTechnician) {
+  if (!isAdmin) {
       return (
         <main className="flex min-h-screen flex-col items-center justify-center p-24">
-            <Loader2 className="h-16 w-16 animate-spin" />
+            <p>Redirecting...</p>
+            <Loader2 className="h-16 w-16 animate-spin mt-4" />
         </main>
       );
   }
@@ -96,7 +92,7 @@ export default function RegisterPage() {
        <div className="absolute top-4 right-4">
           <Button asChild variant="outline">
             <Link href="/">
-                Admin Dashboard
+                Dashboard
             </Link>
           </Button>
        </div>
@@ -273,14 +269,14 @@ export default function RegisterPage() {
                 </div>
                  <CardFooter className="flex flex-col sm:flex-row justify-between items-center p-0 pt-6">
                     <p className="text-sm text-muted-foreground mb-4 sm:mb-0">
-                        Already have an account?{' '}
+                        Need to log in?{' '}
                         <Link href="/auth/technician" className="underline hover:text-primary">
                             Login here
                         </Link>
                     </p>
                     <Button type="submit" disabled={isSubmitting || engineersLoading} className="w-full sm:w-auto">
                         {(isSubmitting || engineersLoading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {isSubmitting ? 'Registering...' : 'Register and Login'}
+                        {isSubmitting ? 'Registering...' : 'Register User'}
                     </Button>
                 </CardFooter>
             </form>
