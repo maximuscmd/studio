@@ -69,7 +69,7 @@ const extractFromPdfFlow = ai.defineFlow(
   },
   async (input) => {
     // Dynamically import pdf-parse to avoid server-start issues
-    const pdf = (await import('pdf-parse')).default;
+    const pdf = (await import('pdf-parse/lib/pdf-parse.js')).default;
 
     // Convert data URI to buffer
     const base64Data = input.pdfDataUri.split(',')[1];
