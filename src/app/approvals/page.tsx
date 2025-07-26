@@ -4,12 +4,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useRegistrationRequests, RegistrationRequest } from "@/contexts/registration-request-context";
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, UserPlus, Check, X, Mail, Phone, Building, Briefcase } from 'lucide-react';
+import { Loader2, Home, UserPlus, Check, X, Mail, Phone, Building, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -121,8 +121,8 @@ export default function RegistrationApprovalsPage() {
                 <div className="flex items-center gap-4">
                     <Link href="/" passHref>
                         <Button variant="outline" size="icon">
-                            <ArrowLeft className="h-4 w-4" />
-                            <span className="sr-only">Back to Dashboard</span>
+                            <Home className="h-4 w-4" />
+                            <span className="sr-only">Home</span>
                         </Button>
                     </Link>
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Registration Approvals</h1>
@@ -182,4 +182,3 @@ export default function RegistrationApprovalsPage() {
         </main>
     );
 }
-
