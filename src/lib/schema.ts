@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 const contactPersonSchema = z.object({
@@ -173,7 +172,7 @@ export type Report = ReportFormData & {
 
 // Schema for folder
 export const folderSchema = z.object({
-  name: z.string().min(1, { message: "A client must be selected." }),
+  name: z.string().min(1, { message: "Folder name cannot be empty." }),
 });
 
 export type Folder = {
