@@ -3,6 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { PlusCircle, Archive, ArrowLeft, Search } from 'lucide-react';
@@ -19,6 +20,7 @@ export default function ReportOverviewPage() {
   const { isAdmin, authenticatedTechnician } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const router = useRouter();
 
   const handleSelectionChange = (reportId: string, checked: boolean) => {
     setSelectedReports(prev => {
@@ -71,11 +73,9 @@ export default function ReportOverviewPage() {
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/report-data">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back</span>
-              </Link>
+            <Button variant="outline" size="icon" onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back</span>
             </Button>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Job Report</h1>
          </div>
