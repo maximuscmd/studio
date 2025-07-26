@@ -17,13 +17,10 @@ import { z } from 'zod';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { useFolders } from '@/contexts/folder-context';
 import { useState, useEffect } from 'react';
-import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { folderSchema } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { useClients } from '@/contexts/client-context';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { cn } from '@/lib/utils';
+import { Input } from './ui/input';
 
 interface FolderDialogProps {
   isOpen: boolean;
@@ -35,10 +32,8 @@ type FolderFormValues = z.infer<typeof folderSchema>;
 
 export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogProps) {
   const { addFolder, folders } = useFolders();
-  const { clients, loading: clientsLoading } = useClients();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   const form = useForm<FolderFormValues>({
     resolver: zodResolver(folderSchema),
@@ -52,8 +47,6 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
       form.reset({ name: '' });
     }
   }, [isOpen, form]);
-
-  const clientsWithCode = clients.filter(client => client.code && client.code.trim() !== '');
 
   const onSubmit = async (data: FolderFormValues) => {
     setIsSubmitting(true);
@@ -86,7 +79,7 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Folder</DialogTitle>
-          <DialogDescription>Select a client to create a folder using their company code.</DialogDescription>
+          <DialogDescription>Enter a name for your new folder.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -94,48 +87,11 @@ export function FolderDialog({ isOpen, onClose, parentId = null }: FolderDialogP
               control={form.control}
               name="name"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Client Company Code</FormLabel>
-                   <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            disabled={clientsLoading}
-                            className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}
-                          >
-                            {field.value
-                              ? clientsWithCode.find((client) => client.code === field.value)?.name + ` (${field.value})`
-                              : 'Select client...'}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                          <CommandInput placeholder="Search client..." />
-                          <CommandList>
-                            <CommandEmpty>No client with a code found.</CommandEmpty>
-                            <CommandGroup>
-                              {clientsWithCode.map((client) => (
-                                <CommandItem
-                                  value={client.name}
-                                  key={client.id}
-                                  onSelect={() => {
-                                    form.setValue('name', client.code!);
-                                    setIsPopoverOpen(false);
-                                  }}
-                                >
-                                  <Check className={cn('mr-2 h-4 w-4', client.code === field.value ? 'opacity-100' : 'opacity-0')} />
-                                  {client.name} ({client.code})
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                <FormItem>
+                  <FormLabel>Folder Name</FormLabel>
+                   <FormControl>
+                     <Input placeholder="e.g. Project Documents" {...field} />
+                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
