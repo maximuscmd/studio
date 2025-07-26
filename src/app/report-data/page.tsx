@@ -8,7 +8,7 @@ import { Home, ListChecks, PlusCircle, Archive } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 
 export default function ReportDataPage() {
-    const { authenticatedClient, isAdmin } = useAuth();
+    const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
     
     const allFeatures = [
         {
@@ -23,6 +23,13 @@ export default function ReportDataPage() {
           description: "View and manage all active service reports.",
           href: "/report-data/overview",
           icon: <ListChecks className="w-8 h-8 text-primary" />,
+        },
+        {
+          title: "Archive",
+          description: "View and manage archived reports.",
+          href: "/report-data/archive",
+          icon: <Archive className="w-8 h-8 text-primary" />,
+          hideForClient: true,
         },
     ];
 
