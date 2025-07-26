@@ -6,12 +6,24 @@ import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useRegistrationRequests, RegistrationRequest } from "@/contexts/registration-request-context";
-import { useEngineers } from '@/contexts/engineer-context';
+import { useEngineers, type Engineer } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Home, UserPlus, Check, X, Mail, Phone, Building, Briefcase } from 'lucide-react';
+import { Loader2, Home, UserPlus, Check, X, Mail, Phone, Building, Briefcase, Send, Share2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { formatWhatsAppLink } from '@/lib/utils';
+
 
 const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { approveRequest, rejectRequest } = useRegistrationRequests();
@@ -19,18 +31,20 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { clients, updateClient } = useClients();
     const { toast } = useToast();
     const [isProcessing, setIsProcessing] = useState(false);
+    const [approvedEngineer, setApprovedEngineer] = useState<Engineer | null>(null);
 
     const handleApprove = async () => {
         setIsProcessing(true);
         try {
             if (request.type === 'technician') {
                 const { type, ...engineerData } = request;
-                await addEngineer({
+                const newEngineer = await addEngineer({
                     ...engineerData,
-                    companyName: '', // Company name to be filled by admin later
+                    companyName: engineerData.companyName || '',
                     securityCode: 'solna1234', // Default password
                     role: 'engineer',
                 });
+                setApprovedEngineer(newEngineer);
             } else if (request.type === 'client') {
                 const client = clients.find(c => c.id === request.clientId);
                 if (!client) throw new Error("Client not found");
@@ -47,11 +61,16 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
 
                 const updatedContactPersons = [...(client.contactPersons || []), newContact];
                 await updateClient(client.id, { contactPersons: updatedContactPersons });
+                toast({ title: 'Request Approved', description: `Client contact ${request.username} has been created.` });
             }
             await approveRequest(request.id);
-            toast({ title: 'Request Approved', description: `User ${request.username} has been created.` });
+            if (request.type === 'client') {
+                 toast({ title: 'Request Approved', description: `Client contact ${request.username} has been created.` });
+            }
+
         } catch (error: any) {
             toast({ title: 'Approval Failed', description: error.message || 'Could not process approval.', variant: 'destructive' });
+            setApprovedEngineer(null); // Clear on failure
         } finally {
             setIsProcessing(false);
         }
@@ -70,41 +89,72 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
             }
         }
     };
+    
+    const credentialMessage = `Hello ${approvedEngineer?.firstName},\n\nYour registration has been approved. You can now log in with the following credentials:\n\nUsername: ${approvedEngineer?.username}\nSecurity Code: ${approvedEngineer?.securityCode}\n\nPlease change your security code upon first login.`;
 
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex justify-between items-start">
-                    <CardTitle>{request.firstName} {request.lastName}</CardTitle>
-                    <Badge variant={request.type === 'technician' ? 'secondary' : 'outline'} className="capitalize">{request.type}</Badge>
-                </div>
-                <CardDescription>@{request.username}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {request.email}</p>
-                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {request.phone}</p>
-                 {request.type === 'technician' && (
-                    <>
-                        {request.specialization && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.specialization}</p>}
-                    </>
-                 )}
-                 {request.type === 'client' && (
-                    <>
-                        <p className="flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" /> {request.clientName}</p>
-                        {request.occupation && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.occupation}</p>}
-                    </>
-                 )}
-            </CardContent>
-            <CardFooter className="flex justify-end gap-2">
-                <Button variant="outline" size="icon" onClick={handleReject} disabled={isProcessing}>
-                    <X className="h-4 w-4" />
-                </Button>
-                <Button onClick={handleApprove} disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                    <span className="ml-2">Approve</span>
-                </Button>
-            </CardFooter>
-        </Card>
+        <>
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <CardTitle>{request.firstName} {request.lastName}</CardTitle>
+                        <Badge variant={request.type === 'technician' ? 'secondary' : 'outline'} className="capitalize">{request.type}</Badge>
+                    </div>
+                    <CardDescription>@{request.username}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                    <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {request.email}</p>
+                    <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {request.phone}</p>
+                    {request.type === 'technician' && (
+                        <>
+                            {request.companyName && <p className="flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" /> {request.companyName}</p>}
+                            {request.specialization && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.specialization}</p>}
+                        </>
+                    )}
+                    {request.type === 'client' && (
+                        <>
+                            <p className="flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" /> {request.clientName}</p>
+                            {request.occupation && <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.occupation}</p>}
+                        </>
+                    )}
+                </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                    <Button variant="outline" size="icon" onClick={handleReject} disabled={isProcessing}>
+                        <X className="h-4 w-4" />
+                    </Button>
+                    <Button onClick={handleApprove} disabled={isProcessing}>
+                        {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                        <span className="ml-2">Approve</span>
+                    </Button>
+                </CardFooter>
+            </Card>
+
+            {approvedEngineer && (
+                 <AlertDialog open={!!approvedEngineer} onOpenChange={() => setApprovedEngineer(null)}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Technician Approved!</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Account for {approvedEngineer.firstName} has been created. Send them their login credentials.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <div className="my-4 p-4 bg-muted rounded-md text-sm space-y-2">
+                           <p><strong className="font-medium">Username:</strong> {approvedEngineer.username}</p>
+                           <p><strong className="font-medium">Password:</strong> {approvedEngineer.securityCode}</p>
+                        </div>
+                        <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                            <AlertDialogCancel onClick={() => setApprovedEngineer(null)}>Close</AlertDialogCancel>
+                            <a href={formatWhatsAppLink(approvedEngineer.phone, credentialMessage)} target="_blank" rel="noopener noreferrer">
+                                <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
+                            </a>
+                            <a href={`mailto:${approvedEngineer.email}?subject=Your%20Technician%20Account%20is%20Ready&body=${encodeURIComponent(credentialMessage)}`}>
+                                <Button className="w-full"><Mail className="mr-2 h-4 w-4" /> Send to Email</Button>
+                            </a>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            )}
+        </>
     );
 };
 
