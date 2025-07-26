@@ -87,7 +87,7 @@ export default function DashboardPage() {
     },
     {
       title: "Machine History",
-      description: "Manage machine repair history and schedules.",
+      description: "View repair history and maintenance logs.",
       href: "/maintenance",
       icon: <ListChecks className="w-8 h-8 text-primary" />,
     },
