@@ -84,7 +84,7 @@ export type Engineer = z.infer<typeof engineerFormSchema> & {
 export const technicianRegistrationRequestSchema = z.object({
   firstName: z.string().min(2, "First name is required."),
   lastName: z.string().min(2, "Last name is required."),
-  username: z.string().min(3, "Username must be at least 3 characters."),
+  username: z.string().min(1, "Username is required."),
   email: z.string().email("Invalid email address."),
   phone: z.string().min(5, "Phone number is required."),
   specialization: z.string().optional(),

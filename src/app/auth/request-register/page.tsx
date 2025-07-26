@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,6 @@ function TechnicianForm() {
             email: '', 
             phone: '', 
             specialization: '',
-            companyName: branding.text || 'SOLNA',
         },
     });
 
@@ -50,7 +49,8 @@ function TechnicianForm() {
     const onSubmit = async (data: TechnicianRequestValues) => {
         setIsSubmitting(true);
         try {
-            await addRequest({ ...data, type: 'technician' });
+            const fullUsername = `${data.username}@${branding.text.toLowerCase()}`;
+            await addRequest({ ...data, username: fullUsername, type: 'technician' });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request has been sent to an administrator for approval.',
@@ -73,11 +73,32 @@ function TechnicianForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder={`arifin@${branding.text.toLowerCase()}`} {...field} /></FormControl><FormDescription>e.g. arifin@{branding.text.toLowerCase()}</FormDescription><FormMessage /></FormItem>)} />
+                    <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Username</FormLabel>
+                            <FormControl>
+                                <div className="flex h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                                <Input
+                                    {...field}
+                                    type="text"
+                                    placeholder="arifin"
+                                    className="border-none h-full focus-visible:ring-0 focus-visible:ring-offset-0"
+                                />
+                                <span className="flex items-center pr-3 text-muted-foreground whitespace-nowrap">
+                                    @{branding.text.toLowerCase()}
+                                </span>
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., HVAC Specialist" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="companyName" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input readOnly {...field} className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
