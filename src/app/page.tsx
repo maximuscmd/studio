@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
@@ -68,7 +69,7 @@ export default function DashboardPage() {
      {
       title: "Job Report",
       description: "Manage and create service reports.",
-      href: "/report-data",
+      href: "/report-data/overview",
       icon: <FileText className="w-8 h-8 text-primary" />,
     },
      {
