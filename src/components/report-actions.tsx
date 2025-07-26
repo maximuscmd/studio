@@ -51,7 +51,11 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
        setIsLoading(true);
        try {
          for (const report of selectedReports) {
-           const folderId = await findOrCreateFolder(report.clientName);
+           const machineName = report.works?.[0]?.machineName;
+           let folderId: string | null = null;
+           if (machineName) {
+             folderId = await findOrCreateFolder(machineName);
+           }
            await setReportArchived(report.id, true, folderId);
          }
          toast({ title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` });
