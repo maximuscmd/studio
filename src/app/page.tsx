@@ -93,8 +93,8 @@ export default function DashboardPage() {
     },
      {
       title: "Registration Portal",
-      description: "Create new user accounts directly.",
-      href: "/auth/register",
+      description: "A portal for new users to request an account.",
+      href: "/auth/request-register",
       icon: <UserPlus className="w-8 h-8 text-primary" />,
     },
      {
