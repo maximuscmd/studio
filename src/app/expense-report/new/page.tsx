@@ -72,10 +72,10 @@ export default function NewExpenseReportPage() {
     defaultValues: {
       title: '',
       clientId: '',
-      engineerId: authenticatedTechnician?.id || '',
+      engineerId: '',
       engineerSignature: '',
       transactions: [],
-      ownerId: authenticatedTechnician?.id || '',
+      ownerId: '',
     },
   });
 
@@ -87,8 +87,7 @@ export default function NewExpenseReportPage() {
   });
 
   useEffect(() => {
-    // If a technician is logged in and not an admin, set their ID as the engineer.
-    // This will be the default and they won't be able to change it.
+    // If a non-admin technician is logged in, set their ID as the engineer.
     if (authenticatedTechnician && !isAdmin) {
         setValue('engineerId', authenticatedTechnician.id);
         setValue('ownerId', authenticatedTechnician.id);
@@ -114,7 +113,7 @@ export default function NewExpenseReportPage() {
       // Ensure ownerId is set from authenticated technician if applicable
       const reportDataWithOwner = {
         ...data,
-        ownerId: data.ownerId || authenticatedTechnician?.id,
+        ownerId: isAdmin ? data.engineerId : authenticatedTechnician?.id,
       };
 
       await addReport(reportDataWithOwner);
@@ -494,5 +493,7 @@ export default function NewExpenseReportPage() {
     </>
   );
 }
+
+    
 
     

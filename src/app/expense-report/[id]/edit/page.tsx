@@ -31,7 +31,7 @@ import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogOverlay, DialogPortal, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay, DialogPortal, DialogClose } from '@/components/ui/dialog';
 import { expenseReportFormSchema, type ExpenseReportFormValues } from '@/lib/schema';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -255,7 +255,7 @@ export default function EditExpenseReportPage() {
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
   const { reports, getReportById, updateReport, loading: reportsLoading } = useExpenseReports();
-  const { isAdmin } = useAuth();
+  const { authenticatedTechnician, isAdmin } = useAuth();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientDialog, setOpenClientDialog] = useState(false);
@@ -451,7 +451,7 @@ export default function EditExpenseReportPage() {
                     <DialogTrigger asChild>
                             <FormItem>
                             <FormLabel>Engineer</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!!authenticatedTechnician && !isAdmin}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>
@@ -569,5 +569,7 @@ export default function EditExpenseReportPage() {
     </>
   );
 }
+
+    
 
     
