@@ -174,6 +174,7 @@ export default function ReportArchivePage() {
   const { folders, loading: foldersLoading } = useFolders();
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
+  const router = useRouter();
   
   const loading = reportsLoading || foldersLoading;
 
@@ -221,11 +222,9 @@ export default function ReportArchivePage() {
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" asChild>
-                <Link href="/report-data">
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="sr-only">Back to Reports</span>
-                </Link>
+            <Button variant="outline" size="icon" onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back</span>
             </Button>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Data Archive</h1>
          </div>
