@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,13 @@ export default function GalleryPage() {
       event.target.value = '';
     }
   };
+  
+  // Cleanup object URLs when the component unmounts
+  useEffect(() => {
+    return () => {
+      importedFiles.forEach(file => URL.revokeObjectURL(file.url));
+    };
+  }, [importedFiles]);
 
   return (
     <main className="flex-1 p-6 md:p-8">
