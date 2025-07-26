@@ -12,6 +12,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { categories } from '@/lib/categories';
 import type { ExtractTransactionsOutput } from './extract-transactions-from-excel-flow';
+import pdf from 'pdf-parse';
 
 
 const ExtractFromPdfInputSchema = z.object({
@@ -68,9 +69,6 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    // Dynamically import pdf-parse only on the server inside the flow
-    const pdf = (await import('pdf-parse/lib/pdf-parse.js')).default;
-    
     // Convert data URI to buffer
     const base64Data = input.pdfDataUri.split(',')[1];
     const pdfBuffer = Buffer.from(base64Data, 'base64');

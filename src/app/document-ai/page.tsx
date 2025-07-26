@@ -69,14 +69,14 @@ export default function DocumentAiPage() {
             if (fileType.includes('pdf')) {
                 const pdfDataUri = await fileToDataUri(file);
                 result = await extractFromPdf({ pdfDataUri });
-            } else if (fileType.includes('spreadsheet') || fileType.includes('excel')) {
+            } else if (fileType.includes('spreadsheet') || fileType.includes('excel') || file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
                 const data = await file.arrayBuffer();
                 const workbook = xlsx.read(data, { type: 'buffer' });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
                 const json = xlsx.utils.sheet_to_json(worksheet);
                 result = await extractTransactionsFromExcel({ excelData: JSON.stringify(json) });
-            } else if (fileType.includes('word')) { // docx
+            } else if (fileType.includes('word') || file.name.endsWith('.docx')) {
                 const wordDataUri = await fileToDataUri(file);
                 result = await extractFromWord({ wordDataUri });
             } else {
@@ -224,4 +224,3 @@ export default function DocumentAiPage() {
         </main>
     );
 }
-
