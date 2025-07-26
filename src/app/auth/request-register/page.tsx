@@ -12,7 +12,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { technicianRegistrationRequestSchema, clientRegistrationRequestSchema } from '@/lib/schema';
-import { Loader2, ArrowLeft, Check, ChevronsUpDown } from 'lucide-react';
+import { Loader2, ArrowLeft, Check, ChevronsUpDown, Home } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useClients } from '@/contexts/client-context';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -20,6 +20,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from '@/lib/utils';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
 import { useBranding } from '@/contexts/branding-context';
+import { useAuth } from '@/contexts/auth-context';
 
 type TechnicianRequestValues = z.infer<typeof technicianRegistrationRequestSchema>;
 type ClientRequestValues = z.infer<typeof clientRegistrationRequestSchema>;
@@ -39,6 +40,7 @@ function TechnicianForm() {
             email: '', 
             phone: '', 
             specialization: '',
+            companyName: '',
         },
     });
 
@@ -98,7 +100,7 @@ function TechnicianForm() {
                         />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., Teknisi Listrik" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization (Optional)</FormLabel><FormControl><Input placeholder="e.g., Teknisi Listrik, Teknisi Mekanik, Operator" {...field} /></FormControl><FormMessage /></FormItem>)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -218,8 +220,19 @@ function ClientContactForm() {
 
 
 export default function RequestRegisterPage() {
+    const { isAdmin } = useAuth();
     return (
         <main className="flex min-h-screen flex-col items-center justify-center p-4">
+            {isAdmin && (
+               <div className="absolute top-4 right-4">
+                  <Button asChild variant="outline" size="icon">
+                    <Link href="/">
+                        <Home className="h-4 w-4" />
+                        <span className="sr-only">Home</span>
+                    </Link>
+                  </Button>
+               </div>
+            )}
             <Card className="w-full max-w-2xl">
                 <CardHeader>
                     <CardTitle className="text-2xl font-bold">Request Registration</CardTitle>
