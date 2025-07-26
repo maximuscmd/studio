@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 const contactPersonSchema = z.object({
@@ -99,6 +100,18 @@ export const clientRegistrationRequestSchema = z.object({
   email: z.string().email("Invalid email address."),
   phone: z.string().min(5, "Phone number is required."),
   occupation: z.string().min(2, "Your position/occupation is required."),
+});
+
+// New schema for client contact registration by an admin
+export const clientContactRegistrationSchema = z.object({
+    clientId: z.string().min(1, "Please select a client company."),
+    firstName: z.string().min(2, "First name is required."),
+    lastName: z.string().optional(),
+    username: z.string().min(3, "Username must be at least 3 characters."),
+    email: z.string().email("Invalid email address.").optional().or(z.literal('')),
+    phone: z.string().optional(),
+    occupation: z.string().optional(),
+    securityCode: z.string().min(4, "Security code must be at least 4 digits."),
 });
 
 
