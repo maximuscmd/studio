@@ -4,11 +4,11 @@
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, ListChecks, PlusCircle } from 'lucide-react';
+import { Home, ListChecks, PlusCircle, Archive } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 
 export default function ReportDataPage() {
-    const { authenticatedClient } = useAuth();
+    const { authenticatedClient, isAdmin } = useAuth();
     
     const allFeatures = [
         {
@@ -23,6 +23,13 @@ export default function ReportDataPage() {
           description: "View and manage all active service reports.",
           href: "/report-data/overview",
           icon: <ListChecks className="w-8 h-8 text-primary" />,
+        },
+        {
+          title: "Log Data",
+          description: "Halaman folder klien",
+          href: "/report-data/archive",
+          icon: <Archive className="w-8 h-8 text-primary" />,
+          hideForClient: !isAdmin,
         },
     ];
 
