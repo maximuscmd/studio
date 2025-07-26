@@ -45,7 +45,7 @@ export function PdfArchiveProvider({ children }: { children: ReactNode }) {
         createdAt: p.createdAt ? new Date(p.createdAt) : new Date(),
       }));
 
-      const sortedPdfs = parsedPdfs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      const sortedPdfs = parsedPdfs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setPdfs(sortedPdfs);
 
     } catch (error) {

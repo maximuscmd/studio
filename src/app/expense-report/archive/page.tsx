@@ -92,10 +92,14 @@ const PdfCard = ({ pdf }: { pdf: ArchivedPdf }) => {
                 </div>
             </CardHeader>
             <CardContent className="flex-grow">
-                 <Link href={`/expense-report/${pdf.sourceReport.id}`} className="text-sm flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
-                    <FolderOpen className="h-4 w-4" />
-                    Source: {pdf.sourceReport.title}
-                </Link>
+                 {pdf.sourceReport ? (
+                    <Link href={`/expense-report/${pdf.sourceReport.id}`} className="text-sm flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
+                        <FolderOpen className="h-4 w-4" />
+                        Source: {pdf.sourceReport.title}
+                    </Link>
+                 ) : (
+                    <span className="text-sm flex items-center gap-2 text-muted-foreground italic">No source report linked</span>
+                 )}
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                 <Button variant="secondary" size="sm" asChild>
