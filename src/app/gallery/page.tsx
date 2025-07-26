@@ -6,14 +6,30 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, Upload, FileText } from 'lucide-react';
+import { Home, Upload, FileText, FileSpreadsheet, FileWord, FileType2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ImportedFile {
   name: string;
   type: string;
-  url: string; 
+  url: string;
   isImage: boolean;
+}
+
+const getFileIcon = (fileType: string): React.ReactNode => {
+    if (fileType.startsWith('image/')) {
+        return null; // Images will be rendered directly
+    }
+    if (fileType === 'application/pdf') {
+        return <FileType2 className="h-12 w-12 text-destructive" />;
+    }
+    if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || fileType === 'application/msword') {
+        return <FileWord className="h-12 w-12 text-blue-600" />;
+    }
+    if (fileType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || fileType === 'application/vnd.ms-excel') {
+        return <FileSpreadsheet className="h-12 w-12 text-green-600" />;
+    }
+    return <FileText className="h-12 w-12 text-muted-foreground" />;
 }
 
 export default function GalleryPage() {
@@ -81,24 +97,33 @@ export default function GalleryPage() {
         </CardHeader>
         <CardContent>
           {importedFiles.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {importedFiles.map((file, index) => (
-                <div key={index} className="group relative aspect-square flex flex-col items-center justify-center border rounded-md p-2 gap-2 text-center">
-                  {file.isImage ? (
-                    <Image 
-                      src={file.url}
-                      alt={file.name} 
-                      fill
-                      className="rounded-md object-cover"
-                      onLoad={() => URL.revokeObjectURL(file.url)} // Revoke object URL after image loads to free memory
-                    />
-                  ) : (
-                    <FileText className="h-12 w-12 text-muted-foreground" />
-                  )}
-                  <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 truncate group-hover:whitespace-normal">
-                    {file.name}
+                <a 
+                    key={index}
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group relative flex flex-col items-center justify-center border rounded-lg p-2 gap-2 text-center aspect-square hover:bg-accent transition-colors"
+                >
+                  <div className="flex-grow flex items-center justify-center">
+                    {file.isImage ? (
+                      <Image 
+                        src={file.url}
+                        alt={file.name} 
+                        width={150}
+                        height={150}
+                        className="max-h-full max-w-full object-contain rounded-md"
+                        onLoad={() => URL.revokeObjectURL(file.url)} // Revoke object URL after image loads to free memory
+                      />
+                    ) : (
+                      getFileIcon(file.type)
+                    )}
                   </div>
-                </div>
+                  <p className="text-xs text-muted-foreground w-full truncate" title={file.name}>
+                    {file.name}
+                  </p>
+                </a>
               ))}
             </div>
           ) : (
