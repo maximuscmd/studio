@@ -81,125 +81,126 @@ export default function MaintenanceHistoryPage() {
                     <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">History</h1>
                 </div>
             </div>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Riwayat Pekerjaan & Kerusakan</CardTitle>
-                    <CardDescription>
-                       Daftar semua pekerjaan perbaikan dan perawatan yang tercatat di dalam Job Report.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="relative mb-6">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                        type="text"
-                        placeholder="Cari berdasarkan klien, mesin, atau engineer..."
-                        className="pl-8 w-full sm:w-96"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    <div className="overflow-x-auto">
-                        <div className="border rounded-lg min-w-[1200px]">
-                            {/* Header */}
-                            <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center rounded-t-lg">
-                                <div className="flex items-center gap-2"><Building className="h-4 w-4" />Perusahaan</div>
-                                <div className="flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
-                                <div className="flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
-                                <div className="flex items-center gap-2"><FileText className="h-4 w-4" />Kerusakan</div>
-                                <div className="w-24 text-center">Aksi</div>
-                            </div>
-                            {/* Body */}
-                            <div>
-                                {filteredWorkEntries.length === 0 ? (
-                                    <div className="text-center py-12 text-muted-foreground">
-                                        {searchQuery ? 'Tidak ada riwayat yang cocok.' : 'Tidak ada riwayat perawatan.'}
-                                    </div>
-                                ) : (
-                                    filteredWorkEntries.map((work) => (
-                                        <div key={work.id} className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b last:border-b-0 odd:bg-white even:bg-muted/50 hover:bg-accent/50 transition-colors">
-                                            <div className="font-medium text-foreground truncate">{work.clientName}</div>
-                                            <div className="truncate">{work.machineName || 'N/A'}</div>
-                                            <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
-                                            <div className="text-muted-foreground truncate">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
-                                            <div className="w-24 text-center">
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" size="sm" onClick={() => setSelectedWork(work)}>
-                                                        Detail
-                                                    </Button>
-                                                </DialogTrigger>
-                                            </div>
+             <Dialog>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Riwayat Pekerjaan & Kerusakan</CardTitle>
+                        <CardDescription>
+                        Daftar semua pekerjaan perbaikan dan perawatan yang tercatat di dalam Job Report.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="relative mb-6">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                            type="text"
+                            placeholder="Cari berdasarkan klien, mesin, atau engineer..."
+                            className="pl-8 w-full sm:w-96"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <div className="overflow-x-auto">
+                            <div className="border rounded-lg min-w-[1200px]">
+                                {/* Header */}
+                                <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center rounded-t-lg">
+                                    <div className="flex items-center gap-2"><Building className="h-4 w-4" />Perusahaan</div>
+                                    <div className="flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
+                                    <div className="flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
+                                    <div className="flex items-center gap-2"><FileText className="h-4 w-4" />Kerusakan</div>
+                                    <div className="w-24 text-center">Aksi</div>
+                                </div>
+                                {/* Body */}
+                                <div>
+                                    {filteredWorkEntries.length === 0 ? (
+                                        <div className="text-center py-12 text-muted-foreground">
+                                            {searchQuery ? 'Tidak ada riwayat yang cocok.' : 'Tidak ada riwayat perawatan.'}
                                         </div>
-                                    ))
-                                )}
+                                    ) : (
+                                        filteredWorkEntries.map((work) => (
+                                            <div key={work.id} className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b last:border-b-0 odd:bg-white even:bg-muted/50 hover:bg-accent/50 transition-colors">
+                                                <div className="font-medium text-foreground truncate">{work.clientName}</div>
+                                                <div className="truncate">{work.machineName || 'N/A'}</div>
+                                                <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
+                                                <div className="text-muted-foreground truncate">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
+                                                <div className="w-24 text-center">
+                                                    <DialogTrigger asChild>
+                                                        <Button variant="outline" size="sm" onClick={() => setSelectedWork(work)}>
+                                                            Detail
+                                                        </Button>
+                                                    </DialogTrigger>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
 
-            <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
-                {selectedWork && (
-                    <>
-                        <DialogHeader>
-                            <DialogTitle className="text-2xl">Detail Pekerjaan & Penanganan</DialogTitle>
-                            <DialogDescription>
-                                Pekerjaan pada: {safeFormatDate(selectedWork.date, 'PPP')} untuk {selectedWork.clientName}
-                            </DialogDescription>
-                             <Button asChild variant="outline" size="sm" className="absolute top-4 right-16">
-                                <Link href={`/report-data/${selectedWork.reportId}`}>
-                                    <FileText className="h-4 w-4 mr-2" />Lihat Laporan Lengkap
-                                </Link>
-                            </Button>
-                        </DialogHeader>
-                        <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-                            <Card className="bg-muted/30">
-                                <CardContent className="space-y-4 pt-6">
-                                {selectedWork.activities.map((activity, actIndex) => (
-                                    <div key={actIndex} className="p-4 border rounded-md bg-background">
-                                        <div className="flex justify-between items-center text-sm mb-2">
-                                            <p className="font-semibold">Aktivitas #{actIndex + 1}</p>
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Clock className="h-4 w-4" />
-                                                <span>{activity.startTime} - {activity.endTime} ({activity.totalTime})</span>
+                <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
+                    {selectedWork && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle className="text-2xl">Detail Pekerjaan & Penanganan</DialogTitle>
+                                <DialogDescription>
+                                    Pekerjaan pada: {safeFormatDate(selectedWork.date, 'PPP')} untuk {selectedWork.clientName}
+                                </DialogDescription>
+                                <Button asChild variant="outline" size="sm" className="absolute top-4 right-16">
+                                    <Link href={`/report-data/${selectedWork.reportId}`}>
+                                        <FileText className="h-4 w-4 mr-2" />Lihat Laporan Lengkap
+                                    </Link>
+                                </Button>
+                            </DialogHeader>
+                            <div className="flex-grow overflow-y-auto pr-4 -mr-4">
+                                <Card className="bg-muted/30">
+                                    <CardContent className="space-y-4 pt-6">
+                                    {selectedWork.activities.map((activity, actIndex) => (
+                                        <div key={actIndex} className="p-4 border rounded-md bg-background">
+                                            <div className="flex justify-between items-center text-sm mb-2">
+                                                <p className="font-semibold">Aktivitas #{actIndex + 1}</p>
+                                                <div className="flex items-center gap-2 text-muted-foreground">
+                                                    <Clock className="h-4 w-4" />
+                                                    <span>{activity.startTime} - {activity.endTime} ({activity.totalTime})</span>
+                                                </div>
                                             </div>
-                                        </div>
-                                        <p className="whitespace-pre-wrap text-sm text-foreground/80 mb-4">{activity.content}</p>
-                                        {activity.attachments && activity.attachments.length > 0 && (
-                                            <>
-                                            <Separator className="my-2"/>
-                                            <p className="text-sm font-semibold mb-2">Lampiran</p>
-                                            <div className="flex flex-wrap gap-2">
-                                                {activity.attachments.map((att, attIndex) => (
-                                                    <div key={attIndex} className="relative group w-24 flex-shrink-0">
-                                                        <a href={att.url} target="_blank" rel="noopener noreferrer">
-                                                            {att.type.startsWith('image/') ? (
-                                                                <Image src={att.url} alt={att.name} width={80} height={80} className="rounded-md object-cover border"/>
-                                                            ) : (
-                                                                <div className="w-20 h-20 bg-muted flex items-center justify-center rounded-md border">
-                                                                    <Paperclip className="h-8 w-8 text-muted-foreground"/>
+                                            <p className="whitespace-pre-wrap text-sm text-foreground/80 mb-4">{activity.content}</p>
+                                            {activity.attachments && activity.attachments.length > 0 && (
+                                                <>
+                                                <Separator className="my-2"/>
+                                                <p className="text-sm font-semibold mb-2">Lampiran</p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {activity.attachments.map((att, attIndex) => (
+                                                        <div key={attIndex} className="relative group w-24 flex-shrink-0">
+                                                            <a href={att.url} target="_blank" rel="noopener noreferrer">
+                                                                {att.type.startsWith('image/') ? (
+                                                                    <Image src={att.url} alt={att.name} width={80} height={80} className="rounded-md object-cover border"/>
+                                                                ) : (
+                                                                    <div className="w-20 h-20 bg-muted flex items-center justify-center rounded-md border">
+                                                                        <Paperclip className="h-8 w-8 text-muted-foreground"/>
+                                                                    </div>
+                                                                )}
+                                                            </a>
+                                                            {att.comment && (
+                                                                <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] p-1 text-center opacity-0 group-hover:opacity-100 transition-opacity rounded-b-md">
+                                                                    {att.comment}
                                                                 </div>
                                                             )}
-                                                        </a>
-                                                        {att.comment && (
-                                                            <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] p-1 text-center opacity-0 group-hover:opacity-100 transition-opacity rounded-b-md">
-                                                                {att.comment}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            </>
-                                        )}
-                                    </div>
-                                ))}
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </>
-                )}
-            </DialogContent>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                </>
+                                            )}
+                                        </div>
+                                    ))}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }
-
