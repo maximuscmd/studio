@@ -91,12 +91,6 @@ export default function DashboardPage() {
       href: "/maintenance",
       icon: <ListChecks className="w-8 h-8 text-primary" />,
     },
-    {
-      title: "General Collection",
-      description: "View the general collection.",
-      href: "/gallery",
-      icon: <ImageIcon className="w-8 h-8 text-primary" />,
-    },
      {
       title: "System",
       description: "Manage system settings and data.",

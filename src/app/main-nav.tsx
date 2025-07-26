@@ -30,7 +30,6 @@ export function MainNav() {
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data', label: 'Job Report' },
     { href: '/expense-report', label: 'Expense Report' },
-    { href: '/gallery', label: 'General Collection' },
   ];
   
   const technicianNavLinks = [
