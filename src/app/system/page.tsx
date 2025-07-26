@@ -29,10 +29,12 @@ import { useExpenseReports } from '@/contexts/expense-report-context';
 import { usePdfArchive } from '@/contexts/pdf-archive-context';
 import { useFolders } from '@/contexts/folder-context';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
+import { useEngineers } from '@/contexts/engineer-context';
 import { safeFormatDate } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const dataTypes = [
+    { id: 'engineers', label: 'Engineers', prefix: 'engineer-' },
     { id: 'jobReports', label: 'Job Reports', prefix: 'report-' },
     { id: 'expenseReports', label: 'Expense Reports', prefix: 'expense-report-' },
     { id: 'archivedPdfs', label: 'Archived PDFs', prefix: 'archived-pdf-' },
@@ -58,16 +60,18 @@ export default function SystemPage() {
     const { pdfs, loading: pdfsLoading } = usePdfArchive();
     const { folders, loading: foldersLoading } = useFolders();
     const { requests, loading: requestsLoading } = useRegistrationRequests();
+    const { engineers, loading: engineersLoading } = useEngineers();
     
     const dataSources = useMemo(() => ({
+        engineers,
         jobReports,
         expenseReports,
         archivedPdfs: pdfs,
         folders,
         registrationRequests: requests,
-    }), [jobReports, expenseReports, pdfs, folders, requests]);
+    }), [engineers, jobReports, expenseReports, pdfs, folders, requests]);
 
-    const isDataLoading = jobReportsLoading || expenseReportsLoading || pdfsLoading || foldersLoading || requestsLoading;
+    const isDataLoading = jobReportsLoading || expenseReportsLoading || pdfsLoading || foldersLoading || requestsLoading || engineersLoading;
 
     const handleCategoryCheckboxChange = (dataTypeId: DataType, checked: boolean) => {
         setSelectedItems(prev => {
@@ -157,7 +161,7 @@ export default function SystemPage() {
                     <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />System Data Management</CardTitle>
                     <CardDescription>
                         Select specific data types or individual items to clear from the application storage. This action is permanent and cannot be undone. 
-                        Master data (Clients, Engineers, Branding) will not be affected.
+                        Master data (Clients, Branding) will not be affected.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -206,7 +210,7 @@ export default function SystemPage() {
                                                                             onCheckedChange={(checked) => handleItemCheckboxChange(dataType.id, item.id, !!checked)}
                                                                         />
                                                                         <Label htmlFor={`${dataType.id}-${item.id}`} className="cursor-pointer">
-                                                                            {item.title || item.name || `Request by ${item.firstName}`}
+                                                                            {item.title || item.name || `${item.firstName} ${item.lastName || ''}` || `Request by ${item.firstName}`}
                                                                         </Label>
                                                                     </div>
                                                                     <span>{safeFormatDate(item.createdAt, 'dd-MMM-yyyy')}</span>
