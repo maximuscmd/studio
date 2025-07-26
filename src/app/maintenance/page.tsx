@@ -27,7 +27,7 @@ export default function MaintenancePage() {
                             <span className="sr-only">Home</span>
                         </Button>
                     </Link>
-                    <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Perbaikan & Perawatan</h1>
+                    <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">History</h1>
                 </div>
                  <Button asChild>
                     <Link href="/report-data/new">
