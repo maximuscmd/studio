@@ -97,9 +97,9 @@ export default function MaintenanceHistoryPage() {
              <Dialog>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Riwayat Pekerjaan & Kerusakan</CardTitle>
+                        <CardTitle>Work & Damage History</CardTitle>
                         <CardDescription>
-                        Daftar semua pekerjaan perbaikan dan perawatan yang tercatat, dikelompokkan berdasarkan perusahaan klien.
+                            A list of all recorded repair and maintenance jobs, grouped by client company.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
