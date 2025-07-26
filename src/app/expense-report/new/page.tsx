@@ -220,7 +220,7 @@ export default function NewExpenseReportPage() {
                     <DialogTrigger asChild>
                             <FormItem>
                             <FormLabel>Engineer</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
+                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!!authenticatedTechnician && !isAdmin}>
                                 {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
                             </Button>
                         </FormItem>
@@ -494,3 +494,5 @@ export default function NewExpenseReportPage() {
     </>
   );
 }
+
+    
