@@ -110,10 +110,11 @@ export default function NewExpenseReportPage() {
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
     try {
-      // Ensure ownerId is set from authenticated technician if applicable
+      // Ensure ownerId is set. If admin is creating, owner is the selected engineer.
+      // If technician is creating, owner is themselves.
       const reportDataWithOwner = {
         ...data,
-        ownerId: (isAdmin || !authenticatedTechnician) ? data.engineerId : authenticatedTechnician?.id,
+        ownerId: isAdmin ? data.engineerId : authenticatedTechnician?.id,
       };
 
       await addReport(reportDataWithOwner);
@@ -122,14 +123,14 @@ export default function NewExpenseReportPage() {
         description: `The report "${data.title}" has been successfully added.`,
         action: (
           <Button variant="outline" size="sm" asChild>
-            <Link href="/expense-report">
+            <Link href="/expense-report/overview">
               <Eye className="mr-2 h-4 w-4" />
               View List
             </Link>
           </Button>
         ),
       });
-      reset(); 
+      router.push('/expense-report/overview');
     } catch (error) {
       toast({
         title: 'Error Adding Report',

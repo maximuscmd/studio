@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 
 export default function ReportOverviewPage() {
   const { reports, loading } = useReports();
-  const { isAdmin, authenticatedTechnician } = useAuth();
+  const { isAdmin, authenticatedTechnician, authenticatedClient } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -35,13 +35,21 @@ export default function ReportOverviewPage() {
 
   const filteredAndSearchedReports = useMemo(() => {
     let activeReports = reports.filter(r => !r.isArchived);
+
+    // Filter for clients
+    if (authenticatedClient) {
+        activeReports = activeReports.filter(report => report.client?.id === authenticatedClient.client.id);
+    }
+
     if (searchQuery) {
         activeReports = activeReports.filter(report => 
-            report.client?.code?.toLowerCase().includes(searchQuery.toLowerCase())
+            report.client?.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            report.clientName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            report.title?.toLowerCase().includes(searchQuery.toLowerCase())
         );
     }
     return activeReports;
-  }, [reports, searchQuery]);
+  }, [reports, searchQuery, authenticatedClient]);
 
   const renderLoadingSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -88,36 +96,38 @@ export default function ReportOverviewPage() {
               <CardTitle>Active Reports</CardTitle>
               <CardDescription>Manage your active service reports here.</CardDescription>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-                {canPerformBulkActions && selectedReports.length > 0 ? (
-                  <ReportActions 
-                    selectedReports={selectedReports}
-                    onActionComplete={clearSelection}
-                    context="active"
-                  />
-                ) : (
-                  <>
-                    <Button asChild>
-                        <Link href="/report-data/archive">
-                            <Archive className="mr-2 h-4 w-4" />
-                            Archive
+             {canPerformBulkActions && (
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                    {selectedReports.length > 0 ? (
+                    <ReportActions 
+                        selectedReports={selectedReports}
+                        onActionComplete={clearSelection}
+                        context="active"
+                    />
+                    ) : (
+                    <>
+                        <Button asChild>
+                            <Link href="/report-data/archive">
+                                <Archive className="mr-2 h-4 w-4" />
+                                Archive
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                        <Link href="/report-data/new">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Report
                         </Link>
-                    </Button>
-                    <Button asChild>
-                      <Link href="/report-data/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        New Report
-                      </Link>
-                    </Button>
-                  </>
-                )}
-            </div>
+                        </Button>
+                    </>
+                    )}
+                </div>
+            )}
           </div>
            <div className="relative mt-4">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search by client code..."
+              placeholder="Search by client code, name, title..."
               className="pl-8 w-full sm:w-64"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -130,7 +140,7 @@ export default function ReportOverviewPage() {
           ) : filteredAndSearchedReports.length === 0 ? (
             <div className="text-center py-12">
                 <p className="text-muted-foreground">
-                  {searchQuery ? 'No reports found for this client code.' : 'No active reports. Check the archive or create a new one.'}
+                  {searchQuery ? 'No reports found for your search.' : 'No active reports. Check the archive or create a new one.'}
                 </p>
             </div>
           ) : (
