@@ -36,7 +36,8 @@ export default function MaintenanceHistoryPage() {
         const lowercasedQuery = searchQuery.toLowerCase();
         return allWorkEntries.filter(work => 
             work.clientName?.toLowerCase().includes(lowercasedQuery) ||
-            work.machineName?.toLowerCase().includes(lowercasedQuery)
+            work.machineName?.toLowerCase().includes(lowercasedQuery) ||
+            work.engineer.firstName?.toLowerCase().includes(lowercasedQuery)
         );
     }, [allWorkEntries, searchQuery]);
     
@@ -90,7 +91,7 @@ export default function MaintenanceHistoryPage() {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                         type="text"
-                        placeholder="Cari berdasarkan nama klien atau mesin..."
+                        placeholder="Cari berdasarkan klien, mesin, atau engineer..."
                         className="pl-8 w-full sm:w-96"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -106,26 +107,29 @@ export default function MaintenanceHistoryPage() {
                             filteredWorkEntries.map((work) => (
                                 <Collapsible key={work.id} className="border rounded-lg">
                                     <CollapsibleTrigger className="w-full p-4 hover:bg-muted/50 transition-colors">
-                                        <div className="flex justify-between items-center w-full text-left">
-                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
+                                        <div className="flex justify-between items-start w-full text-left">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 flex-1 text-sm">
                                                 <div className="flex items-center gap-2" title="Klien">
-                                                    <Building className="h-4 w-4 text-muted-foreground" />
+                                                    <Building className="h-4 w-4 text-muted-foreground shrink-0" />
                                                     <span className="font-medium">{work.clientName}</span>
                                                 </div>
                                                 <div className="flex items-center gap-2" title="Mesin">
-                                                    <HardHat className="h-4 w-4 text-muted-foreground" />
+                                                    <HardHat className="h-4 w-4 text-muted-foreground shrink-0" />
                                                     <span>{work.machineName || 'N/A'}</span>
                                                 </div>
-                                                <div className="flex items-center gap-2" title="Tanggal">
-                                                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                                                    <span>{safeFormatDate(work.date, 'dd MMM yyyy')}</span>
-                                                </div>
                                                 <div className="flex items-center gap-2" title="Teknisi">
-                                                    <User className="h-4 w-4 text-muted-foreground" />
-                                                    <span>{work.engineer.firstName}</span>
+                                                    <User className="h-4 w-4 text-muted-foreground shrink-0" />
+                                                    <span>{work.engineer.firstName} {work.engineer.lastName}</span>
+                                                </div>
+                                                <div className="flex items-start gap-2 md:col-span-2" title="Kerusakan/Pekerjaan">
+                                                    <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                                                    <p className="line-clamp-2 text-muted-foreground">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</p>
                                                 </div>
                                             </div>
-                                            <ChevronsUpDown className="h-4 w-4 ml-4 shrink-0" />
+                                            <div className="flex flex-col items-center ml-4">
+                                                <ChevronsUpDown className="h-4 w-4 shrink-0" />
+                                                <span className="text-xs text-muted-foreground mt-1">{safeFormatDate(work.date, 'dd/MM/yy')}</span>
+                                            </div>
                                         </div>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent className="p-4 pt-0">
