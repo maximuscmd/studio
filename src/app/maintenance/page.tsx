@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, Search, Building, HardHat, User, FileText, Paperclip, Clock, ChevronsUpDown } from 'lucide-react';
+import { Home, Search, Building, HardHat, User, FileText, Paperclip, Clock, Folder } from 'lucide-react';
 import { useReports } from '@/contexts/report-context';
 import { safeFormatDate } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import type { Work } from '@/lib/schema';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Badge } from '@/components/ui/badge';
 
 export default function MaintenanceHistoryPage() {
     const { reports, loading } = useReports();
@@ -43,6 +45,17 @@ export default function MaintenanceHistoryPage() {
         );
     }, [allWorkEntries, searchQuery]);
     
+    const groupedWorkEntries = useMemo(() => {
+        return filteredWorkEntries.reduce((acc, work) => {
+            const clientName = work.clientName || 'Uncategorized';
+            if (!acc[clientName]) {
+                acc[clientName] = [];
+            }
+            acc[clientName].push(work);
+            return acc;
+        }, {} as Record<string, typeof filteredWorkEntries>);
+    }, [filteredWorkEntries]);
+
     if (loading) {
         return (
             <main className="flex-1 p-6 md:p-8">
@@ -86,7 +99,7 @@ export default function MaintenanceHistoryPage() {
                     <CardHeader>
                         <CardTitle>Riwayat Pekerjaan & Kerusakan</CardTitle>
                         <CardDescription>
-                        Daftar semua pekerjaan perbaikan dan perawatan yang tercatat di dalam Job Report.
+                        Daftar semua pekerjaan perbaikan dan perawatan yang tercatat, dikelompokkan berdasarkan perusahaan klien.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -100,42 +113,58 @@ export default function MaintenanceHistoryPage() {
                             onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
-                        <div className="overflow-x-auto">
-                            <div className="border rounded-lg min-w-[1200px]">
-                                {/* Header */}
-                                <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center rounded-t-lg">
-                                    <div className="flex items-center gap-2"><Building className="h-4 w-4" />Perusahaan</div>
-                                    <div className="flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
-                                    <div className="flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
-                                    <div className="flex items-center gap-2"><FileText className="h-4 w-4" />Kerusakan</div>
-                                    <div className="w-24 text-center">Aksi</div>
-                                </div>
-                                {/* Body */}
-                                <div>
-                                    {filteredWorkEntries.length === 0 ? (
-                                        <div className="text-center py-12 text-muted-foreground">
-                                            {searchQuery ? 'Tidak ada riwayat yang cocok.' : 'Tidak ada riwayat perawatan.'}
+
+                        <Accordion type="multiple" className="w-full">
+                          {Object.entries(groupedWorkEntries).length > 0 ? (
+                            Object.entries(groupedWorkEntries).map(([clientName, works]) => (
+                                <AccordionItem value={clientName} key={clientName}>
+                                    <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-md">
+                                        <div className="flex items-center gap-3">
+                                            <Folder className="h-5 w-5 text-primary" />
+                                            <span className="font-semibold text-foreground">{clientName}</span>
+                                            <Badge variant="secondary">{works.length} item{works.length > 1 ? 's' : ''}</Badge>
                                         </div>
-                                    ) : (
-                                        filteredWorkEntries.map((work) => (
-                                            <div key={work.id} className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b last:border-b-0 odd:bg-white even:bg-muted/50 hover:bg-accent/50 transition-colors">
-                                                <div className="font-medium text-foreground truncate">{work.clientName}</div>
-                                                <div className="truncate">{work.machineName || 'N/A'}</div>
-                                                <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
-                                                <div className="text-muted-foreground truncate">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
-                                                <div className="w-24 text-center">
-                                                    <DialogTrigger asChild>
-                                                        <Button variant="outline" size="sm" onClick={() => setSelectedWork(work)}>
-                                                            Detail
-                                                        </Button>
-                                                    </DialogTrigger>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        <div className="overflow-x-auto py-2 px-4">
+                                            <div className="border rounded-lg min-w-[1100px]">
+                                                {/* Header */}
+                                                <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 font-semibold p-3 bg-muted text-sm text-left items-center rounded-t-lg">
+                                                    <div className="flex items-center gap-2"><HardHat className="h-4 w-4" />Mesin</div>
+                                                    <div className="flex items-center gap-2"><Calendar className="h-4 w-4" />Tanggal</div>
+                                                    <div className="flex items-center gap-2"><User className="h-4 w-4" />Engineer</div>
+                                                    <div className="flex items-center gap-2"><FileText className="h-4 w-4" />Kerusakan</div>
+                                                    <div className="w-24 text-center">Aksi</div>
+                                                </div>
+                                                {/* Body */}
+                                                <div>
+                                                {works.map((work) => (
+                                                    <div key={work.id} className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b last:border-b-0 odd:bg-white even:bg-muted/50 hover:bg-accent/50 transition-colors">
+                                                        <div className="font-medium text-foreground truncate">{work.machineName || 'N/A'}</div>
+                                                        <div className="truncate">{safeFormatDate(work.date, 'dd MMM yyyy')}</div>
+                                                        <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
+                                                        <div className="text-muted-foreground truncate">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
+                                                        <div className="w-24 text-center">
+                                                            <DialogTrigger asChild>
+                                                                <Button variant="outline" size="sm" onClick={() => setSelectedWork(work)}>
+                                                                    Detail
+                                                                </Button>
+                                                            </DialogTrigger>
+                                                        </div>
+                                                    </div>
+                                                ))}
                                                 </div>
                                             </div>
-                                        ))
-                                    )}
-                                </div>
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))
+                          ) : (
+                             <div className="text-center py-12 text-muted-foreground">
+                                {searchQuery ? 'Tidak ada riwayat yang cocok.' : 'Tidak ada riwayat perawatan.'}
                             </div>
-                        </div>
+                          )}
+                        </Accordion>
                     </CardContent>
                 </Card>
 
