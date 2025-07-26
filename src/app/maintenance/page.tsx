@@ -10,12 +10,6 @@ export default function MaintenancePage() {
     
     const features = [
         {
-          title: "Jadwal Perbaikan",
-          description: "Lihat dan kelola jadwal perbaikan dan perawatan mendatang.",
-          href: "/maintenance/schedule",
-          icon: <CalendarClock className="w-8 h-8 text-primary" />,
-        },
-        {
           title: "Riwayat Perawatan",
           description: "Akses riwayat semua pekerjaan perbaikan dan perawatan dari Job Report.",
           href: "/maintenance/history",
