@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Home, Search, Building, HardHat, User, FileText, Paperclip, Clock, Folder } from 'lucide-react';
+import { Home, Search, Building, HardHat, User, FileText, Paperclip, Clock, Folder, Calendar } from 'lucide-react';
 import { useReports } from '@/contexts/report-context';
 import { safeFormatDate } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
