@@ -116,10 +116,10 @@ export default function MaintenanceHistoryPage() {
                                 {filteredWorkEntries.map((work) => (
                                     <Collapsible key={work.id} className="group odd:bg-white even:bg-muted/50">
                                         <div className="grid grid-cols-[2fr,1.5fr,1.5fr,3fr,auto] gap-4 text-sm items-start p-3 border-b border-border/50">
-                                            <div className="font-medium text-foreground">{work.clientName}</div>
-                                            <div>{work.machineName || 'N/A'}</div>
-                                            <div>{work.engineer.firstName} {work.engineer.lastName}</div>
-                                            <div className="text-muted-foreground">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
+                                            <div className="font-medium text-foreground truncate">{work.clientName}</div>
+                                            <div className="truncate">{work.machineName || 'N/A'}</div>
+                                            <div className="truncate">{work.engineer.firstName} {work.engineer.lastName}</div>
+                                            <div className="text-muted-foreground truncate">{work.activities[0]?.content || 'Tidak ada deskripsi.'}</div>
                                             <CollapsibleTrigger asChild>
                                                  <Button variant="ghost" size="icon" className="h-8 w-8">
                                                     <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180 transition-transform" />
