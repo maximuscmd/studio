@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
@@ -119,25 +119,25 @@ export default function MaintenanceHistoryPage() {
                                     </TableRow>
                                 ) : (
                                     filteredWorkEntries.map((work, index) => (
-                                       <Collapsible asChild key={`${work.reportId}-${index}`} open={openCollapsibles[`${work.reportId}-${index}`] || false} onOpenChange={() => toggleCollapsible(`${work.reportId}-${index}`)}>
-                                         <React.Fragment>
-                                            <TableRow className="cursor-pointer hover:bg-muted/50">
+                                       <React.Fragment key={`${work.reportId}-${index}`}>
+                                            <TableRow>
                                                 <TableCell className="font-medium flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" />{work.clientName}</TableCell>
                                                 <TableCell><HardHat className="h-4 w-4 text-muted-foreground inline mr-2" />{work.machineName || 'N/A'}</TableCell>
                                                 <TableCell><Calendar className="h-4 w-4 text-muted-foreground inline mr-2" />{safeFormatDate(work.date, 'dd MMM yyyy')}</TableCell>
                                                 <TableCell><User className="h-4 w-4 text-muted-foreground inline mr-2" />{work.engineer.firstName}</TableCell>
                                                 <TableCell className="text-right">
                                                     <CollapsibleTrigger asChild>
-                                                        <Button variant="ghost" size="sm">
+                                                        <Button variant="ghost" size="sm" onClick={() => toggleCollapsible(`${work.reportId}-${index}`)}>
                                                             Detail
                                                             <ChevronsUpDown className="h-4 w-4 ml-2" />
                                                         </Button>
                                                     </CollapsibleTrigger>
                                                 </TableCell>
                                             </TableRow>
-                                            <CollapsibleContent asChild>
-                                                <TableRow>
-                                                    <TableCell colSpan={5} className="p-0">
+                                            <Collapsible asChild open={openCollapsibles[`${work.reportId}-${index}`] || false}>
+                                            <TableRow>
+                                                <TableCell colSpan={5} className="p-0">
+                                                    <CollapsibleContent>
                                                         <div className="p-4 bg-muted/50 space-y-4">
                                                             <div className="flex justify-between items-center">
                                                                 <h4 className="font-semibold">Detail Pekerjaan & Penanganan</h4>
@@ -184,11 +184,11 @@ export default function MaintenanceHistoryPage() {
                                                                 </div>
                                                             ))}
                                                         </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            </CollapsibleContent>
-                                         </React.Fragment>
-                                       </Collapsible>
+                                                    </CollapsibleContent>
+                                                </TableCell>
+                                            </TableRow>
+                                            </Collapsible>
+                                       </React.Fragment>
                                     ))
                                 )}
                             </TableBody>
