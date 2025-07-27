@@ -69,6 +69,7 @@ import {
   Loader2,
   Eye,
   Edit,
+  ShieldAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -730,6 +731,7 @@ export default function EditReportPage() {
     isOpen: false,
     workIndex: null,
   });
+  const [isReportSigned, setIsReportSigned] = useState(false);
 
   const form = useForm<ReportFormValues>({
     resolver: zodResolver(reportFormSchema),
@@ -782,61 +784,21 @@ export default function EditReportPage() {
     const foundReport = reports.find((r) => r.id === reportId);
     if (foundReport) {
       setReport(foundReport);
+      
+      const signedByClient = foundReport.approvals?.some(a => !!a.signature);
+      setIsReportSigned(signedByClient);
+
       const reportDate =
         foundReport.date instanceof Date
           ? foundReport.date
           : new Date(foundReport.date);
       const sanitizedReport = {
-        title: foundReport.title || '',
-        reportCode: foundReport.reportCode || '',
+        ...foundReport,
         date: reportDate,
-        clientName: foundReport.clientName || '',
-        signature: foundReport.signature || '',
-        approvals:
-          foundReport.approvals && foundReport.approvals.length > 0
-            ? foundReport.approvals.map((a) => ({
-                signature: a.signature || '',
-                name: a.name || '',
-                position: a.position || '',
-              }))
-            : [],
-        works:
-          foundReport.works && foundReport.works.length > 0
-            ? foundReport.works.map((w) => ({
-                date: w.date instanceof Date ? w.date : new Date(w.date),
-                machineName: w.machineName || '',
-                engineer: {
-                  firstName: w.engineer?.firstName || '',
-                  lastName: w.engineer?.lastName || '',
-                  specialization: w.engineer?.specialization || '',
-                },
-                activities:
-                  w.activities?.map((act) => ({
-                    content: act.content || '',
-                    startTime: act.startTime || '',
-                    endTime: act.endTime || '',
-                    totalTime: act.totalTime || '',
-                    attachments:
-                      act.attachments?.map((att) => ({
-                        name: att.name || '',
-                        type: att.type || '',
-                        url: att.url || '',
-                        comment: att.comment || '',
-                      })) || [],
-                  })) || [
-                    { content: '', startTime: '', endTime: '', totalTime: '', attachments: [] },
-                  ],
-              }))
-            : [
-                {
-                  date: new Date(),
-                  machineName: '',
-                  engineer: { firstName: '', lastName: '', specialization: '' },
-                  activities: [
-                    { content: '', startTime: '', endTime: '', totalTime: '', attachments: [] },
-                  ],
-                },
-              ],
+        works: foundReport.works?.map((w) => ({
+            ...w,
+            date: w.date instanceof Date ? w.date : new Date(w.date),
+        })) || [],
       };
       form.reset(sanitizedReport);
     }
@@ -853,6 +815,7 @@ export default function EditReportPage() {
 
       const updatedReportData: ReportFormData = {
         ...data,
+        updatedAt: new Date(),
         client: clientForReport
           ? {
               id: clientForReport.id,
@@ -872,13 +835,14 @@ export default function EditReportPage() {
         description: `Report for "${data.clientName}" has been successfully updated.`,
         action: (
           <Button variant="outline" size="sm" asChild>
-            <Link href="/report-data">
+            <Link href="/report-data/overview">
               <Eye className="mr-2 h-4 w-4" />
               View List
             </Link>
           </Button>
         ),
       });
+      router.push(`/report-data/${reportId}`);
     } catch (error) {
       toast({
         title: 'Error Updating Report',
@@ -950,12 +914,50 @@ export default function EditReportPage() {
     );
   }
 
+  if (isReportSigned) {
+     return (
+        <main className="flex-1 p-6 md:p-8">
+             <div className="flex items-center gap-4 mb-8">
+                <Button variant="outline" size="icon" asChild>
+                    <Link href={`/report-data/${reportId}`}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back</span>
+                    </Link>
+                </Button>
+                <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">
+                    Edit Report
+                </h1>
+            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-destructive"><ShieldAlert /> Report Locked</CardTitle>
+                    <CardDescription>
+                        This report cannot be edited because it has been signed by the client.
+                    </CardDescription>
+                </CardHeader>
+                 <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                        To make changes, you would need to have the client signature removed, which may require creating a new report for audit purposes.
+                    </p>
+                </CardContent>
+                <CardFooter>
+                    <Button asChild>
+                         <Link href={`/report-data/${reportId}`}>
+                            View Report
+                         </Link>
+                    </Button>
+                </CardFooter>
+            </Card>
+        </main>
+     )
+  }
+
   return (
     <>
       <main className="flex-1 p-6 md:p-8">
         <div className="flex items-center gap-4 mb-8">
           <Button variant="outline" size="icon" asChild>
-            <Link href="/report-data">
+            <Link href="/report-data/overview">
               <ArrowLeft className="h-4 w-4" />
               <span className="sr-only">Back</span>
             </Link>
@@ -1335,7 +1337,7 @@ export default function EditReportPage() {
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" asChild>
-                    <Link href="/report-data">Cancel</Link>
+                    <Link href="/report-data/overview">Cancel</Link>
                   </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (

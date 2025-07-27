@@ -149,10 +149,10 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
     };
     
     const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
+    const isSignedByClient = report.approvals?.some(a => !!a.signature);
     const unsignedApproval = report.approvals?.find(a => !a.signature);
     const isWaitingForSignature = unsignedApproval && !!unsignedApproval.signatureRequestedAt;
-    const isSigned = report.approvals?.every(a => !!a.signature);
-    const canRequestSignature = unsignedApproval && !unsignedApproval.signatureRequestedAt;
+    const canRequestSignature = showAdminActions && unsignedApproval && !unsignedApproval.signatureRequestedAt;
     
     return (
       <>
@@ -212,7 +212,7 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                 </div>
             )}
             <div className="pt-2">
-              {isSigned ? (
+              {isSignedByClient ? (
                 <Badge variant="secondary" className="bg-green-100 text-green-800">
                   <CheckCircle2 className="mr-1 h-3 w-3" />
                   Signed by Client
@@ -241,12 +241,14 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                   </Button>
                   {showAdminActions && (
                     <>
-                        <Button variant="secondary" size="icon" asChild>
-                            <Link href={`/report-data/${report.id}/edit`}>
-                                <Pencil className="h-4 w-4" />
-                                <span className="sr-only">Edit</span>
-                            </Link>
-                        </Button>
+                        {!isSignedByClient && (
+                             <Button variant="secondary" size="icon" asChild>
+                                <Link href={`/report-data/${report.id}/edit`}>
+                                    <Pencil className="h-4 w-4" />
+                                    <span className="sr-only">Edit</span>
+                                </Link>
+                            </Button>
+                        )}
                         <Button variant="secondary" size="icon" onClick={handleArchive} disabled={isArchiving}>
                             {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
                             <span className="sr-only">Archive</span>

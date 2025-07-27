@@ -2,7 +2,7 @@
 
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -43,7 +43,7 @@ export default function ReportPreviewPage() {
   
   const reportCodeText = report?.client?.code ? `${report.client.code}/${report.reportCode}` : report?.reportCode || '';
 
-  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/report-data';
+  const backLink = fromEngineerId ? `/engineer-data/${fromEngineerId}` : '/report-data/overview';
 
   const handleSaveAsPdf = async () => {
     const pagesToPrint = document.querySelectorAll<HTMLDivElement>('.pdf-page-render');
@@ -136,7 +136,7 @@ export default function ReportPreviewPage() {
 
     if (signatureState.type === 'engineer') {
       try {
-        await updateReport(report.id, { signature });
+        await updateReport(report.id, { signature, updatedAt: new Date() });
         toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
       } catch (error) {
         toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
@@ -149,7 +149,7 @@ export default function ReportPreviewPage() {
       };
 
       try {
-        await updateReport(report.id, { approvals: newApprovals });
+        await updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
         toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
       } catch (error) {
         toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
@@ -192,7 +192,7 @@ export default function ReportPreviewPage() {
         <h1 className="text-2xl font-bold mb-2">Report Not Found</h1>
         <p className="text-muted-foreground mb-4">The report you are looking for does not exist or has been deleted.</p>
         <Button asChild>
-          <Link href="/report-data">
+          <Link href="/report-data/overview">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Reports
           </Link>
@@ -200,6 +200,9 @@ export default function ReportPreviewPage() {
       </main>
     );
   }
+
+  const isSignedByClient = report.approvals?.some(a => !!a.signature);
+  const canEdit = (isAdmin || authenticatedTechnician) && !isSignedByClient;
 
   const renderPageContent = (page: Page) => {
     switch (page.type) {
@@ -334,7 +337,7 @@ export default function ReportPreviewPage() {
                            {report.signature ? (
                                 <div className="relative w-full h-full">
                                     <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                    {canEngineerSign && (
+                                    {canEngineerSign && !isSignedByClient && (
                                         <Button 
                                             variant="ghost" 
                                             size="sm" 
@@ -364,8 +367,8 @@ export default function ReportPreviewPage() {
                     </div>
                 )}
                 {allApprovals.map((approval, index) => {
-                  const isClientPermitted = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
-                  const canEdit = isClientPermitted || !!authenticatedTechnician || isAdmin;
+                  const isClientPermittedToSign = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
+                  const canClientSign = isClientPermittedToSign || !!authenticatedTechnician || isAdmin;
 
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
@@ -374,18 +377,8 @@ export default function ReportPreviewPage() {
                             {approval.signature ? (
                                  <div className="relative w-full h-full">
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
-                                    {canEdit && (
-                                        <Button 
-                                            variant="ghost" 
-                                            size="sm"
-                                            className="absolute -top-4 right-0"
-                                            onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
-                                        >
-                                            Edit Signature
-                                        </Button>
-                                    )}
                                 </div>
-                            ) : canEdit ? (
+                            ) : canClientSign ? (
                                 <Button
                                   variant="secondary"
                                   onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
@@ -424,20 +417,20 @@ export default function ReportPreviewPage() {
             </Button>
             <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Report Preview</h1>
             </div>
-            {(isAdmin || authenticatedTechnician) && (
-              <div className="flex gap-2">
-                  <Button onClick={handleSaveAsPdf} disabled={isSavingPdf}>
-                      {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      Save as PDF
-                  </Button>
-                  <Button asChild>
-                      <Link href={`/report-data/${report.id}/edit`}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Edit
-                      </Link>
-                  </Button>
-              </div>
-            )}
+            <div className="flex gap-2">
+                <Button onClick={handleSaveAsPdf} disabled={isSavingPdf}>
+                    {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save as PDF
+                </Button>
+                {canEdit && (
+                    <Button asChild>
+                        <Link href={`/report-data/${report.id}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Edit
+                        </Link>
+                    </Button>
+                )}
+            </div>
         </header>
 
       <div className="flex-1 w-full bg-muted/40 p-4 sm:p-6 md:p-8 font-sans">
