@@ -156,9 +156,14 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         const updatedReport: Report = { 
             ...existingReport, 
             isArchived, 
-            folderId: folderId !== undefined ? folderId : existingReport.folderId,
             updatedAt: new Date() 
         };
+        
+        if (isArchived) {
+            updatedReport.folderId = folderId !== undefined ? folderId : existingReport.folderId;
+        } else {
+            delete updatedReport.folderId; // Remove folderId when restoring
+        }
 
         await set(`${REPORT_STORE_PREFIX}${reportId}`, updatedReport);
         triggerStorageUpdate();
@@ -186,3 +191,4 @@ export function useReports() {
 
 // Expose the context for safe consumption
 useReports.__Context = ReportContext;
+
