@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History, UserCog, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -52,6 +52,20 @@ export default function DashboardPage() {
       });
     }
   };
+  
+  const userUsesDefaultPassword = 
+    (authenticatedTechnician && authenticatedTechnician.securityCode === 'solna1234') ||
+    (authenticatedClient && authenticatedClient.contact.securityCode === 'solna1234');
+
+
+  const profileFeature = {
+    title: "My Profile",
+    description: "Edit your personal information and password.",
+    href: "/profile/edit",
+    icon: <UserCog className="w-8 h-8 text-primary" />,
+    badge: userUsesDefaultPassword ? <AlertCircle className="text-destructive" title="Default password in use!" /> : undefined,
+  };
+
 
   const adminFeatures = [
     {
@@ -77,7 +91,7 @@ export default function DashboardPage() {
       description: "Approve new user registrations.",
       href: "/approvals",
       icon: <UserCheck className="w-8 h-8 text-primary" />,
-      badge: requests.length > 0 ? requests.length : undefined,
+      badgeContent: requests.length > 0 ? requests.length : undefined,
     },
     {
       title: "Expense Report",
@@ -106,6 +120,7 @@ export default function DashboardPage() {
   ];
 
   const technicianFeatures = [
+    profileFeature,
     {
       title: "Job Report",
       description: "View and manage your service reports.",
@@ -127,6 +142,7 @@ export default function DashboardPage() {
   ];
   
   const clientFeatures = [
+    profileFeature,
     {
       title: "My Reports",
       description: "View all job reports for your company.",
@@ -223,9 +239,9 @@ export default function DashboardPage() {
               className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg relative"
             >
               <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
-                {feature.badge && (
+                {(feature.badge || feature.badgeContent) && (
                     <div className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center">
-                        {feature.badge}
+                        {feature.badge || feature.badgeContent}
                     </div>
                 )}
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">

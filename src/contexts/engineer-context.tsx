@@ -112,6 +112,13 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       };
       await set(`${ENGINEER_STORE_PREFIX}${engineerId}`, updatedEngineer);
       triggerStorageUpdate();
+
+       // Check if the update affects the currently logged-in user
+      const loggedInTechnician = JSON.parse(sessionStorage.getItem('auth-technician') || 'null');
+      if (loggedInTechnician && loggedInTechnician.id === engineerId) {
+          sessionStorage.setItem('auth-technician', JSON.stringify(updatedEngineer));
+      }
+
     } catch (error) {
       console.error("Error updating engineer: ", error);
       toast({ title: "Error", description: "Failed to update engineer.", variant: "destructive" });

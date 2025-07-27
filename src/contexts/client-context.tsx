@@ -100,12 +100,26 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
     try {
-      const updatedClients = clients.map(c => 
-        c.id === clientId 
-          ? { ...c, ...clientData, updatedAt: new Date() } 
-          : c
-      );
+      let updatedClientObject: Client | null = null;
+      const updatedClients = clients.map(c => {
+        if (c.id === clientId) {
+          updatedClientObject = { ...c, ...clientData, updatedAt: new Date() };
+          return updatedClientObject;
+        }
+        return c;
+      });
       persistClients(updatedClients);
+      
+      // Check if the update affects the currently logged-in client
+      const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');
+      if (loggedInClientAuth && loggedInClientAuth.client.id === clientId && updatedClientObject) {
+          const newContact = updatedClientObject.contactPersons?.find(cp => cp.username === loggedInClientAuth.contact.username);
+          if(newContact) {
+            const newAuthData = { client: updatedClientObject, contact: newContact };
+            sessionStorage.setItem('auth-client', JSON.stringify(newAuthData));
+          }
+      }
+
     } catch (error) {
       console.error("Error updating client: ", error);
       toast({ title: "Error", description: "Failed to update client.", variant: "destructive" });
