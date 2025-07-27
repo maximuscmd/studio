@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 
+const LAST_VIEW_KEY = 'report_overview_last_view';
 
 export default function ReportOverviewPage() {
   const { reports, loading: reportsLoading } = useReports();
@@ -24,8 +25,34 @@ export default function ReportOverviewPage() {
   const { isAdmin, authenticatedTechnician, authenticatedClient } = useAuth();
   const [selectedReports, setSelectedReports] = useState<Report[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [newReportIds, setNewReportIds] = useState<Set<string>>(new Set());
 
   const loading = reportsLoading || engineersLoading;
+
+  // Effect to identify new/updated reports for admin
+  useEffect(() => {
+    if (isAdmin && !loading && reports.length > 0) {
+      const lastViewTimestamp = localStorage.getItem(LAST_VIEW_KEY);
+      const now = new Date().getTime();
+
+      if (lastViewTimestamp) {
+        const lastViewDate = parseInt(lastViewTimestamp, 10);
+        const updatedIds = new Set<string>();
+        reports.forEach(report => {
+          const reportDate = new Date(report.updatedAt || report.createdAt).getTime();
+          if (reportDate > lastViewDate) {
+            updatedIds.add(report.id);
+          }
+        });
+        setNewReportIds(updatedIds);
+      }
+      
+      // Set the new timestamp for the next visit. Using a cleanup function ensures this runs on unmount.
+      return () => {
+        localStorage.setItem(LAST_VIEW_KEY, now.toString());
+      };
+    }
+  }, [isAdmin, loading, reports]);
 
   const handleSelectionChange = (reportId: string, checked: boolean) => {
     setSelectedReports(prev => {
@@ -110,32 +137,39 @@ export default function ReportOverviewPage() {
 
   const AdminView = () => (
     <Accordion type="multiple" className="w-full space-y-2">
-        {Object.keys(reportsByEngineer).length > 0 ? Object.keys(reportsByEngineer).map(engineerId => (
+        {Object.keys(reportsByEngineer).length > 0 ? Object.keys(reportsByEngineer).map(engineerId => {
+            const engineerReports = reportsByEngineer[engineerId];
+            const hasNewUpdates = engineerReports.some(r => newReportIds.has(r.id));
+
+            return (
             <AccordionItem value={engineerId} key={engineerId} className="border-b-0">
                 <Card className="bg-muted/30">
                   <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-md">
                       <div className="flex items-center gap-3">
+                          {hasNewUpdates && <div className="h-2 w-2 rounded-full bg-primary" title="New updates"></div>}
                           <User className="h-5 w-5 text-primary" />
                           <span className="font-semibold text-foreground">{getEngineerName(engineerId)}</span>
-                          <Badge variant="secondary">{reportsByEngineer[engineerId].length} report{reportsByEngineer[engineerId].length > 1 ? 's' : ''}</Badge>
+                          <Badge variant="secondary">{engineerReports.length} report{engineerReports.length > 1 ? 's' : ''}</Badge>
                       </div>
                   </AccordionTrigger>
                   <AccordionContent className="p-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                           {reportsByEngineer[engineerId].map((report) => (
+                           {engineerReports.map((report) => (
                               <ReportCard 
                                 key={report.id}
                                 report={report}
                                 isSelected={selectedReportIds.has(report.id)}
                                 onSelectionChange={handleSelectionChange}
                                 showAdminActions={canPerformBulkActions}
+                                isNew={newReportIds.has(report.id)}
                               />
                           ))}
                       </div>
                   </AccordionContent>
                 </Card>
             </AccordionItem>
-        )) : (
+            )
+        }) : (
             <div className="text-center py-12">
                 <p className="text-muted-foreground">
                   {searchQuery ? 'No reports found for your search.' : 'No active reports.'}
@@ -156,6 +190,7 @@ export default function ReportOverviewPage() {
                   isSelected={selectedReportIds.has(report.id)}
                   onSelectionChange={handleSelectionChange}
                   showAdminActions={canPerformBulkActions}
+                  isNew={false} // No new indicator for non-admins
                 />
             ))}
           </div>

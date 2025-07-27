@@ -23,7 +23,7 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-export function ReportCard({ report, isSelected, onSelectionChange, showAdminActions }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; }) {
+export function ReportCard({ report, isSelected, onSelectionChange, showAdminActions, isNew }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; isNew: boolean; }) {
     const { setReportArchived } = useReports();
     const { findOrCreateFolder } = useFolders();
     const { toast } = useToast();
@@ -72,7 +72,10 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
            )}
           <CardHeader className={showAdminActions ? "pt-8" : "pt-6"}>
               <Link href={`/report-data/${report.id}`} className="hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg p-1 -m-1">
-              <CardTitle>{report.title || 'Report'}</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                {isNew && <div className="h-2 w-2 rounded-full bg-primary" title="New update"></div>}
+                {report.title || 'Report'}
+              </CardTitle>
             </Link>
             {report.reportCode && <CardDescription>Report Code: {report.client?.code ? `${report.client.code}/${report.reportCode}` : report.reportCode}</CardDescription>}
           </CardHeader>
