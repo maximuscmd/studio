@@ -4,6 +4,7 @@
 import { ReportProvider } from '@/contexts/report-context';
 import { ClientProvider } from '@/contexts/client-context';
 import { FolderProvider } from '@/contexts/folder-context';
+import { EngineerProvider } from '@/contexts/engineer-context';
 
 export default function ReportDataLayout({
   children,
@@ -12,9 +13,11 @@ export default function ReportDataLayout({
 }) {
   return (
     <ClientProvider>
-      <ReportProvider>
-        <FolderProvider>{children}</FolderProvider>
-      </ReportProvider>
+      <EngineerProvider>
+        <ReportProvider>
+          <FolderProvider>{children}</FolderProvider>
+        </ReportProvider>
+      </EngineerProvider>
     </ClientProvider>
   );
 }
