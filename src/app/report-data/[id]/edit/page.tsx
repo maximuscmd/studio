@@ -1293,21 +1293,56 @@ export default function EditReportPage() {
                                 </span>
                               )}
                             </div>
-                            <Controller
+                             <Controller
                               control={control}
                               name={`approvals.${index}.name`}
                               render={({ field: { onChange, value } }) => (
                                 <FormItem className="flex flex-col">
                                   <FormLabel>Contact Person Name</FormLabel>
-                                    <FormControl>
-                                      <Input
-                                        placeholder="Type or select a contact"
-                                        value={value || ''}
-                                        onChange={onChange}
-                                        disabled={isClientView}
-                                        className={isClientView ? "bg-muted" : ""}
-                                      />
-                                    </FormControl>
+                                  <Popover
+                                    open={openPopovers.approval[index]}
+                                    onOpenChange={(isOpen) => setOpenPopovers((prev) => ({ ...prev, approval: { ...prev.approval, [index]: isOpen } }))}
+                                  >
+                                    <PopoverTrigger asChild>
+                                      <FormControl>
+                                        <Button
+                                          variant="outline"
+                                          role="combobox"
+                                          className={cn("w-full justify-between", !value && "text-muted-foreground")}
+                                          disabled={isClientView}
+                                        >
+                                          {value || "Select a contact"}
+                                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                      </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                      <Command>
+                                        <CommandInput placeholder="Search contact..." />
+                                        <CommandList>
+                                          <CommandEmpty>No contact found for this client.</CommandEmpty>
+                                          <CommandGroup>
+                                            {(selectedClient?.contactPersons || []).map((contact, contactIndex) => (
+                                              <CommandItem
+                                                value={`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
+                                                key={contact.username || contactIndex}
+                                                onSelect={() => {
+                                                  onChange(`${contact.firstName || ''} ${contact.lastName || ''}`.trim());
+                                                  setValue(`approvals.${index}.position`, contact.occupation || '');
+                                                  setOpenPopovers((prev) => ({ ...prev, approval: { ...prev.approval, [index]: false } }));
+                                                }}
+                                              >
+                                                <Check
+                                                  className={cn("mr-2 h-4 w-4", value === `${contact.firstName || ''} ${contact.lastName || ''}`.trim() ? "opacity-100" : "opacity-0")}
+                                                />
+                                                {`${contact.firstName || ''} ${contact.lastName || ''}`.trim()}
+                                              </CommandItem>
+                                            ))}
+                                          </CommandGroup>
+                                        </CommandList>
+                                      </Command>
+                                    </PopoverContent>
+                                  </Popover>
                                   <FormMessage />
                                 </FormItem>
                               )}
