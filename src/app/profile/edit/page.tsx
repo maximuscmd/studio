@@ -93,9 +93,22 @@ export default function EditProfilePage() {
 
   const form = useForm({
     resolver: zodResolver(isTechnician ? technicianProfileSchema : clientProfileSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      specialization: '',
+      occupation: '',
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    },
   });
 
   useEffect(() => {
+    if (authLoading) return; // Wait until auth state is confirmed
+
     if (authenticatedTechnician) {
       form.reset({
         firstName: authenticatedTechnician.firstName,
@@ -113,7 +126,7 @@ export default function EditProfilePage() {
         occupation: authenticatedClient.contact.occupation || '',
       });
     }
-  }, [authenticatedTechnician, authenticatedClient, form]);
+  }, [authenticatedTechnician, authenticatedClient, authLoading, form]);
   
   const onSubmit = async (data: any) => {
     setIsSubmitting(true);
