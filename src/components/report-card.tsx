@@ -29,70 +29,39 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-const RequestSignatureDialog = ({ isOpen, onClose, report, onSignatureRequested }: { isOpen: boolean, onClose: () => void, report: Report, onSignatureRequested: (approvalIndex: number) => void }) => {
-    const { toast } = useToast();
-    const [reportUrl, setReportUrl] = useState('');
-
-    useState(() => {
-        if (typeof window !== 'undefined') {
-            setReportUrl(`${window.location.origin}/report-data/${report.id}`);
-        }
-    });
-
+const RequestSignatureDialog = ({ isOpen, onClose, report, onSignatureRequested }: { isOpen: boolean, onClose: () => void, report: Report, onSignatureRequested: () => void }) => {
     const unsignedApprovals = (report.approvals || [])
         .map((approval, index) => ({ ...approval, index }))
         .filter(a => !a.signature);
-
-
-    const handleCopy = (url: string) => {
-        navigator.clipboard.writeText(url);
-        toast({ title: 'Link Copied!', description: 'Report link copied to clipboard.' });
-    };
-
-    const handleWhatsAppShare = (message: string, approvalIndex: number) => {
-        const whatsappUrl = formatWhatsAppLink('', message);
-        window.open(whatsappUrl, '_blank');
-        onSignatureRequested(approvalIndex);
-    };
-
+    
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Request Client Signature</DialogTitle>
+                    <DialogTitle>Request Client Signatures</DialogTitle>
                     <DialogDescription>
-                        Share the report link with the client contacts below for them to review and sign.
+                        A notification will be marked as sent for all required client contacts who have not yet signed.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 my-4">
-                    {unsignedApprovals.map((approval) => {
-                        const contactName = approval.name || 'Client';
-                        const message = `Dear ${contactName},\n\nWe need your approval for the following service report: "${report.title}".\n\nPlease review and sign the report via this link:\n${reportUrl}\n\nThank you,\n${report.works?.[0]?.engineer?.firstName || 'The Team'}`;
-                        
-                        return (
-                            <div key={approval.index} className="p-3 border rounded-md space-y-2">
-                                <p className="font-semibold text-sm">{contactName} <span className="text-muted-foreground text-xs">({approval.position || 'N/A'})</span></p>
-                                <div className="flex items-center space-x-2">
-                                    <Input id={`link-${approval.index}`} value={reportUrl} readOnly className="h-8"/>
-                                    <Button type="button" size="icon" variant="outline" className="h-8 w-8" onClick={() => handleCopy(reportUrl)}>
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                    <Button asChild size="icon" variant="secondary" className="h-8 w-8" onClick={() => handleWhatsAppShare(message, approval.index)}>
-                                        <a>
-                                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.894 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.888-.001 2.225.651 4.315 1.731 6.26l.16.288-1.035 3.823 3.825-1.045.289.171z"/></svg>
-                                        </a>
-                                    </Button>
-                                </div>
-                            </div>
-                        )
-                    })}
+                <div className="space-y-2 my-4">
+                     <p className="text-sm font-semibold">The following contacts will be notified:</p>
+                     <ul className="list-disc list-inside bg-muted p-3 rounded-md text-sm">
+                        {unsignedApprovals.map((approval) => (
+                           <li key={approval.index}>
+                             {approval.name} ({approval.position || 'N/A'})
+                           </li>
+                        ))}
+                     </ul>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild>
                         <Button type="button" variant="secondary">
-                            Close
+                            Cancel
                         </Button>
                     </DialogClose>
+                     <Button type="button" onClick={onSignatureRequested}>
+                        Send Notifications
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -134,18 +103,19 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
         }
     }
 
-    const handleSignatureRequested = async (approvalIndex: number) => {
+    const handleSignatureRequested = async () => {
         if (!report.approvals) return;
         
-        const newApprovals = [...report.approvals];
-        newApprovals[approvalIndex] = {
-            ...newApprovals[approvalIndex],
-            signatureRequestedAt: new Date(),
-        };
+        const newApprovals = report.approvals.map(approval => {
+            if (!approval.signature) {
+                return { ...approval, signatureRequestedAt: new Date() };
+            }
+            return approval;
+        });
 
         try {
             await updateReport(report.id, { approvals: newApprovals });
-            toast({ title: "Request Sent", description: `Request sent to ${newApprovals[approvalIndex].name}.` });
+            toast({ title: "Request Sent", description: `Signature requests have been sent.` });
         } catch (e) {
             toast({ title: "Error", description: "Could not update signature request status.", variant: "destructive" });
         } finally {
@@ -162,7 +132,7 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
     
     const unsignedApprovals = report.approvals?.filter(a => !a.signature) || [];
     const isWaitingForAnySignature = unsignedApprovals.some(a => !!a.signatureRequestedAt);
-    const canRequestAnySignature = showAdminActions && unsignedApprovals.length > 0;
+    const canRequestAnySignature = showAdminActions && unsignedApprovals.length > 0 && !isWaitingForAnySignature;
     
     return (
       <>
