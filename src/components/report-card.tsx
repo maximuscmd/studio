@@ -5,17 +5,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Trash2, Loader2, UserCircle, Signature, CheckCircle2 } from 'lucide-react';
+import { Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Signature, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
-import type { Approval, Report } from '@/lib/schema';
+import type { Report } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useFolders } from '@/contexts/folder-context';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { formatWhatsAppLink } from '@/lib/utils';
-import { Copy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 
@@ -70,38 +66,9 @@ const RequestSignatureDialog = ({ isOpen, onClose, report, onSignatureRequested 
 
 
 export function ReportCard({ report, isSelected, onSelectionChange, showAdminActions, isNew }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; isNew: boolean; }) {
-    const { setReportArchived, updateReport } = useReports();
-    const { findOrCreateFolder } = useFolders();
+    const { updateReport } = useReports();
     const { toast } = useToast();
-    const [isArchiving, setIsArchiving] = useState(false);
     const [isSignatureRequestOpen, setIsSignatureRequestOpen] = useState(false);
-
-    const handleArchive = async () => {
-        setIsArchiving(true);
-        try {
-          const clientName = report.clientName;
-          const machineName = report.works?.[0]?.machineName;
-
-          let finalFolderId: string | null = null;
-          
-          if (clientName) {
-             const companyFolderId = await findOrCreateFolder(clientName, null);
-             if (machineName) {
-                finalFolderId = await findOrCreateFolder(machineName, companyFolderId);
-             } else {
-                finalFolderId = companyFolderId;
-             }
-          }
-          
-          await setReportArchived(report.id, true, finalFolderId);
-          toast({ title: 'Report Archived', description: `Report for "${report.clientName}" has been archived.` });
-        } catch (error) {
-           console.error("Error archiving report: ", error);
-           toast({ title: 'Error', description: 'Failed to archive report.', variant: 'destructive' });
-        } finally {
-           setIsArchiving(false);
-        }
-    }
 
     const handleSignatureRequested = async () => {
         if (!report.approvals) return;
@@ -210,12 +177,14 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
             </div>
           </CardContent>
            <CardFooter className="flex flex-wrap justify-between items-center gap-2 !p-3 !pt-0 mt-4">
-              {canRequestAnySignature && (
-                 <Button variant="link" size="sm" className="p-0 text-xs" onClick={() => setIsSignatureRequestOpen(true)}>
-                    <Signature className="mr-1 h-3 w-3" />
-                    Request Signature
-                 </Button>
-              )}
+              <div className="flex-1 min-w-[100px]">
+                {canRequestAnySignature && (
+                    <Button variant="link" size="sm" className="p-0 text-xs" onClick={() => setIsSignatureRequestOpen(true)}>
+                        <Signature className="mr-1 h-3 w-3" />
+                        Request Signature
+                    </Button>
+                )}
+              </div>
               <div className="flex justify-end gap-2 flex-grow">
                   <Button variant="outline" size="icon" asChild>
                     <Link href={`/report-data/${report.id}`}>
@@ -223,21 +192,13 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                         <span className="sr-only">Preview</span>
                     </Link>
                   </Button>
-                  {showAdminActions && (
-                    <>
-                        {!isFullySigned && (
-                             <Button variant="secondary" size="icon" asChild>
-                                <Link href={`/report-data/${report.id}/edit`}>
-                                    <Pencil className="h-4 w-4" />
-                                    <span className="sr-only">Edit</span>
-                                </Link>
-                            </Button>
-                        )}
-                        <Button variant="secondary" size="icon" onClick={handleArchive} disabled={isArchiving}>
-                            {isArchiving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
-                            <span className="sr-only">Archive</span>
-                        </Button>
-                    </>
+                  {showAdminActions && !isFullySigned && (
+                     <Button variant="secondary" size="icon" asChild>
+                        <Link href={`/report-data/${report.id}/edit`}>
+                            <Pencil className="h-4 w-4" />
+                            <span className="sr-only">Edit</span>
+                        </Link>
+                    </Button>
                   )}
               </div>
            </CardFooter>
