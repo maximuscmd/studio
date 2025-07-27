@@ -32,12 +32,21 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
     const handleArchive = async () => {
         setIsArchiving(true);
         try {
+          const clientName = report.clientName;
           const machineName = report.works?.[0]?.machineName;
-          let folderId: string | null = null;
-          if (machineName) {
-            folderId = await findOrCreateFolder(machineName);
+
+          let finalFolderId: string | null = null;
+          
+          if (clientName) {
+             const companyFolderId = await findOrCreateFolder(clientName, null);
+             if (machineName) {
+                finalFolderId = await findOrCreateFolder(machineName, companyFolderId);
+             } else {
+                finalFolderId = companyFolderId;
+             }
           }
-          await setReportArchived(report.id, true, folderId);
+          
+          await setReportArchived(report.id, true, finalFolderId);
           toast({ title: 'Report Archived', description: `Report for "${report.clientName}" has been archived.` });
         } catch (error) {
            console.error("Error archiving report: ", error);

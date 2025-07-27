@@ -93,7 +93,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     };
     try {
       await set(`${FOLDER_STORE_PREFIX}${newFolder.id}`, newFolder);
-      triggerStorageUpdate();
+      triggerStorageUpdate(); // This will re-fetch and update the state
       return newFolder;
     } catch (error) {
       console.error("Error adding folder: ", error);
@@ -103,14 +103,21 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [toast]);
   
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
-    const existingFolder = folders.find(f => f.name.toLowerCase() === name.toLowerCase() && f.parentId === parentId);
+    // This function needs to read the most current state of folders
+    const allKeys = await keys();
+    const folderKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(FOLDER_STORE_PREFIX));
+    const currentFolders: Folder[] = (await Promise.all(folderKeys.map(key => get(key as string)))).filter(Boolean);
+    
+    const existingFolder = currentFolders.find(f => f.name.toLowerCase() === name.toLowerCase() && f.parentId === parentId);
+
     if (existingFolder) {
       return existingFolder.id;
     }
+    
     const newFolder = await addFolder(name, parentId);
     toast({ title: 'Folder Created', description: `New archive folder "${name}" was created automatically.` });
     return newFolder.id;
-  }, [folders, addFolder, toast]);
+  }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
     try {

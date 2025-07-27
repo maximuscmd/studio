@@ -53,12 +53,21 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
        setIsLoading(true);
        try {
          for (const report of selectedReports) {
+           const clientName = report.clientName;
            const machineName = report.works?.[0]?.machineName;
-           let folderId: string | null = null;
-           if (machineName) {
-             folderId = await findOrCreateFolder(machineName);
+
+           let finalFolderId: string | null = null;
+
+           if (clientName) {
+             const companyFolderId = await findOrCreateFolder(clientName, null);
+             if (machineName) {
+               finalFolderId = await findOrCreateFolder(machineName, companyFolderId);
+             } else {
+               finalFolderId = companyFolderId;
+             }
            }
-           await setReportArchived(report.id, true, folderId);
+           
+           await setReportArchived(report.id, true, finalFolderId);
          }
          toast({ title: 'Reports Archived', description: `${selectedReports.length} report(s) have been successfully archived.` });
          onActionComplete();
