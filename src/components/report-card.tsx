@@ -149,9 +149,14 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
     };
     
     const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
-    const isSignedByClient = report.approvals?.some(a => !!a.signature);
+
+    const totalApprovals = report.approvals?.length || 0;
+    const signedApprovals = report.approvals?.filter(a => !!a.signature) || [];
+    const signedApprovalNames = signedApprovals.map(a => a.name).filter(Boolean);
+    const isFullySigned = totalApprovals > 0 && signedApprovals.length === totalApprovals;
+    
     const unsignedApproval = report.approvals?.find(a => !a.signature);
-    const isWaitingForSignature = unsignedApproval && !!unsignedApproval.signatureRequestedAt;
+    const isWaitingForSignature = !isFullySigned && unsignedApproval && !!unsignedApproval.signatureRequestedAt;
     const canRequestSignature = showAdminActions && unsignedApproval && !unsignedApproval.signatureRequestedAt;
     
     return (
@@ -212,17 +217,21 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                 </div>
             )}
             <div className="pt-2">
-              {isSignedByClient ? (
-                <Badge variant="secondary" className="bg-green-100 text-green-800">
-                  <CheckCircle2 className="mr-1 h-3 w-3" />
-                  Signed by Client
-                </Badge>
-              ) : isWaitingForSignature ? (
-                <Badge variant="outline">
-                  <Clock className="mr-1 h-3 w-3" />
-                  Waiting for Signature
-                </Badge>
-              ) : null}
+                {isFullySigned ? (
+                    <Badge variant="secondary" className="bg-green-100 text-green-800">
+                        <CheckCircle2 className="mr-1 h-3 w-3" />
+                        Fully Signed
+                    </Badge>
+                ) : signedApprovalNames.length > 0 ? (
+                    <div className="text-xs text-muted-foreground">
+                        Signed by: <span className="font-semibold text-foreground">{signedApprovalNames.join(', ')}</span>
+                    </div>
+                ) : isWaitingForSignature ? (
+                    <Badge variant="outline">
+                        <Clock className="mr-1 h-3 w-3" />
+                        Waiting for Signature
+                    </Badge>
+                ) : null}
             </div>
           </CardContent>
            <CardFooter className="flex flex-wrap justify-between items-center gap-2 !p-3 !pt-0 mt-4">
@@ -241,7 +250,7 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                   </Button>
                   {showAdminActions && (
                     <>
-                        {!isSignedByClient && (
+                        {!isFullySigned && (
                              <Button variant="secondary" size="icon" asChild>
                                 <Link href={`/report-data/${report.id}/edit`}>
                                     <Pencil className="h-4 w-4" />
