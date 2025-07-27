@@ -46,7 +46,7 @@ export function EngineerCard({ engineer }: EngineerCardProps) {
     }
   }, [engineer, engineerName, deleteEngineer, toast]);
 
-  const credentialMessage = `Hello ${engineer.firstName},\n\nHere are your login credentials:\n\nUsername: ${engineer.username}\nSecurity Code: ${engineer.securityCode}\n\nPlease keep this information secure.`;
+  const credentialMessage = `Hello ${engineer.firstName},\n\nWelcome aboard! You have successfully joined us. Here are your credentials to access our portal:\n\nUsername: ${engineer.username}\nSecurity Code: ${engineer.securityCode}\n\nPlease keep this information secure.`;
 
   return (
     <>
