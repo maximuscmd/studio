@@ -236,10 +236,12 @@ export default function ReportArchivePage() {
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => router.back()}>
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back</span>
-            </Button>
+            <Link href="/report-data/overview" passHref>
+                <Button variant="outline" size="icon">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="sr-only">Back to Job Report</span>
+                </Button>
+            </Link>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Report Data Archive</h1>
          </div>
          <Button onClick={() => setIsFolderDialogOpen(true)}>
