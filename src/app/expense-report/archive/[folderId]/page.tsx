@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { ArrowLeft, Archive, Folder, FolderPlus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -16,13 +16,44 @@ import { ArchivedExpenseReportCard } from '@/components/archived-expense-report-
 import { ExpenseReportActions } from '@/components/expense-report-actions';
 
 
-const FolderCard = ({ folder }: { folder: FolderType }) => {
-  const router = useRouter();
+const FolderCard = ({ folder, allFolders, allReports }: { folder: FolderType, allFolders: FolderType[], allReports: ExpenseReport[] }) => {
   const { deleteFolder } = useFolders();
-  const { reports } = useExpenseReports();
-  // ... other hooks and logic from the root archive page if needed
+  const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+  const directReportCount = useMemo(() => allReports.filter(r => r.folderId === folder.id).length, [allReports, folder.id]);
+  const subfolders = useMemo(() => allFolders.filter(f => f.parentId === folder.id), [allFolders, folder.id]);
+
+  const countReportsRecursive = (folderId: string): number => {
+      let count = allReports.filter(r => r.folderId === folderId).length;
+      const childFolders = allFolders.filter(f => f.parentId === folderId);
+      for (const child of childFolders) {
+          count += countReportsRecursive(child.id);
+      }
+      return count;
+  };
+  
+  const totalSubfolderReportCount = useMemo(() => {
+    return subfolders.reduce((acc, subfolder) => acc + countReportsRecursive(subfolder.id), 0);
+  }, [subfolders, allFolders, allReports]);
+  
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will be moved to unfiled.`)) {
+      setIsDeleting(true);
+      try {
+        await deleteFolder(folder.id);
+        toast({ title: 'Folder Deleted', description: `Folder "${folder.name}" has been successfully deleted.` });
+      } catch (error) {
+        console.error("Error deleting folder: ", error);
+        toast({ title: 'Error', description: 'Failed to delete folder.', variant: 'destructive' });
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  };
 
   return (
     <Card className="flex flex-col relative hover:shadow-lg transition-shadow">
@@ -31,11 +62,18 @@ const FolderCard = ({ folder }: { folder: FolderType }) => {
           <Folder className="w-8 h-8 text-primary" />
           <CardTitle>{folder.name}</CardTitle>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+        <CardContent className="flex-grow text-sm text-muted-foreground space-y-1">
+          {directReportCount > 0 && <p>{directReportCount} report(s) here</p>}
+          {subfolders.length > 0 && <p>{subfolders.length} subfolder(s)</p>}
+          {totalSubfolderReportCount > 0 && <p>{totalSubfolderReportCount} report(s) in subfolders</p>}
+          {directReportCount === 0 && subfolders.length === 0 && <p>Folder is empty</p>}
         </CardContent>
       </Link>
-      {/* Footer with actions can be added here if needed */}
+      <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
+        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={handleDelete} disabled={isDeleting}>
+          {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+        </Button>
+      </CardFooter>
     </Card>
   );
 };
@@ -142,7 +180,7 @@ export default function ExpenseFolderDetailPage() {
                     <CardContent>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {subfolders.map((subfolder) => (
-                                <FolderCard key={subfolder.id} folder={subfolder} />
+                                <FolderCard key={subfolder.id} folder={subfolder} allFolders={folders} allReports={reports} />
                             ))}
                         </div>
                     </CardContent>

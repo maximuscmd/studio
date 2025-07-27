@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
@@ -17,19 +17,32 @@ import { ArchivedExpenseReportCard } from '@/components/archived-expense-report-
 import { ExpenseReportActions } from '@/components/expense-report-actions';
 import { Archive } from 'lucide-react';
 
-const FolderCard = ({ folder }: { folder: FolderType }) => {
-  const router = useRouter();
+const FolderCard = ({ folder, allFolders, allReports }: { folder: FolderType, allFolders: FolderType[], allReports: ExpenseReport[] }) => {
   const { deleteFolder } = useFolders();
-  const { reports } = useExpenseReports();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+  const directReportCount = useMemo(() => allReports.filter(r => r.folderId === folder.id).length, [allReports, folder.id]);
+  const subfolders = useMemo(() => allFolders.filter(f => f.parentId === folder.id), [allFolders, folder.id]);
+
+  const countReportsRecursive = (folderId: string): number => {
+      let count = allReports.filter(r => r.folderId === folderId).length;
+      const childFolders = allFolders.filter(f => f.parentId === folderId);
+      for (const child of childFolders) {
+          count += countReportsRecursive(child.id);
+      }
+      return count;
+  };
+  
+  const totalSubfolderReportCount = useMemo(() => {
+    return subfolders.reduce((acc, subfolder) => acc + countReportsRecursive(subfolder.id), 0);
+  }, [subfolders, allFolders, allReports]);
+
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation(); 
     e.preventDefault();
-    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will not be deleted.`)) {
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will be moved to unfiled.`)) {
       setIsDeleting(true);
       try {
         await deleteFolder(folder.id);
@@ -50,8 +63,11 @@ const FolderCard = ({ folder }: { folder: FolderType }) => {
           <Folder className="w-8 h-8 text-primary" />
           <CardTitle>{folder.name}</CardTitle>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+         <CardContent className="flex-grow text-sm text-muted-foreground space-y-1">
+          {directReportCount > 0 && <p>{directReportCount} report(s) here</p>}
+          {subfolders.length > 0 && <p>{subfolders.length} subfolder(s)</p>}
+          {totalSubfolderReportCount > 0 && <p>{totalSubfolderReportCount} report(s) in subfolders</p>}
+          {directReportCount === 0 && subfolders.length === 0 && <p>Folder is empty</p>}
         </CardContent>
       </Link>
       <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
@@ -159,7 +175,7 @@ export default function ExpenseReportArchivePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {rootFolders.map((folder) => (
-                    <FolderCard key={folder.id} folder={folder} />
+                    <FolderCard key={folder.id} folder={folder} allFolders={folders} allReports={archivedReports} />
                 ))}
               </div>
             )}

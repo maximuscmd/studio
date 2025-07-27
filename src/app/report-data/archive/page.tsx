@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { ArrowLeft, Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive,
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
-import type { Report } from '@/lib/schema';
+import type { Report, Folder as FolderType } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useFolders } from '@/contexts/folder-context';
 import { FolderDialog } from '@/components/folder-dialog';
@@ -49,7 +49,7 @@ const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report:
     const handleRestore = async () => {
         setIsRestoring(true);
         try {
-          await setReportArchived(report.id, false);
+          await setReportArchived(report.id, false, null);
           toast({ title: 'Report Restored', description: `Report for "${report.clientName}" has been restored.` });
         } catch (error) {
            console.error("Error restoring report: ", error);
@@ -120,19 +120,32 @@ const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report:
     );
 }
 
-const FolderCard = ({ folder }: { folder: {id: string, name: string} }) => {
-  const router = useRouter();
+const FolderCard = ({ folder, allFolders, allReports }: { folder: FolderType, allFolders: FolderType[], allReports: Report[] }) => {
   const { deleteFolder } = useFolders();
-  const { reports } = useReports();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+  const directReportCount = useMemo(() => allReports.filter(r => r.folderId === folder.id).length, [allReports, folder.id]);
+  const subfolders = useMemo(() => allFolders.filter(f => f.parentId === folder.id), [allFolders, folder.id]);
+
+  const countReportsRecursive = (folderId: string): number => {
+      let count = allReports.filter(r => r.folderId === folderId).length;
+      const childFolders = allFolders.filter(f => f.parentId === folderId);
+      for (const child of childFolders) {
+          count += countReportsRecursive(child.id);
+      }
+      return count;
+  };
+  
+  const totalSubfolderReportCount = useMemo(() => {
+    return subfolders.reduce((acc, subfolder) => acc + countReportsRecursive(subfolder.id), 0);
+  }, [subfolders, allFolders, allReports]);
+  
 
   const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation(); 
+    e.stopPropagation();
     e.preventDefault();
-    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will not be deleted.`)) {
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will be moved to unfiled.`)) {
       setIsDeleting(true);
       try {
         await deleteFolder(folder.id);
@@ -147,16 +160,17 @@ const FolderCard = ({ folder }: { folder: {id: string, name: string} }) => {
   };
 
   return (
-    <Card 
-      className="flex flex-col relative hover:shadow-lg transition-shadow"
-    >
+    <Card className="flex flex-col relative hover:shadow-lg transition-shadow">
       <Link href={`/report-data/archive/${folder.id}`} className="flex flex-col flex-grow cursor-pointer">
         <CardHeader className="flex-row items-center gap-4 space-y-0">
           <Folder className="w-8 h-8 text-primary" />
           <CardTitle>{folder.name}</CardTitle>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+        <CardContent className="flex-grow text-sm text-muted-foreground space-y-1">
+          {directReportCount > 0 && <p>{directReportCount} report(s) here</p>}
+          {subfolders.length > 0 && <p>{subfolders.length} subfolder(s)</p>}
+          {totalSubfolderReportCount > 0 && <p>{totalSubfolderReportCount} report(s) in subfolders</p>}
+          {directReportCount === 0 && subfolders.length === 0 && <p>Folder is empty</p>}
         </CardContent>
       </Link>
       <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
@@ -264,7 +278,7 @@ export default function ReportArchivePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {rootFolders.map((folder) => (
-                    <FolderCard key={folder.id} folder={folder} />
+                    <FolderCard key={folder.id} folder={folder} allFolders={folders} allReports={archivedReports} />
                 ))}
               </div>
             )}
@@ -315,5 +329,3 @@ export default function ReportArchivePage() {
     </>
   );
 }
-
-    

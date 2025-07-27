@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { useFolders } from '@/contexts/folder-context';
 import { FolderDialog } from '@/components/folder-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReportActions } from '@/components/report-actions';
+
 
 const safeFormatDate = (date: any) => {
     try {
@@ -49,7 +50,7 @@ const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report:
     const handleRestore = async () => {
         setIsRestoring(true);
         try {
-          await setReportArchived(report.id, false);
+          await setReportArchived(report.id, false, null);
           toast({ title: 'Report Restored', description: `Report for "${report.clientName}" has been restored.` });
         } catch (error) {
            console.error("Error restoring report: ", error);
@@ -120,18 +121,32 @@ const ArchivedReportCard = ({ report, isSelected, onSelectionChange }: { report:
     );
 }
 
-const FolderCard = ({ folder }: { folder: FolderType }) => {
+const FolderCard = ({ folder, allFolders, allReports }: { folder: FolderType, allFolders: FolderType[], allReports: Report[] }) => {
   const { deleteFolder } = useFolders();
-  const { reports } = useReports();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const reportCount = reports.filter(r => r.folderId === folder.id).length;
+  const directReportCount = useMemo(() => allReports.filter(r => r.folderId === folder.id).length, [allReports, folder.id]);
+  const subfolders = useMemo(() => allFolders.filter(f => f.parentId === folder.id), [allFolders, folder.id]);
+
+  const countReportsRecursive = (folderId: string): number => {
+      let count = allReports.filter(r => r.folderId === folderId).length;
+      const childFolders = allFolders.filter(f => f.parentId === folderId);
+      for (const child of childFolders) {
+          count += countReportsRecursive(child.id);
+      }
+      return count;
+  };
+  
+  const totalSubfolderReportCount = useMemo(() => {
+    return subfolders.reduce((acc, subfolder) => acc + countReportsRecursive(subfolder.id), 0);
+  }, [subfolders, allFolders, allReports]);
+  
 
   const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation(); 
+    e.stopPropagation();
     e.preventDefault();
-    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will not be deleted.`)) {
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? Reports inside will be moved to unfiled.`)) {
       setIsDeleting(true);
       try {
         await deleteFolder(folder.id);
@@ -152,8 +167,11 @@ const FolderCard = ({ folder }: { folder: FolderType }) => {
           <Folder className="w-8 h-8 text-primary" />
           <CardTitle>{folder.name}</CardTitle>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <p className="text-sm text-muted-foreground">{reportCount} report(s)</p>
+        <CardContent className="flex-grow text-sm text-muted-foreground space-y-1">
+          {directReportCount > 0 && <p>{directReportCount} report(s) here</p>}
+          {subfolders.length > 0 && <p>{subfolders.length} subfolder(s)</p>}
+          {totalSubfolderReportCount > 0 && <p>{totalSubfolderReportCount} report(s) in subfolders</p>}
+          {directReportCount === 0 && subfolders.length === 0 && <p>Folder is empty</p>}
         </CardContent>
       </Link>
       <CardFooter className="flex justify-end !p-3 !pt-0 mt-4">
@@ -267,7 +285,7 @@ export default function FolderDetailPage() {
                     <CardContent>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {subfolders.map((subfolder) => (
-                                <FolderCard key={subfolder.id} folder={subfolder} />
+                                <FolderCard key={subfolder.id} folder={subfolder} allFolders={folders} allReports={reports} />
                             ))}
                         </div>
                     </CardContent>
@@ -322,5 +340,3 @@ export default function FolderDetailPage() {
     </>
   );
 }
-
-    
