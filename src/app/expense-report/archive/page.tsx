@@ -85,7 +85,6 @@ export default function ExpenseReportArchivePage() {
   const { folders, loading: foldersLoading } = useFolders();
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
   const [selectedReports, setSelectedReports] = useState<ExpenseReport[]>([]);
-  const router = useRouter();
   
   const loading = reportsLoading || foldersLoading;
 
@@ -133,10 +132,12 @@ export default function ExpenseReportArchivePage() {
     <main className="flex-1 p-6 md:p-8">
        <div className="flex items-center justify-between gap-4 mb-8">
          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => router.back()}>
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">Back</span>
-            </Button>
+            <Link href="/expense-report/overview" passHref>
+                <Button variant="outline" size="icon">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="sr-only">Back to Expense Reports</span>
+                </Button>
+            </Link>
             <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Expense Report Archive</h1>
          </div>
          <Button onClick={() => setIsFolderDialogOpen(true)}>
