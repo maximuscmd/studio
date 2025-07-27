@@ -761,6 +761,8 @@ export default function NewReportPage() {
       works: [],
       signature: '',
       approvals: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
   });
 
@@ -839,7 +841,7 @@ export default function NewReportPage() {
         description: `Report for "${data.clientName}" has been successfully created.`,
         action: (
           <Button variant="outline" size="sm" asChild>
-            <Link href="/report-data">
+            <Link href="/report-data/overview">
               <Eye className="mr-2 h-4 w-4" />
               View List
             </Link>
@@ -847,6 +849,7 @@ export default function NewReportPage() {
         ),
       });
       form.reset();
+      router.push('/report-data/overview');
     } catch (error) {
       toast({
         title: 'Error Creating Report',
@@ -1385,7 +1388,7 @@ export default function NewReportPage() {
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" asChild>
-                    <Link href="/report-data">Cancel</Link>
+                    <Link href="/report-data/overview">Cancel</Link>
                   </Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (

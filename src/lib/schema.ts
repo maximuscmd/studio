@@ -165,6 +165,8 @@ export const reportFormSchema = z.object({
   signature: z.string().optional(),
   approvals: z.array(approvalSchema).optional(),
   ownerId: z.string().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
 
@@ -176,8 +178,6 @@ export type ReportFormData = ReportFormValues & {
 // This is the full report data object, including what comes from Firebase
 export type Report = ReportFormData & { 
   id: string,
-  createdAt?: Date | any;
-  updatedAt?: Date | any;
   isArchived?: boolean;
   folderId?: string;
   ownerId?: string;

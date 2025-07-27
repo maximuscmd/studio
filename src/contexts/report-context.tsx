@@ -90,12 +90,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, [fetchReportsFromIndexedDB]);
   
   const addReport = useCallback(async (reportData: ReportFormData) => {
+    const now = new Date();
     const newReport: Report = {
       id: uuidv4(),
       ...reportData,
       isArchived: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: now,
+      updatedAt: now,
     };
     try {
       await set(`${REPORT_STORE_PREFIX}${newReport.id}`, newReport);
@@ -191,4 +192,3 @@ export function useReports() {
 
 // Expose the context for safe consumption
 useReports.__Context = ReportContext;
-
