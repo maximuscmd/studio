@@ -18,7 +18,7 @@ interface ExpenseReportContextType {
   updateReport: (reportId: string, updatedReport: Partial<ExpenseReport>) => Promise<void>;
   deleteReport: (reportId: string) => Promise<void>;
   deleteReports: (reportIds: string[]) => Promise<void>;
-  setReportArchived: (reportId: string, isArchived: boolean) => Promise<void>;
+  setReportArchived: (reportId: string, isArchived: boolean, folderId?: string | null) => Promise<void>;
   getReportById: (reportId: string) => ExpenseReport | undefined;
 }
 
@@ -153,12 +153,22 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
-  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean) => {
+  const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
     try {
         const existingReport: ExpenseReport | undefined = await get(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`);
         if (!existingReport) throw new Error("Report not found");
 
-        const updatedReport: ExpenseReport = { ...existingReport, isArchived, updatedAt: new Date() };
+        const updatedReport: ExpenseReport = { 
+            ...existingReport, 
+            isArchived, 
+            updatedAt: new Date()
+        };
+        
+        if (isArchived) {
+            updatedReport.folderId = folderId !== undefined ? folderId : existingReport.folderId;
+        } else {
+            delete updatedReport.folderId;
+        }
 
         await set(`${EXPENSE_REPORT_STORE_PREFIX}${reportId}`, updatedReport);
         triggerStorageUpdate();

@@ -82,7 +82,7 @@ export default function DashboardPage() {
     {
       title: "Expense Report",
       description: "Track job-related expenses.",
-      href: "/expense-report",
+      href: "/expense-report/overview",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
     {
@@ -115,7 +115,7 @@ export default function DashboardPage() {
     {
       title: "Expense Report",
       description: "Create and manage expense reports.",
-      href: "/expense-report",
+      href: "/expense-report/overview",
       icon: <DollarSign className="w-8 h-8 text-primary" />,
     },
      {
