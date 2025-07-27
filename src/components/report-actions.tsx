@@ -53,10 +53,10 @@ export function ReportActions({ selectedReports, onActionComplete, context = 'ac
        setIsLoading(true);
        try {
          for (const report of selectedReports) {
-           const machineName = report.works?.[0]?.machineName;
+           const clientName = report.clientName;
            let folderId: string | null = null;
-           if (machineName) {
-             folderId = await findOrCreateFolder(machineName);
+           if (clientName) {
+             folderId = await findOrCreateFolder(clientName);
            }
            await setReportArchived(report.id, true, folderId);
          }
