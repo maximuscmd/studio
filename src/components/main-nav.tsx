@@ -28,21 +28,20 @@ export function MainNav() {
     { href: '/', label: 'Dashboard' },
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
-    { href: '/report-data', label: 'Job Report' },
+    { href: '/report-data/overview', label: 'Job Report' },
     { href: '/expense-report', label: 'Expense Report' },
-    { href: '/gallery', label: 'General Collection' },
   ];
   
   const technicianNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data', label: 'Job Report' },
+    { href: '/report-data/overview', label: 'Job Report' },
     { href: '/expense-report', label: 'Expense Report' },
     { href: '/client-data', label: 'Clients' },
   ];
 
   const clientNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data', label: 'My Reports' },
+    { href: '/report-data/overview', label: 'My Reports' },
   ];
 
   const getNavLinks = () => {
@@ -56,7 +55,7 @@ export function MainNav() {
 
 
   // Don't render the nav on auth pages
-  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/forgot-password'].includes(pathname);
+  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/forgot-password', '/auth/change-password', '/auth/request-register'].includes(pathname);
   if (hideNav) {
       return null;
   }
