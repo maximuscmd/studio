@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { ArrowLeft, Archive, Folder, FolderPlus } from 'lucide-react';
+import { ArrowLeft, Archive, Folder, FolderPlus, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import type { ExpenseReport, Folder as FolderType } from '@/lib/schema';
@@ -14,6 +14,7 @@ import { useFolders } from '@/contexts/folder-context';
 import { FolderDialog } from '@/components/folder-dialog';
 import { ArchivedExpenseReportCard } from '@/components/archived-expense-report-card';
 import { ExpenseReportActions } from '@/components/expense-report-actions';
+import { useToast } from '@/hooks/use-toast';
 
 
 const FolderCard = ({ folder, allFolders, allReports }: { folder: FolderType, allFolders: FolderType[], allReports: ExpenseReport[] }) => {
