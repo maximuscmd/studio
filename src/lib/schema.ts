@@ -152,6 +152,7 @@ const approvalSchema = z.object({
   signature: z.string().optional(),
   name: z.string().optional(),
   position: z.string().optional(),
+  signatureRequestedAt: z.date().optional(),
 });
 export type Approval = z.infer<typeof approvalSchema>;
 

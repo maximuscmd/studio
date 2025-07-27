@@ -24,6 +24,7 @@ interface ReportContextType {
 const ReportContext = createContext<ReportContextType | undefined>(undefined);
 
 const safeParseDate = (date: any): Date => {
+  if (!date) return new Date();
   if (typeof date === 'string' || typeof date === 'number') {
     const d = new Date(date);
     if (!isNaN(d.getTime())) return d;
@@ -62,7 +63,14 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         date: safeParseDate(r.date),
         createdAt: r.createdAt ? safeParseDate(r.createdAt) : new Date(),
         updatedAt: r.updatedAt ? safeParseDate(r.updatedAt) : new Date(),
-        works: r.works?.map((w: any) => ({ ...w, date: safeParseDate(w.date) })) || []
+        works: r.works?.map((w: any) => ({ 
+            ...w, 
+            date: safeParseDate(w.date) 
+        })) || [],
+        approvals: r.approvals?.map((a: any) => ({
+            ...a,
+            signatureRequestedAt: a.signatureRequestedAt ? safeParseDate(a.signatureRequestedAt) : undefined,
+        })) || [],
       }));
 
       const sortedReports = parsedReports.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());

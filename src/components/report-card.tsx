@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Trash2, Loader2, UserCircle, Signature } from 'lucide-react';
+import { Building, Calendar, Briefcase, Eye, HardHat, Clock, Archive, Pencil, Trash2, Loader2, UserCircle, Signature, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useReports } from '@/contexts/report-context';
 import type { Report } from '@/lib/schema';
@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { formatWhatsAppLink } from '@/lib/utils';
 import { Copy } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+
 
 const safeFormatDate = (date: any) => {
     try {
@@ -27,7 +29,7 @@ const safeFormatDate = (date: any) => {
     }
 }
 
-const RequestSignatureDialog = ({ isOpen, onClose, report }: { isOpen: boolean, onClose: () => void, report: Report }) => {
+const RequestSignatureDialog = ({ isOpen, onClose, report, onSignatureRequested }: { isOpen: boolean, onClose: () => void, report: Report, onSignatureRequested: () => void }) => {
     const { toast } = useToast();
     const [reportUrl, setReportUrl] = useState('');
 
@@ -42,10 +44,23 @@ const RequestSignatureDialog = ({ isOpen, onClose, report }: { isOpen: boolean, 
 
     const message = `Dear ${contactName},\n\nWe need your approval for the following service report: "${report.title}".\n\nPlease review and sign the report via this link:\n${reportUrl}\n\nThank you,\n${report.works?.[0]?.engineer?.firstName || 'The Team'}`;
 
+    const handleAction = () => {
+        onSignatureRequested();
+        onClose();
+    };
+
     const handleCopy = () => {
         navigator.clipboard.writeText(reportUrl);
         toast({ title: 'Link Copied!', description: 'Report link copied to clipboard.' });
+        handleAction();
     };
+
+    const handleWhatsAppShare = () => {
+        const whatsappUrl = formatWhatsAppLink('', message);
+        window.open(whatsappUrl, '_blank');
+        handleAction();
+    };
+
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -63,7 +78,7 @@ const RequestSignatureDialog = ({ isOpen, onClose, report }: { isOpen: boolean, 
                     </Button>
                 </div>
                 <DialogFooter className="flex-col sm:flex-row gap-2">
-                    <Button asChild className="w-full sm:w-auto">
+                    <Button asChild className="w-full sm:w-auto" onClick={handleWhatsAppShare}>
                         <a href={formatWhatsAppLink('', message)} target="_blank" rel="noopener noreferrer">
                             <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.894 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.888-.001 2.225.651 4.315 1.731 6.26l.16.288-1.035 3.823 3.825-1.045.289.171z"/></svg>
                             Share to WhatsApp
@@ -82,12 +97,12 @@ const RequestSignatureDialog = ({ isOpen, onClose, report }: { isOpen: boolean, 
 
 
 export function ReportCard({ report, isSelected, onSelectionChange, showAdminActions, isNew }: { report: Report; isSelected: boolean; onSelectionChange: (reportId: string, checked: boolean) => void; showAdminActions: boolean; isNew: boolean; }) {
-    const { setReportArchived } = useReports();
+    const { setReportArchived, updateReport } = useReports();
     const { findOrCreateFolder } = useFolders();
     const { toast } = useToast();
     const [isArchiving, setIsArchiving] = useState(false);
     const [isSignatureRequestOpen, setIsSignatureRequestOpen] = useState(false);
-    
+
     const handleArchive = async () => {
         setIsArchiving(true);
         try {
@@ -114,13 +129,39 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
            setIsArchiving(false);
         }
     }
+
+    const handleSignatureRequested = async () => {
+        const firstUnsignedApprovalIndex = report.approvals?.findIndex(a => !a.signature);
+        if (firstUnsignedApprovalIndex === -1 || !report.approvals) return;
+        
+        const newApprovals = [...report.approvals];
+        newApprovals[firstUnsignedApprovalIndex] = {
+            ...newApprovals[firstUnsignedApprovalIndex],
+            signatureRequestedAt: new Date(),
+        };
+
+        try {
+            await updateReport(report.id, { approvals: newApprovals });
+            toast({ title: "Request Sent", description: "The client has been notified to sign the report." });
+        } catch (e) {
+            toast({ title: "Error", description: "Could not update signature request status.", variant: "destructive" });
+        }
+    };
     
     const firstWork = report.works && report.works.length > 0 ? report.works[0] : null;
-    const needsClientSignature = report.approvals?.some(approval => !approval.signature);
+    const unsignedApproval = report.approvals?.find(a => !a.signature);
+    const isWaitingForSignature = unsignedApproval && !!unsignedApproval.signatureRequestedAt;
+    const isSigned = report.approvals?.every(a => !!a.signature);
+    const canRequestSignature = unsignedApproval && !unsignedApproval.signatureRequestedAt;
     
     return (
       <>
-        <RequestSignatureDialog isOpen={isSignatureRequestOpen} onClose={() => setIsSignatureRequestOpen(false)} report={report} />
+        <RequestSignatureDialog 
+            isOpen={isSignatureRequestOpen} 
+            onClose={() => setIsSignatureRequestOpen(false)} 
+            report={report} 
+            onSignatureRequested={handleSignatureRequested}
+        />
         <Card className={`flex flex-col relative hover:shadow-lg transition-shadow ${isSelected ? 'ring-2 ring-primary' : ''}`}>
            {showAdminActions && (
             <div className="absolute top-3 left-3 z-10">
@@ -170,9 +211,22 @@ export function ReportCard({ report, isSelected, onSelectionChange, showAdminAct
                     </div>
                 </div>
             )}
+            <div className="pt-2">
+              {isSigned ? (
+                <Badge variant="secondary" className="bg-green-100 text-green-800">
+                  <CheckCircle2 className="mr-1 h-3 w-3" />
+                  Signed by Client
+                </Badge>
+              ) : isWaitingForSignature ? (
+                <Badge variant="outline">
+                  <Clock className="mr-1 h-3 w-3" />
+                  Waiting for Signature
+                </Badge>
+              ) : null}
+            </div>
           </CardContent>
            <CardFooter className="flex flex-wrap justify-between items-center gap-2 !p-3 !pt-0 mt-4">
-              {needsClientSignature && (
+              {canRequestSignature && (
                  <Button variant="link" size="sm" className="p-0 text-xs" onClick={() => setIsSignatureRequestOpen(true)}>
                     <Signature className="mr-1 h-3 w-3" />
                     Request Signature
