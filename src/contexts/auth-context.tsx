@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
 
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
+    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'solna1234';
 
     // Always clear previous session before attempting a new login
     clearAllAuth();
