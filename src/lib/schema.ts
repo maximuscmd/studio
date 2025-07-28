@@ -11,25 +11,6 @@ const contactPersonSchema = z.object({
   address: z.string().optional(),
   occupation: z.string().optional(),
   securityCode: z.string().optional(),
-}).refine(data => {
-    // If other fields are filled, firstName becomes required.
-    const otherFieldsFilled = !!data.lastName || !!data.email || !!data.phone || !!data.address || !!data.occupation;
-    if (otherFieldsFilled) {
-        return !!data.firstName; // firstName is required if any other field is filled
-    }
-    return true; // If no other fields are filled, it's ok for firstName to be empty
-}, {
-    message: "First name is required if other contact details are provided.",
-    path: ['firstName'],
-}).refine(data => {
-    // If firstName is filled, username becomes required.
-    if (data.firstName) {
-        return data.username && data.username.length >= 3;
-    }
-    return true;
-}, {
-    message: "Username must be at least 3 characters if a first name is provided.",
-    path: ['username'],
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
