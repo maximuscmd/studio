@@ -2,19 +2,7 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getFirestore, enableIndexedDbPersistence, Firestore } from 'firebase/firestore';
 
-// This type can be moved to a more appropriate file if needed
-export type FirebaseConfig = {
-  apiKey?: string;
-  authDomain?: string;
-  projectId?: string;
-  storageBucket?: string;
-  messagingSenderId?: string;
-  appId?: string;
-};
-
-// This configuration is now read directly from environment variables
-// made available by Next.js.
-const firebaseConfig: FirebaseConfig = {
+const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -23,15 +11,20 @@ const firebaseConfig: FirebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let app: FirebaseApp | null = null;
-let db: Firestore | null = null;
+let app: FirebaseApp;
+let db: Firestore;
 
-// Function to initialize Firebase on the client side
+// This function ensures Firebase is initialized, but only once.
 const initializeFirebase = () => {
-  if (getApps().length === 0 && firebaseConfig.apiKey) {
+  if (!getApps().length) {
+    if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+      console.error('Firebase config is missing. Make sure .env.local is set up correctly.');
+      return;
+    }
     app = initializeApp(firebaseConfig);
     db = getFirestore(app);
 
+    // Enable offline persistence
     if (typeof window !== 'undefined' && !(window as any)._firestorePersistenceEnabled) {
       enableIndexedDbPersistence(db).catch((err) => {
         if (err.code === 'failed-precondition') {
@@ -42,23 +35,19 @@ const initializeFirebase = () => {
       });
       (window as any)._firestorePersistenceEnabled = true;
     }
-  } else if (getApps().length > 0) {
+  } else {
     app = getApp();
     db = getFirestore(app);
   }
 };
 
-// Initialize on module load
+// Initialize Firebase when this module is first loaded.
 initializeFirebase();
 
-// Getter function for the database instance
+// Getter function for the database instance that throws if not initialized.
 export const getDb = (): Firestore => {
   if (!db) {
-    // This can happen if the initialization failed due to missing config
-    initializeFirebase(); // Try to initialize again
-    if (!db) {
-       throw new Error("Firestore has not been initialized. Check your Firebase config environment variables.");
-    }
+    throw new Error("Firestore has not been initialized. Check your Firebase config environment variables.");
   }
   return db;
 };
