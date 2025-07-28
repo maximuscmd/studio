@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/auth-context';
-import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Camera, User } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Camera, UserCog } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
@@ -256,8 +256,8 @@ export default function EditProfilePage() {
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                     {isTechnician && <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
                     {isClient && <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Occupation</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
-                    <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     
                     <FormField
                         control={control}
@@ -268,16 +268,19 @@ export default function EditProfilePage() {
 
                             return (
                                 <FormItem>
-                                    <FormLabel>Date of Birth</FormLabel>
+                                    <FormLabel>Date of Birth (Optional)</FormLabel>
                                     <FormControl>
                                         <Input
-                                            type="date"
+                                            type="text"
+                                            placeholder="e.g. 1990-12-31"
                                             {...rest}
                                             value={dateValue}
                                             onChange={(e) => {
                                                 if (e.target.value) {
                                                     const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
-                                                    onChange(date);
+                                                    if (!isNaN(date.getTime())) {
+                                                        onChange(date);
+                                                    }
                                                 } else {
                                                     onChange(null);
                                                 }
@@ -291,10 +294,10 @@ export default function EditProfilePage() {
                     />
 
                        <div className="space-y-2">
-                          <FormLabel>Profile Photo</FormLabel>
+                          <FormLabel>Profile Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
-                                  {profilePhoto ? <Image src={profilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <User className="h-12 w-12 text-muted-foreground" />}
+                                  {profilePhoto ? <Image src={profilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
                               </div>
                               <div className="flex flex-col gap-2">
                                   <Button type="button" variant="outline" onClick={() => setIsCameraDialogOpen(true)}>
@@ -308,7 +311,7 @@ export default function EditProfilePage() {
                           </div>
                       </div>
                        <div className="space-y-2">
-                          <FormLabel>KTP Photo</FormLabel>
+                          <FormLabel>KTP Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden">
                                   {ktpPhoto ? <Image src={ktpPhoto} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
