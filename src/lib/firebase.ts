@@ -14,29 +14,36 @@ const firebaseConfig = {
 let app: FirebaseApp;
 let db: Firestore;
 
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
-}
+try {
+  if (getApps().length === 0) {
+    app = initializeApp(firebaseConfig);
+  } else {
+    app = getApp();
+  }
 
-db = getFirestore(app);
+  db = getFirestore(app);
 
-// Enable offline persistence only on the client-side, and only once.
-if (typeof window !== 'undefined') {
-  // A simple flag to ensure we only try to enable persistence once.
-  if (!(window as any).firestorePersistenceEnabled) {
-    (window as any).firestorePersistenceEnabled = true;
+  // A simple flag on the window object to ensure persistence is only enabled once.
+  if (typeof window !== 'undefined' && !(window as any)._firestorePersistenceEnabled) {
     enableIndexedDbPersistence(db).catch((err) => {
       if (err.code === 'failed-precondition') {
-        // This can happen if multiple tabs are open.
-        console.warn('Firestore persistence failed: Multiple tabs open, persistence can only be enabled in one tab at a time.');
+        // Multiple tabs open, persistence can only be enabled in one tab at a time.
+        console.warn('Firestore persistence failed: Multiple tabs open.');
       } else if (err.code === 'unimplemented') {
-        // The current browser does not support all of the features required.
-        console.warn('Firestore persistence failed: The current browser does not support all of the features required to enable persistence.');
+        // The current browser does not support all of the features required to enable persistence.
+        console.warn('Firestore persistence failed: Browser does not support this feature.');
       }
     });
+    (window as any)._firestorePersistenceEnabled = true;
+  }
+} catch (error) {
+  console.error("Firebase initialization error", error);
+  // Fallback for environments where Firebase might not initialize correctly
+  if (!app!) {
+     app = initializeApp(firebaseConfig);
+     db = getFirestore(app);
   }
 }
+
 
 export { app, db };
