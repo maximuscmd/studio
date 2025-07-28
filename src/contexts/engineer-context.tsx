@@ -120,8 +120,8 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       const db = getDb();
       const engineerRef = doc(db, 'engineers', engineerId);
       
-      const dataToUpdate = { ...engineerData };
-      if (dataToUpdate.dateOfBirth === null) {
+      const dataToUpdate: Record<string, any> = { ...engineerData };
+      if (dataToUpdate.dateOfBirth === undefined) {
           dataToUpdate.dateOfBirth = null;
       }
       
