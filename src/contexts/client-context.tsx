@@ -122,10 +122,15 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     try {
       const clientRef = doc(db, 'clients', clientId);
       
-      // Create a clean data object for Firestore update
       const updateData: Record<string, any> = { ...clientData };
+      // Sanitize data before sending to Firestore
+       for (const key in updateData) {
+        if (updateData[key] === undefined) {
+          updateData[key] = null;
+        }
+      }
       
-      // Ensure contactPersons is an array of plain objects
+      // Ensure contactPersons is an array of plain objects and sanitized
       if (updateData.contactPersons) {
         updateData.contactPersons = updateData.contactPersons.map((cp: ContactPerson) => ({
             username: cp.username || '',

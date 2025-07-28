@@ -87,10 +87,24 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     
     try {
       const db = getDb();
-      const dataToSave: Record<string, any> = { ...engineerData };
-      if (dataToSave.dateOfBirth === undefined) {
-        dataToSave.dateOfBirth = null;
-      }
+      const dataToSave: Record<string, any> = {
+        username: engineerData.username || '',
+        firstName: engineerData.firstName || '',
+        lastName: engineerData.lastName || '',
+        companyName: engineerData.companyName || '',
+        code: engineerData.code || '',
+        email: engineerData.email || '',
+        phone: engineerData.phone || '',
+        address: engineerData.address || '',
+        specialization: engineerData.specialization || '',
+        securityCode: engineerData.securityCode || '',
+        role: engineerData.role || 'engineer',
+        domicile: engineerData.domicile || '',
+        placeOfBirth: engineerData.placeOfBirth || '',
+        dateOfBirth: engineerData.dateOfBirth || null,
+        ktpPhoto: engineerData.ktpPhoto || '',
+        profilePhoto: engineerData.profilePhoto || '',
+      };
       
       const newEngineerForFirestore = {
         ...dataToSave,
@@ -131,8 +145,11 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       const engineerRef = doc(db, 'engineers', engineerId);
       
       const dataToUpdate: Record<string, any> = { ...engineerData };
-      if (dataToUpdate.dateOfBirth === undefined) {
-          dataToUpdate.dateOfBirth = null;
+      // Sanitize data before sending to Firestore
+      for (const key in dataToUpdate) {
+        if (dataToUpdate[key] === undefined) {
+          dataToUpdate[key] = null;
+        }
       }
       
       await updateDoc(engineerRef, {
