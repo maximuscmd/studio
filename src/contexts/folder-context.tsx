@@ -17,8 +17,6 @@ import {
   writeBatch,
   Timestamp
 } from 'firebase/firestore';
-import { useReports } from './report-context';
-import { useExpenseReports } from './expense-report-context';
 
 interface FolderContextType {
   folders: Folder[];
@@ -31,23 +29,10 @@ interface FolderContextType {
 
 const FolderContext = createContext<FolderContextType | undefined>(undefined);
 
-// Helper to safely get a context, returns null if not in a provider
-const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => {
-  try {
-    const ctx = useContext(context);
-    return ctx || null;
-  } catch (e) {
-    return null;
-  }
-};
-
 export function FolderProvider({ children }: { children: ReactNode }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-
-  const reportContext = useSafeContext(useReports.__Context);
-  const expenseReportContext = useSafeContext(useExpenseReports.__Context);
 
   useEffect(() => {
     setLoading(true);
@@ -101,25 +86,19 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const deleteFolder = useCallback(async (folderId: string) => {
     const batch = writeBatch(db);
     try {
-      // Un-file job reports
-      if (reportContext) {
-        const reportsQuery = query(collection(db, 'reports'), where('folderId', '==', folderId));
-        const reportsSnapshot = await getDocs(reportsQuery);
-        reportsSnapshot.forEach(doc => {
-          batch.update(doc.ref, { folderId: null });
-        });
-      }
+      // Find reports and expense reports in the folder to un-file them.
+      const reportsQuery = query(collection(db, 'reports'), where('folderId', '==', folderId));
+      const reportsSnapshot = await getDocs(reportsQuery);
+      reportsSnapshot.forEach(doc => {
+        batch.update(doc.ref, { folderId: null });
+      });
 
-      // Un-file expense reports
-      if (expenseReportContext) {
-        const expenseReportsQuery = query(collection(db, 'expense-reports'), where('folderId', '==', folderId));
-        const expenseReportsSnapshot = await getDocs(expenseReportsQuery);
-        expenseReportsSnapshot.forEach(doc => {
-          batch.update(doc.ref, { folderId: null });
-        });
-      }
+      const expenseReportsQuery = query(collection(db, 'expense-reports'), where('folderId', '==', folderId));
+      const expenseReportsSnapshot = await getDocs(expenseReportsQuery);
+      expenseReportsSnapshot.forEach(doc => {
+        batch.update(doc.ref, { folderId: null });
+      });
       
-      // Delete the folder itself
       const folderRef = doc(db, 'folders', folderId);
       batch.delete(folderRef);
 
@@ -131,7 +110,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       toast({ title: "Error", description: "Failed to delete folder and its contents.", variant: "destructive" });
       throw error;
     }
-  }, [toast, reportContext, expenseReportContext]);
+  }, [toast]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);
@@ -151,5 +130,3 @@ export function useFolders() {
   }
   return context;
 }
-// Expose the context for safe consumption
-useFolders.__Context = FolderContext;
