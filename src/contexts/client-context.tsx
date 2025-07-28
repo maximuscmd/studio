@@ -83,7 +83,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     const db = getDb();
     try {
-      // Create a clean data object for Firestore
       const newClientForFirestore = {
         name: clientData.name || '',
         code: clientData.code || '',
@@ -99,6 +98,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
             address: cp.address || '',
             occupation: cp.occupation || '',
             securityCode: cp.securityCode || 'solna1234',
+            domicile: cp.domicile || '',
+            placeOfBirth: cp.placeOfBirth || '',
+            dateOfBirth: cp.dateOfBirth || null,
+            ktpPhoto: cp.ktpPhoto || '',
+            profilePhoto: cp.profilePhoto || '',
         })) || [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -124,14 +128,19 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       // Ensure contactPersons is an array of plain objects
       if (updateData.contactPersons) {
         updateData.contactPersons = updateData.contactPersons.map((cp: ContactPerson) => ({
-          username: cp.username || '',
-          firstName: cp.firstName || '',
-          lastName: cp.lastName || '',
-          email: cp.email || '',
-          phone: cp.phone || '',
-          address: cp.address || '',
-          occupation: cp.occupation || '',
-          securityCode: cp.securityCode || 'solna1234',
+            username: cp.username || '',
+            firstName: cp.firstName || '',
+            lastName: cp.lastName || '',
+            email: cp.email || '',
+            phone: cp.phone || '',
+            address: cp.address || '',
+            occupation: cp.occupation || '',
+            securityCode: cp.securityCode || 'solna1234',
+            domicile: cp.domicile || '',
+            placeOfBirth: cp.placeOfBirth || '',
+            dateOfBirth: cp.dateOfBirth || null,
+            ktpPhoto: cp.ktpPhoto || '',
+            profilePhoto: cp.profilePhoto || '',
         }));
       }
       

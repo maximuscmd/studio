@@ -87,20 +87,30 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     
     try {
       const db = getDb();
+      const dataToSave: Record<string, any> = { ...engineerData };
+      if (dataToSave.dateOfBirth === undefined) {
+        dataToSave.dateOfBirth = null;
+      }
+      
       const newEngineerForFirestore = {
-        ...engineerData,
+        ...dataToSave,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
       
       const docRef = await addDoc(collection(db, 'engineers'), newEngineerForFirestore);
       
-      return {
+      const newEngineer = {
         id: docRef.id,
         ...engineerData,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
+      
+      // Update local state immediately for better UX
+      setEngineers(prev => [...prev, newEngineer].sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+      
+      return newEngineer;
 
     } catch (error) {
       console.error("Error adding engineer: ", error);
