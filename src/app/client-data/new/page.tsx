@@ -46,17 +46,18 @@ export default function NewClientPage() {
     name: "contactPersons",
   });
   
-  const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
+  const filterEmptyContactPersons = (contactPersons?: Partial<ContactPerson>[]) => {
     if (!contactPersons) return [];
-    return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
+    return contactPersons.filter(p => p && p.firstName && p.firstName.trim() !== '');
   };
 
   const onSubmit = async (data: ClientFormValues) => {
     setIsSubmitting(true);
     try {
+      const filteredContacts = filterEmptyContactPersons(data.contactPersons);
       const newClientData = {
         ...data,
-        contactPersons: filterEmptyContactPersons(data.contactPersons).map(cp => ({
+        contactPersons: filteredContacts.map(cp => ({
             ...cp,
             securityCode: cp.securityCode || 'solna1234'
         })),
