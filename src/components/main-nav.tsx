@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -140,7 +139,11 @@ export function MainNav() {
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout}>
+                <DropdownMenuItem onClick={() => {
+                  if (confirm('Are you sure you want to log out?')) {
+                    logout();
+                  }
+                }}>
                     Log out
                 </DropdownMenuItem>
             </DropdownMenuContent>
