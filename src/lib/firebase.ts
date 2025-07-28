@@ -13,43 +13,33 @@ const firebaseConfig = {
 
 let app: FirebaseApp;
 let db: Firestore;
-let persistenceEnabled = false; // Flag to ensure we only try to enable it once
 
-// This function ensures Firebase is initialized, but only once.
-const initializeFirebase = () => {
-  if (!getApps().length) {
-    if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-      console.error('Firebase config is missing. Make sure .env.local is set up correctly.');
-      return;
-    }
-    app = initializeApp(firebaseConfig);
+try {
+  if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+    app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     db = getFirestore(app);
 
-    // Enable offline persistence only on the client-side and only once
-    if (typeof window !== 'undefined' && !persistenceEnabled) {
-      enableIndexedDbPersistence(db).catch((err) => {
+    if (typeof window !== 'undefined') {
+       enableIndexedDbPersistence(db).catch((err) => {
         if (err.code === 'failed-precondition') {
           console.warn('Firestore persistence failed: Multiple tabs open. Offline data will not be available across tabs.');
         } else if (err.code === 'unimplemented') {
           console.warn('Firestore persistence failed: Browser does not support this feature.');
         }
       });
-      persistenceEnabled = true; // Set flag to prevent re-attempts
     }
   } else {
-    app = getApp();
-    db = getFirestore(app);
+    console.error('Firebase config is missing. Make sure .env file is set up correctly.');
   }
-};
+} catch (error) {
+  console.error("Firebase initialization error:", error);
+}
+
 
 // Getter function for the database instance that throws if not initialized.
 export const getDb = (): Firestore => {
   if (!db) {
-    initializeFirebase();
-  }
-  if (!db) {
-    // This check runs after attempting to initialize. If db is still not available, it's a critical config error.
-    throw new Error("Firestore has not been initialized. Check your Firebase config environment variables.");
+    throw new Error("Firestore has not been initialized. Check your Firebase config environment variables and app startup logs.");
   }
   return db;
 };
