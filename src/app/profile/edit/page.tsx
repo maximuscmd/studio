@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/auth-context';
-import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Calendar as CalendarIcon, User, Camera } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
@@ -26,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
 const fileToDataUri = (file: File): Promise<string> => {
