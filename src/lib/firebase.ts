@@ -14,32 +14,48 @@ const firebaseConfig = {
 let app: FirebaseApp;
 let db: Firestore;
 
-try {
-  if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-    app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    db = getFirestore(app);
+// This function initializes Firebase and should be called once.
+const initializeFirebase = () => {
+  if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+    console.error('Firebase config is missing. Make sure .env.local file is set up correctly.');
+    // In a production environment, you might want to throw an error or handle this differently.
+    return;
+  }
 
-    if (typeof window !== 'undefined') {
-       enableIndexedDbPersistence(db).catch((err) => {
-        if (err.code === 'failed-precondition') {
-          console.warn('Firestore persistence failed: Multiple tabs open. Offline data will not be available across tabs.');
-        } else if (err.code === 'unimplemented') {
-          console.warn('Firestore persistence failed: Browser does not support this feature.');
-        }
-      });
+  if (!getApps().length) {
+    try {
+      app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      if (typeof window !== 'undefined') {
+        enableIndexedDbPersistence(db).catch((err) => {
+          if (err.code === 'failed-precondition') {
+            console.warn('Firestore persistence failed: Multiple tabs open. Offline data will not be available across tabs.');
+          } else if (err.code === 'unimplemented') {
+            console.warn('Firestore persistence failed: Browser does not support this feature.');
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Firebase initialization error:", error);
     }
   } else {
-    console.error('Firebase config is missing. Make sure .env file is set up correctly.');
+    app = getApp();
+    db = getFirestore(app);
   }
-} catch (error) {
-  console.error("Firebase initialization error:", error);
-}
+};
 
+// Call the initialization function immediately.
+initializeFirebase();
 
 // Getter function for the database instance that throws if not initialized.
 export const getDb = (): Firestore => {
   if (!db) {
-    throw new Error("Firestore has not been initialized. Check your Firebase config environment variables and app startup logs.");
+    // If db is still not initialized, try one more time or throw a clear error.
+    if (getApps().length) {
+       db = getFirestore(getApp());
+    } else {
+       throw new Error("Firestore has not been initialized. Check your Firebase config environment variables and app startup logs.");
+    }
   }
   return db;
 };
