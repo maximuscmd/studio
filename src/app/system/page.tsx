@@ -34,7 +34,7 @@ import { safeFormatDate } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
 const dataTypes = [
@@ -408,13 +408,13 @@ export default function SystemPage() {
             </div>
 
             <Dialog open={isBackupDialogOpen} onOpenChange={setIsBackupDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Name Your Backup File</AlertDialogTitle>
-                        <AlertDialogDescription>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Name Your Backup File</DialogTitle>
+                        <DialogDescription>
                             Provide a name for your backup file. It will be saved with a .json extension.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
+                        </DialogDescription>
+                    </DialogHeader>
                     <div className="py-4">
                         <Label htmlFor="backup-filename">Filename</Label>
                         <Input 
@@ -423,14 +423,16 @@ export default function SystemPage() {
                             onChange={(e) => setBackupFileName(e.target.value)}
                         />
                     </div>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setIsBackupDialogOpen(false)}>Cancel</AlertDialogCancel>
-                        <Button onClick={handleBackupData} disabled={isBackingUp}>
+                    <DialogFooter>
+                       <DialogClose asChild>
+                            <Button type="button" variant="secondary">Cancel</Button>
+                       </DialogClose>
+                       <Button onClick={handleBackupData} disabled={isBackingUp}>
                             {isBackingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}
                             {isBackingUp ? 'Downloading...' : 'Download Backup'}
                         </Button>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
+                    </DialogFooter>
+                </DialogContent>
             </Dialog>
 
         </main>
