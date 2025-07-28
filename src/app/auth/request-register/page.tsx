@@ -51,8 +51,7 @@ function TechnicianForm() {
     const onSubmit = async (data: TechnicianRequestValues) => {
         setIsSubmitting(true);
         try {
-            const fullUsername = `${data.username}@${branding.text.toLowerCase()}`;
-            await addRequest({ ...data, username: fullUsername, type: 'technician' });
+            await addRequest({ ...data, type: 'technician' });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request has been sent to an administrator for approval.',
@@ -82,18 +81,15 @@ function TechnicianForm() {
                             <FormItem>
                             <FormLabel>Username</FormLabel>
                             <FormControl>
-                                <div className="flex h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                                 <Input
                                     {...field}
                                     type="text"
                                     placeholder="arifin"
-                                    className="border-none h-full focus-visible:ring-0 focus-visible:ring-offset-0"
                                 />
-                                <span className="flex items-center pr-3 text-muted-foreground whitespace-nowrap">
-                                    @{branding.text.toLowerCase()}
-                                </span>
-                                </div>
                             </FormControl>
+                            <FormDescription>
+                                This will be your login username.
+                            </FormDescription>
                             <FormMessage />
                             </FormItem>
                         )}
