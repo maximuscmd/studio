@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { CameraDialog } from '@/components/camera-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
@@ -90,6 +96,78 @@ const clientProfileSchema = profileSchemaBase.extend({
 
 type ProfileFormValues = z.infer<typeof technicianProfileSchema> & z.infer<typeof clientProfileSchema>;
 
+const DateOfBirthSelector = ({ control }: { control: any }) => {
+    const { watch, setValue } = useFormContext<ProfileFormValues>();
+    const dateOfBirth = watch('dateOfBirth');
+
+    const [day, setDay] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getDate()) : undefined);
+    const [month, setMonth] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getMonth()) : undefined);
+    const [year, setYear] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getFullYear()) : undefined);
+    
+    useEffect(() => {
+        if(dateOfBirth) {
+            setDay(String(dateOfBirth.getDate()));
+            setMonth(String(dateOfBirth.getMonth()));
+            setYear(String(dateOfBirth.getFullYear()));
+        }
+    }, [dateOfBirth]);
+    
+    const updateDate = (d?: string, m?: string, y?: string) => {
+        const currentDay = d || day;
+        const currentMonth = m || month;
+        const currentYear = y || year;
+
+        if (currentDay && currentMonth && currentYear) {
+            const newDate = new Date(Number(currentYear), Number(currentMonth), Number(currentDay));
+            if (!isNaN(newDate.getTime())) {
+                setValue('dateOfBirth', newDate, { shouldValidate: true, shouldDirty: true });
+            }
+        }
+    };
+    
+    const years = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i);
+    const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i), label: format(new Date(0, i), 'MMMM') }));
+    const daysInMonth = (y?: string, m?: string) => {
+        if (y && m) {
+            return new Date(Number(y), Number(m) + 1, 0).getDate();
+        }
+        return 31;
+    };
+    const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
+
+    return (
+        <div className="md:col-span-2">
+            <FormLabel>Date of Birth</FormLabel>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+                 <Select value={day} onValueChange={(value) => { setDay(value); updateDate(value, month, year); }}>
+                    <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
+                    <SelectContent>
+                        {days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                 <Select value={month} onValueChange={(value) => { setMonth(value); updateDate(day, value, year); }}>
+                    <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                    <SelectContent>
+                        {months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                 <Select value={year} onValueChange={(value) => { setYear(value); updateDate(day, month, value); }}>
+                    <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
+                    <SelectContent>
+                        {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+             <FormField
+                control={control}
+                name="dateOfBirth"
+                render={() => <FormMessage className="mt-2" />}
+            />
+        </div>
+    );
+};
+
+
 export default function EditProfilePage() {
   const router = useRouter();
   const { authenticatedTechnician, authenticatedClient, loading: authLoading, logout } = useAuth();
@@ -103,6 +181,7 @@ export default function EditProfilePage() {
   
   const ktpInputRef = useRef<HTMLInputElement>(null);
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
+  const [isCameraDialogOpen, setIsCameraDialogOpen] = useState(false);
 
   const isTechnician = !!authenticatedTechnician;
   const isClient = !!authenticatedClient;
@@ -118,7 +197,7 @@ export default function EditProfilePage() {
     },
   });
 
-  const { watch, setValue } = form;
+  const { control, watch, setValue } = form;
   const ktpPhoto = watch('ktpPhoto');
   const profilePhoto = watch('profilePhoto');
 
@@ -147,6 +226,12 @@ export default function EditProfilePage() {
           }
       }
   };
+  
+  const handlePhotoFromCamera = (dataUri: string) => {
+    setValue('profilePhoto', dataUri, { shouldValidate: true, shouldDirty: true });
+    toast({ title: 'Profile Photo Captured', description: 'Your new profile photo has been set.' });
+  };
+
 
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
@@ -230,7 +315,7 @@ export default function EditProfilePage() {
                 <CardTitle>Personal Information</CardTitle>
                 <CardDescription>Update your personal details here.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -240,51 +325,23 @@ export default function EditProfilePage() {
                   {isClient && <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Occupation</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
                   <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                   <FormField
-                      control={form.control}
-                      name="dateOfBirth"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Date of Birth</FormLabel>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                                >
-                                  {field.value ? (
-                                    format(new Date(field.value), "PPP")
-                                  ) : (
-                                    <span>Pick a date</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={field.value ? new Date(field.value) : undefined}
-                                onSelect={field.onChange}
-                                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                                initialFocus
-                              />
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  
+                  <DateOfBirthSelector control={control} />
+
                      <div className="space-y-2">
                         <FormLabel>Profile Photo</FormLabel>
                         <div className="flex items-center gap-4">
                             <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
                                 {profilePhoto ? <Image src={profilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <User className="h-12 w-12 text-muted-foreground" />}
                             </div>
-                            <Button type="button" variant="outline" onClick={() => profilePhotoInputRef.current?.click()}>
-                                <Upload className="mr-2 h-4 w-4" /> Upload
-                            </Button>
+                            <div className="flex flex-col gap-2">
+                                <Button type="button" variant="outline" onClick={() => setIsCameraDialogOpen(true)}>
+                                    <Camera className="mr-2 h-4 w-4" /> Take Photo
+                                </Button>
+                                <Button type="button" variant="outline" onClick={() => profilePhotoInputRef.current?.click()}>
+                                    <Upload className="mr-2 h-4 w-4" /> Upload
+                                </Button>
+                            </div>
                             <input type="file" ref={profilePhotoInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profilePhoto')} />
                         </div>
                     </div>
@@ -383,6 +440,11 @@ export default function EditProfilePage() {
           </form>
         </Form>
       </main>
+       <CameraDialog
+        isOpen={isCameraDialogOpen}
+        onClose={() => setIsCameraDialogOpen(false)}
+        onSave={handlePhotoFromCamera}
+      />
     </>
   );
 }
