@@ -4,13 +4,21 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Folder } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
+import { db } from '@/lib/firebase';
+import { 
+  collection, 
+  addDoc, 
+  deleteDoc, 
+  doc, 
+  onSnapshot,
+  query,
+  where,
+  getDocs,
+  writeBatch,
+  Timestamp
+} from 'firebase/firestore';
 import { useReports } from './report-context';
 import { useExpenseReports } from './expense-report-context';
-
-const FOLDER_STORE_PREFIX = 'folder-';
-const FOLDER_STORAGE_EVENT = 'folder-storage-changed';
 
 interface FolderContextType {
   folders: Folder[];
@@ -33,10 +41,6 @@ const useSafeContext = <T,>(context: React.Context<T | undefined>): T | null => 
   }
 };
 
-const triggerStorageUpdate = () => {
-    window.dispatchEvent(new Event(FOLDER_STORAGE_EVENT));
-};
-
 export function FolderProvider({ children }: { children: ReactNode }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,56 +49,34 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const reportContext = useSafeContext(useReports.__Context);
   const expenseReportContext = useSafeContext(useExpenseReports.__Context);
 
-  const fetchFolders = useCallback(async () => {
+  useEffect(() => {
     setLoading(true);
-    try {
-      const allKeys = await keys();
-      const folderKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(FOLDER_STORE_PREFIX));
-      
-      const folderDataPromises = folderKeys.map(key => get(key as string));
-      
-      const storedFolders = await Promise.all(folderDataPromises);
-      
-      const parsedFolders = storedFolders.filter(Boolean).map((f: any) => ({
-        ...f,
-        createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
-      }));
-
-      const sortedFolders = parsedFolders.sort((a, b) => a.name.localeCompare(b.name));
-      setFolders(sortedFolders);
-
-    } catch (error) {
-      console.error("Failed to load folders from IndexedDB", error);
-      toast({ title: "Error", description: "Could not load folder data.", variant: "destructive" });
-    } finally {
+    const foldersCollection = collection(db, 'folders');
+    const unsubscribe = onSnapshot(foldersCollection, (snapshot) => {
+      const foldersData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: (doc.data().createdAt as Timestamp).toDate(),
+      } as Folder));
+      setFolders(foldersData.sort((a, b) => a.name.localeCompare(b.name)));
       setLoading(false);
-    }
+    }, (error) => {
+      console.error("Error fetching folders from Firestore: ", error);
+      toast({ title: "Error", description: "Could not load folder data.", variant: "destructive" });
+      setLoading(false);
+    });
+    return () => unsubscribe();
   }, [toast]);
 
-  useEffect(() => {
-    fetchFolders();
-
-    const handleStorageChange = () => {
-        fetchFolders();
-    };
-
-    window.addEventListener(FOLDER_STORAGE_EVENT, handleStorageChange);
-    return () => {
-        window.removeEventListener(FOLDER_STORAGE_EVENT, handleStorageChange);
-    };
-  }, [fetchFolders]);
-
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
-    const newFolder: Folder = {
-      id: uuidv4(),
-      name,
-      parentId,
-      createdAt: new Date(),
-    };
     try {
-      await set(`${FOLDER_STORE_PREFIX}${newFolder.id}`, newFolder);
-      triggerStorageUpdate(); // This will re-fetch and update the state
-      return newFolder;
+      const newFolderData = {
+        name,
+        parentId,
+        createdAt: Timestamp.now(),
+      };
+      const docRef = await addDoc(collection(db, 'folders'), newFolderData);
+      return { id: docRef.id, ...newFolderData, createdAt: newFolderData.createdAt.toDate() };
     } catch (error) {
       console.error("Error adding folder: ", error);
       toast({ title: "Error", description: "Failed to create folder.", variant: "destructive" });
@@ -103,15 +85,12 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [toast]);
   
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
-    // This function needs to read the most current state of folders
-    const allKeys = await keys();
-    const folderKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(FOLDER_STORE_PREFIX));
-    const currentFolders: Folder[] = (await Promise.all(folderKeys.map(key => get(key as string)))).filter(Boolean);
+    const foldersCollection = collection(db, 'folders');
+    const q = query(foldersCollection, where("name", "==", name), where("parentId", "==", parentId));
     
-    const existingFolder = currentFolders.find(f => f.name.toLowerCase() === name.toLowerCase() && f.parentId === parentId);
-
-    if (existingFolder) {
-      return existingFolder.id;
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+      return querySnapshot.docs[0].id;
     }
     
     const newFolder = await addFolder(name, parentId);
@@ -120,30 +99,36 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
+    const batch = writeBatch(db);
     try {
-      // Un-file reports from "Report Data" if context is available
+      // Un-file job reports
       if (reportContext) {
-        const reportsToUpdate = reportContext.reports.filter(r => r.folderId === folderId);
-        for (const report of reportsToUpdate) {
-            await reportContext.updateReport(report.id, { folderId: undefined });
-        }
+        const reportsQuery = query(collection(db, 'reports'), where('folderId', '==', folderId));
+        const reportsSnapshot = await getDocs(reportsQuery);
+        reportsSnapshot.forEach(doc => {
+          batch.update(doc.ref, { folderId: null });
+        });
       }
 
-      // Un-file reports from "Expense Report" if context is available
+      // Un-file expense reports
       if (expenseReportContext) {
-        const expenseReportsToUpdate = expenseReportContext.reports.filter(r => r.folderId === folderId);
-         for (const report of expenseReportsToUpdate) {
-            await expenseReportContext.updateReport(report.id, { folderId: undefined });
-        }
+        const expenseReportsQuery = query(collection(db, 'expense-reports'), where('folderId', '==', folderId));
+        const expenseReportsSnapshot = await getDocs(expenseReportsQuery);
+        expenseReportsSnapshot.forEach(doc => {
+          batch.update(doc.ref, { folderId: null });
+        });
       }
       
-      // Then, delete the folder
-      await del(`${FOLDER_STORE_PREFIX}${folderId}`);
-      triggerStorageUpdate();
+      // Delete the folder itself
+      const folderRef = doc(db, 'folders', folderId);
+      batch.delete(folderRef);
+
+      await batch.commit();
+      
       toast({ title: 'Folder Deleted', description: 'The folder has been deleted. Items inside have been un-filed.' });
     } catch (error) {
       console.error("Error deleting folder: ", error);
-      toast({ title: "Error", description: "Failed to delete folder.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete folder and its contents.", variant: "destructive" });
       throw error;
     }
   }, [toast, reportContext, expenseReportContext]);

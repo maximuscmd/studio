@@ -178,9 +178,9 @@ export type ReportFormData = ReportFormValues & {
 
 // This is the full report data object, including what comes from Firebase
 export type Report = ReportFormData & { 
-  id: string,
+  id: string;
   isArchived?: boolean;
-  folderId?: string;
+  folderId?: string | null;
   ownerId?: string;
 };
 
@@ -245,6 +245,6 @@ export type ExpenseReport = ExpenseReportFormValues & {
   createdAt: Date;
   updatedAt: Date;
   isArchived?: boolean;
-  folderId?: string;
+  folderId?: string | null;
   ownerId?: string;
 };
