@@ -45,6 +45,25 @@ const convertTimestamps = (data: any): any => {
   return data;
 };
 
+// Function to clean data before sending to Firestore
+const sanitizeForFirestore = (data: Record<string, any>): Record<string, any> => {
+  const sanitizedData: Record<string, any> = {};
+  for (const key in data) {
+    const value = data[key];
+    if (key === 'contactPersons' && Array.isArray(value)) {
+        sanitizedData[key] = value.map(sanitizeForFirestore);
+    } else if (value !== undefined) {
+        // Allow null, but convert empty strings for relevant fields if desired, or just use null
+        sanitizedData[key] = value;
+    } else {
+        // Convert undefined to null
+        sanitizedData[key] = null;
+    }
+  }
+  return sanitizedData;
+};
+
+
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,27 +102,10 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     const db = getDb();
     try {
+      const sanitizedData = sanitizeForFirestore(clientData);
+      
       const newClientForFirestore = {
-        name: clientData.name || '',
-        code: clientData.code || '',
-        email: clientData.email || '',
-        phone: clientData.phone || '',
-        address: clientData.address || '',
-        contactPersons: clientData.contactPersons?.map(cp => ({
-            username: cp.username || '',
-            firstName: cp.firstName || '',
-            lastName: cp.lastName || '',
-            email: cp.email || '',
-            phone: cp.phone || '',
-            address: cp.address || '',
-            occupation: cp.occupation || '',
-            securityCode: cp.securityCode || 'solna1234',
-            domicile: cp.domicile || '',
-            placeOfBirth: cp.placeOfBirth || '',
-            dateOfBirth: cp.dateOfBirth || null,
-            ktpPhoto: cp.ktpPhoto || '',
-            profilePhoto: cp.profilePhoto || '',
-        })) || [],
+        ...sanitizedData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -122,36 +124,12 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     try {
       const clientRef = doc(db, 'clients', clientId);
       
-      const updateData: Record<string, any> = { ...clientData };
-      // Sanitize data before sending to Firestore
-       for (const key in updateData) {
-        if (updateData[key] === undefined) {
-          updateData[key] = null;
-        }
-      }
+      const dataToUpdate = sanitizeForFirestore(clientData);
       
-      // Ensure contactPersons is an array of plain objects and sanitized
-      if (updateData.contactPersons) {
-        updateData.contactPersons = updateData.contactPersons.map((cp: ContactPerson) => ({
-            username: cp.username || '',
-            firstName: cp.firstName || '',
-            lastName: cp.lastName || '',
-            email: cp.email || '',
-            phone: cp.phone || '',
-            address: cp.address || '',
-            occupation: cp.occupation || '',
-            securityCode: cp.securityCode || 'solna1234',
-            domicile: cp.domicile || '',
-            placeOfBirth: cp.placeOfBirth || '',
-            dateOfBirth: cp.dateOfBirth || null,
-            ktpPhoto: cp.ktpPhoto || '',
-            profilePhoto: cp.profilePhoto || '',
-        }));
-      }
-      
-      updateData.updatedAt = serverTimestamp();
-
-      await updateDoc(clientRef, updateData);
+      await updateDoc(clientRef, {
+        ...dataToUpdate,
+        updatedAt: serverTimestamp(),
+      });
       
       // Logic to update session storage if the logged-in user is affected
       const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');

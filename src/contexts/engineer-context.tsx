@@ -45,6 +45,20 @@ const convertTimestamps = (data: any): any => {
   return data;
 };
 
+// Function to clean data before sending to Firestore
+const sanitizeForFirestore = (data: Record<string, any>): Record<string, any> => {
+  const sanitizedData: Record<string, any> = {};
+  for (const key in data) {
+    const value = data[key];
+    if (value !== undefined) {
+      sanitizedData[key] = value === '' ? null : value;
+    } else {
+      sanitizedData[key] = null;
+    }
+  }
+  return sanitizedData;
+};
+
 
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
@@ -80,34 +94,17 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     // Check for username uniqueness
-    if (engineers.some(e => e.username && e.username.toLowerCase() === engineerData.username.toLowerCase())) {
+    if (engineerData.username && engineers.some(e => e.username && e.username.toLowerCase() === engineerData.username.toLowerCase())) {
         toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
         throw new Error("Username already taken");
     }
     
     try {
       const db = getDb();
-      const dataToSave: Record<string, any> = {
-        username: engineerData.username || '',
-        firstName: engineerData.firstName || '',
-        lastName: engineerData.lastName || '',
-        companyName: engineerData.companyName || '',
-        code: engineerData.code || '',
-        email: engineerData.email || '',
-        phone: engineerData.phone || '',
-        address: engineerData.address || '',
-        specialization: engineerData.specialization || '',
-        securityCode: engineerData.securityCode || '',
-        role: engineerData.role || 'engineer',
-        domicile: engineerData.domicile || '',
-        placeOfBirth: engineerData.placeOfBirth || '',
-        dateOfBirth: engineerData.dateOfBirth || null,
-        ktpPhoto: engineerData.ktpPhoto || '',
-        profilePhoto: engineerData.profilePhoto || '',
-      };
+      const sanitizedData = sanitizeForFirestore(engineerData);
       
       const newEngineerForFirestore = {
-        ...dataToSave,
+        ...sanitizedData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -120,9 +117,6 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         createdAt: new Date(),
         updatedAt: new Date(),
       };
-      
-      // Update local state immediately for better UX
-      setEngineers(prev => [...prev, newEngineer].sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
       
       return newEngineer;
 
@@ -144,13 +138,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       const db = getDb();
       const engineerRef = doc(db, 'engineers', engineerId);
       
-      const dataToUpdate: Record<string, any> = { ...engineerData };
-      // Sanitize data before sending to Firestore
-      for (const key in dataToUpdate) {
-        if (dataToUpdate[key] === undefined) {
-          dataToUpdate[key] = null;
-        }
-      }
+      const dataToUpdate = sanitizeForFirestore(engineerData);
       
       await updateDoc(engineerRef, {
         ...dataToUpdate,
