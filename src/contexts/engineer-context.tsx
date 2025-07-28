@@ -119,8 +119,14 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     try {
       const db = getDb();
       const engineerRef = doc(db, 'engineers', engineerId);
+      
+      const dataToUpdate = { ...engineerData };
+      if (dataToUpdate.dateOfBirth === null) {
+          dataToUpdate.dateOfBirth = null;
+      }
+      
       await updateDoc(engineerRef, {
-        ...engineerData,
+        ...dataToUpdate,
         updatedAt: serverTimestamp(),
       });
 

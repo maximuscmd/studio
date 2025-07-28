@@ -250,8 +250,13 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
 
+        const cleanData: any = { ...data };
+        if (cleanData.dateOfBirth === undefined || cleanData.dateOfBirth === null) {
+            cleanData.dateOfBirth = null;
+        }
+
         if (isTechnician && authenticatedTechnician) {
-            const updateData: any = { ...data };
+            const updateData: any = { ...cleanData };
             if (!passwordChanged) delete updateData.securityCode;
             else updateData.securityCode = data.newPassword;
 
@@ -260,7 +265,7 @@ export default function EditProfilePage() {
             const { client, contact } = authenticatedClient;
             const updatedContact = {
                 ...contact,
-                ...data,
+                ...cleanData,
                 securityCode: passwordChanged ? data.newPassword : contact.securityCode,
             };
             const updatedContactPersons = client.contactPersons?.map(cp => 
