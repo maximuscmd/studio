@@ -1,6 +1,6 @@
 
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, initializeFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getFirestore, initializeFirestore, enableIndexedDbPersistence, Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -11,40 +11,33 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Check if all required environment variables are set
-if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-  console.error("Firebase config is missing. Please set up your .env file with the correct NEXT_PUBLIC_FIREBASE_... variables.");
-}
+let app: FirebaseApp;
+let db: Firestore;
 
-// Initialize Firebase
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-
-// Initialize Firestore with offline persistence
-// This setup ensures that data can be written offline and will be synced when the connection is restored.
-let db;
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && getApps().length === 0) {
+  // This code runs only on the client and only once.
+  app = initializeApp(firebaseConfig);
   try {
     db = initializeFirestore(app, {
       localCache: { kind: 'indexeddb' }
     });
     enableIndexedDbPersistence(db)
-      .then(() => console.log('Firestore persistence enabled'))
       .catch((err) => {
-        if (err.code == 'failed-precondition') {
+        if (err.code === 'failed-precondition') {
           console.warn('Firestore persistence failed: Multiple tabs open, persistence can only be enabled in one tab at a time.');
-        } else if (err.code == 'unimplemented') {
+        } else if (err.code === 'unimplemented') {
           console.warn('Firestore persistence failed: The current browser does not support all of the features required to enable persistence.');
         }
       });
   } catch (e) {
-    console.error("Firestore initialization failed:", e);
-    // Fallback to default in-memory firestore instance
+    console.error("Firestore with persistence initialization failed:", e);
+    // Fallback to default in-memory firestore instance if persistence fails
     db = getFirestore(app);
   }
 } else {
-    // For server-side rendering, use the default in-memory instance
-    db = getFirestore(app);
+  // For server-side rendering or subsequent client-side imports, just get the existing instance.
+  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  db = getFirestore(app);
 }
-
 
 export { app, db };
