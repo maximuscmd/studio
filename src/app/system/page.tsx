@@ -17,7 +17,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
@@ -71,12 +70,12 @@ export default function SystemPage() {
         Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems
     );
 
-    const { reports: jobReports, loading: jobReportsLoading } = useReports();
-    const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
-    const { clients, loading: clientsLoading } = useClients();
-    const { folders, loading: foldersLoading } = useFolders();
-    const { requests, loading: requestsLoading } = useRegistrationRequests();
-    const { engineers, loading: engineersLoading } = useEngineers();
+    const { reports: jobReports, loading: jobReportsLoading, deleteReports: deleteJobReports } = useReports();
+    const { reports: expenseReports, loading: expenseReportsLoading, deleteReports: deleteExpenseReports } = useExpenseReports();
+    const { clients, loading: clientsLoading, deleteClients } = useClients();
+    const { folders, loading: foldersLoading, deleteFolder } = useFolders();
+    const { requests, loading: requestsLoading, rejectRequest: deleteRequest } = useRegistrationRequests();
+    const { engineers, loading: engineersLoading, deleteEngineers } = useEngineers();
     
     const dataSources = useMemo(() => ({
         engineers,
@@ -87,7 +86,7 @@ export default function SystemPage() {
         registrationRequests: requests,
     }), [engineers, clients, jobReports, expenseReports, folders, requests]);
 
-    const isDataLoading = jobReportsLoading || expenseReportsLoading || foldersLoading || requestsLoading || engineersLoading;
+    const isDataLoading = jobReportsLoading || expenseReportsLoading || clientsLoading || foldersLoading || requestsLoading || engineersLoading;
 
     useEffect(() => {
         if(isBackupDialogOpen) {
@@ -125,27 +124,37 @@ export default function SystemPage() {
     const handleClearData = async () => {
         setIsLoading(true);
         try {
-            const keysToDelete: string[] = [];
-            for (const dt of dataTypes) {
-                const itemIds = selectedItems[dt.id];
-                if (itemIds.size > 0) {
-                    itemIds.forEach(id => keysToDelete.push(`${dt.prefix}${id}`));
-                }
-            }
+            const deletionPromises: Promise<any>[] = [];
+
+            const engineerIdsToDelete = Array.from(selectedItems.engineers);
+            if (engineerIdsToDelete.length > 0) deletionPromises.push(deleteEngineers(engineerIdsToDelete));
             
-            if (keysToDelete.length === 0) {
+            const clientIdsToDelete = Array.from(selectedItems.clients);
+            if (clientIdsToDelete.length > 0) deletionPromises.push(deleteClients(clientIdsToDelete));
+
+            const jobReportIdsToDelete = Array.from(selectedItems.jobReports);
+            if (jobReportIdsToDelete.length > 0) deletionPromises.push(deleteJobReports(jobReportIdsToDelete));
+            
+            const expenseReportIdsToDelete = Array.from(selectedItems.expenseReports);
+            if (expenseReportIdsToDelete.length > 0) deletionPromises.push(deleteExpenseReports(expenseReportIdsToDelete));
+
+            const folderIdsToDelete = Array.from(selectedItems.folders);
+            folderIdsToDelete.forEach(id => deletionPromises.push(deleteFolder(id)));
+            
+            const requestIdsToDelete = Array.from(selectedItems.registrationRequests);
+            requestIdsToDelete.forEach(id => deletionPromises.push(deleteRequest(id)));
+
+            if (deletionPromises.length === 0) {
                  toast({ title: 'No Items Selected', description: 'Please select at least one item to clear.', variant: 'destructive' });
                  setIsLoading(false);
                  return;
             }
 
-            if (keysToDelete.length > 0) {
-              await delMany(keysToDelete);
-            }
+            await Promise.all(deletionPromises);
             
             toast({
                 title: 'Data Cleared',
-                description: `${keysToDelete.length} item(s) have been successfully cleared. The page will now reload.`,
+                description: `${totalSelectedCount} item(s) have been successfully cleared. The page will now reload.`,
             });
             
             setSelectedItems(Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems);
@@ -176,17 +185,24 @@ export default function SystemPage() {
         try {
             const backupData: Record<string, any> = {};
 
-            const allIdbKeys = await idbKeys();
-            for (const key of allIdbKeys) {
-                if (typeof key === 'string') {
-                   backupData[key] = await get(key);
-                }
-            }
-
+            // Backup from contexts (Firestore data)
+            Object.entries(dataSources).forEach(([key, value]) => {
+                backupData[key] = value;
+            });
+            
+            // Backup from localStorage
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 if (key) {
-                    backupData[key] = localStorage.getItem(key);
+                    backupData[`localStorage_${key}`] = localStorage.getItem(key);
+                }
+            }
+
+            // Backup remaining IndexedDB keys (for things not yet migrated)
+            const allIdbKeys = await idbKeys();
+            for (const key of allIdbKeys) {
+                if (typeof key === 'string') {
+                   backupData[`indexedDB_${key}`] = await get(key);
                 }
             }
 
@@ -244,10 +260,18 @@ export default function SystemPage() {
                 for (const key in selectedRestoreItems) {
                     if (selectedRestoreItems[key] && backupPreviewData[key] !== undefined) {
                         const value = backupPreviewData[key];
-                        if(key === 'companyBranding' || key === 'company-logo' || key.startsWith('auth-') || key.startsWith('report_overview') || key.startsWith('expense_report')) {
-                            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+                        // Distinguish between local storage and indexedDB/firestore
+                        if (key.startsWith('localStorage_')) {
+                            const originalKey = key.substring(13); // 'localStorage_'.length
+                            localStorage.setItem(originalKey, typeof value === 'string' ? value : JSON.stringify(value));
+                        } else if (key.startsWith('indexedDB_')) {
+                             const originalKey = key.substring(10); // 'indexedDB_'.length
+                             await set(originalKey, value);
                         } else {
-                            await set(key, value);
+                            // This part would need a more robust implementation to map 'clients', 'engineers' etc.
+                            // to their respective `add` functions in contexts, or directly to firestore.
+                            // For now, this restore is limited to localStorage and indexedDB keys.
+                            console.warn(`Skipping restore for direct data key: ${key}. Restore logic needs implementation.`);
                         }
                     }
                 }
@@ -262,30 +286,51 @@ export default function SystemPage() {
 
     const previewCategories = useMemo(() => {
         if (!backupPreviewData) return {};
-        const categories: Record<string, { label: string; items: { key: string; data: any }[] }> = {};
+        const categories: Record<string, { label: string; items: { key: string; data: any }[] }> = {
+            localStorage: { label: 'Local Storage', items: [] },
+            indexedDB: { label: 'Indexed DB', items: [] },
+            ...Object.fromEntries(dataTypes.map(dt => [dt.id, { label: dt.label, items: [] }]))
+        };
 
-        dataTypes.forEach(dt => {
-            categories[dt.id] = { label: dt.label, items: [] };
-        });
-        
         for (const key in backupPreviewData) {
-            const matchedType = dataTypes.find(dt => key.startsWith(dt.prefix));
-            if (matchedType) {
-                categories[matchedType.id].items.push({ key, data: backupPreviewData[key] });
+            const data = backupPreviewData[key];
+            if (key.startsWith('localStorage_')) {
+                categories.localStorage.items.push({ key, data });
+            } else if (key.startsWith('indexedDB_')) {
+                categories.indexedDB.items.push({ key, data });
+            } else if (categories[key]) {
+                if(Array.isArray(data)) {
+                   data.forEach(item => categories[key].items.push({ key: `${key}_${item.id}`, data: item }));
+                }
             }
         }
 
-        return categories;
+        return Object.fromEntries(Object.entries(categories).filter(([,cat]) => cat.items.length > 0));
+
     }, [backupPreviewData]);
 
     const handlePreviewCategorySelect = (categoryId: string, checked: boolean) => {
-        const categoryItems = previewCategories[categoryId]?.items || [];
         const newSelections = { ...selectedRestoreItems };
-        categoryItems.forEach(item => {
-            newSelections[item.key] = checked;
-        });
+
+        if (categoryId === 'localStorage' || categoryId === 'indexedDB') {
+             const categoryItems = previewCategories[categoryId]?.items || [];
+             categoryItems.forEach(item => {
+                newSelections[item.key] = checked;
+            });
+        } else {
+            // This is for top-level data like 'clients' array
+            const topLevelKey = categoryId;
+            if(previewCategories[topLevelKey]) {
+               newSelections[topLevelKey] = checked;
+            }
+        }
         setSelectedRestoreItems(newSelections);
     };
+
+    const getItemName = (key: string, data: any): string => {
+        if (typeof data !== 'object' || data === null) return key;
+        return data.title || data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim() || `Request by ${data.firstName || ''}` || key;
+    }
 
 
     return (
@@ -326,8 +371,8 @@ export default function SystemPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                         <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".json" className="hidden" />
                          <Button onClick={() => fileInputRef.current?.click()}>
+                           <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".json" className="hidden" />
                             <Upload className="mr-2 h-4 w-4" />
                             Upload Backup File
                         </Button>
@@ -341,7 +386,6 @@ export default function SystemPage() {
                         <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />System Data Management</CardTitle>
                         <CardDescription>
                             Select specific data types or individual items to clear from the application storage. This action is permanent and cannot be undone. 
-                            Master data (Clients, Branding) will not be affected.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -507,7 +551,7 @@ export default function SystemPage() {
                                                         checked={!!selectedRestoreItems[key]}
                                                         onCheckedChange={(checked) => setSelectedRestoreItems(prev => ({ ...prev, [key]: !!checked }))}
                                                     />
-                                                    <Label htmlFor={`restore-item-${key}`} className="text-xs font-mono cursor-pointer">{data.title || data.name || `${data.firstName || ''} ${data.lastName || ''}` || key}</Label>
+                                                    <Label htmlFor={`restore-item-${key}`} className="text-xs font-mono cursor-pointer">{getItemName(key, data)}</Label>
                                                 </div>
                                             ))}
                                         </div>
