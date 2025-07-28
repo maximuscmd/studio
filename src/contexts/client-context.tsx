@@ -50,14 +50,18 @@ const sanitizeForFirestore = (data: Record<string, any>): Record<string, any> =>
   const sanitizedData: Record<string, any> = {};
   for (const key in data) {
     const value = data[key];
-    if (key === 'contactPersons' && Array.isArray(value)) {
-        sanitizedData[key] = value.map(sanitizeForFirestore);
-    } else if (value !== undefined) {
-        // Allow null, but convert empty strings for relevant fields if desired, or just use null
-        sanitizedData[key] = value;
-    } else {
-        // Convert undefined to null
-        sanitizedData[key] = null;
+     if (value !== undefined) {
+      sanitizedData[key] = value;
+    }
+  }
+  // Convert any remaining undefined values to null, which Firestore accepts.
+  for (const key in sanitizedData) {
+    if (sanitizedData[key] === undefined) {
+      sanitizedData[key] = null;
+    } else if (typeof sanitizedData[key] === 'object' && sanitizedData[key] !== null && !Array.isArray(sanitizedData[key]) && !(sanitizedData[key] instanceof Date)) {
+       if (key !== 'createdAt' && key !== 'updatedAt') { // Firestore timestamps are objects
+         sanitizedData[key] = sanitizeForFirestore(sanitizedData[key]);
+       }
     }
   }
   return sanitizedData;
@@ -134,11 +138,15 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       // Logic to update session storage if the logged-in user is affected
       const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');
       if (loggedInClientAuth && loggedInClientAuth.client.id === clientId) {
-          const updatedClientObject = { ...clients.find(c => c.id === clientId), ...clientData };
-          const newContact = updatedClientObject.contactPersons?.find(cp => cp.username === loggedInClientAuth.contact.username);
-          if(newContact) {
-            const newAuthData = { client: updatedClientObject, contact: newContact };
-            sessionStorage.setItem('auth-client', JSON.stringify(newAuthData));
+          const originalClient = clients.find(c => c.id === clientId);
+          if (originalClient) {
+            const updatedClientObject = { ...originalClient, ...clientData };
+            const newContact = updatedClientObject.contactPersons?.find(cp => cp.username === loggedInClientAuth.contact.username);
+            
+            if(newContact) {
+              const newAuthData = { client: updatedClientObject, contact: newContact };
+              sessionStorage.setItem('auth-client', JSON.stringify(newAuthData));
+            }
           }
       }
 
