@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  // Environment variables are automatically made available on the client-side
+  // if they are prefixed with NEXT_PUBLIC_. This explicit env block ensures it.
   env: {
     NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,

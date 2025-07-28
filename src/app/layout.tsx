@@ -14,7 +14,6 @@ import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 import { RegistrationRequestProvider } from '@/contexts/registration-request-context';
 import { SyncStatusProvider } from '@/contexts/sync-status-context';
-import { FirebaseConfig } from '@/lib/firebase';
 
 
 export const metadata: Metadata = {
@@ -28,16 +27,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
 
-  // Read server-side environment variables
-  const firebaseConfig: FirebaseConfig = {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  };
-
   return (
     <html lang="en">
       <head>
@@ -49,7 +38,7 @@ export default function RootLayout({
         <BrandingProvider>
           <ClientProvider>
             <EngineerProvider>
-              <AuthProvider firebaseConfig={firebaseConfig}>
+              <AuthProvider>
                 <RegistrationRequestProvider>
                     <ReportProvider>
                       <ExpenseReportProvider>

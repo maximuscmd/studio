@@ -7,7 +7,7 @@ import { useEngineers } from './engineer-context';
 import { useClients } from './client-context';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { initializeFirebaseClient, FirebaseConfig } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase'; // We just need to import getDb to ensure firebase is initialized
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -37,7 +37,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children, firebaseConfig }: { children: ReactNode, firebaseConfig: FirebaseConfig }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [authenticatedTechnician, setAuthenticatedTechnician] = useState<Engineer | null>(null);
   const [authenticatedClient, setAuthenticatedClient] = useState<AuthenticatedClient | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -47,14 +47,10 @@ export function AuthProvider({ children, firebaseConfig }: { children: ReactNode
   const { toast } = useToast();
   const router = useRouter();
 
-  // Initialize Firebase on the client-side
   useEffect(() => {
-    if (firebaseConfig.apiKey) {
-      initializeFirebaseClient(firebaseConfig);
-    }
-  }, [firebaseConfig]);
-
-  useEffect(() => {
+    // Ensure DB is initialized when the app loads
+    getDb();
+    
     setLoading(true);
     try {
       const storedTechnician = sessionStorage.getItem(TECHNICIAN_AUTH_KEY);
