@@ -78,9 +78,10 @@ export default function EditClientPage() {
     setLoading(false);
   }, [clientId, clients, form, clientsLoading]);
 
-  const filterEmptyContactPersons = (contactPersons?: ContactPerson[]) => {
+  const filterEmptyContactPersons = (contactPersons?: Partial<ContactPerson>[]) => {
     if (!contactPersons) return [];
-    return contactPersons.filter(p => p.firstName && p.firstName.trim() !== '');
+    // Only keep contact persons that have at least a first name or a username.
+    return contactPersons.filter(p => p && (p.firstName?.trim() || p.username?.trim()));
   };
   
   const onSubmit = async (data: ClientFormValues) => {
