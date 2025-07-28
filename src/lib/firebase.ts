@@ -1,6 +1,6 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getFirestore, initializeFirestore, enableIndexedDbPersistence, Firestore } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -11,16 +11,13 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let app: FirebaseApp;
-let db: Firestore;
+// Initialize Firebase
+const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const db: Firestore = getFirestore(app);
 
-if (typeof window !== 'undefined' && getApps().length === 0) {
-  // This code runs only on the client and only once.
-  app = initializeApp(firebaseConfig);
+// Enable offline persistence only on the client-side
+if (typeof window !== 'undefined') {
   try {
-    db = initializeFirestore(app, {
-      localCache: { kind: 'indexeddb' }
-    });
     enableIndexedDbPersistence(db)
       .catch((err) => {
         if (err.code === 'failed-precondition') {
@@ -29,15 +26,11 @@ if (typeof window !== 'undefined' && getApps().length === 0) {
           console.warn('Firestore persistence failed: The current browser does not support all of the features required to enable persistence.');
         }
       });
-  } catch (e) {
-    console.error("Firestore with persistence initialization failed:", e);
-    // Fallback to default in-memory firestore instance if persistence fails
-    db = getFirestore(app);
+  } catch (err: any) {
+    if (err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
+      console.error("Error enabling Firestore persistence:", err);
+    }
   }
-} else {
-  // For server-side rendering or subsequent client-side imports, just get the existing instance.
-  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  db = getFirestore(app);
 }
 
 export { app, db };
