@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 
 const fileToDataUri = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -44,7 +44,7 @@ const profileSchemaBase = z.object({
   phone: z.string().optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.date().optional(),
+  dateOfBirth: z.date().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
   currentPassword: z.string().optional(),
@@ -95,78 +95,6 @@ const clientProfileSchema = profileSchemaBase.extend({
 
 type ProfileFormValues = z.infer<typeof technicianProfileSchema> & z.infer<typeof clientProfileSchema>;
 
-const DateOfBirthSelector = ({ control }: { control: any }) => {
-    const { watch, setValue } = useFormContext<ProfileFormValues>();
-    const dateOfBirth = watch('dateOfBirth');
-
-    const [day, setDay] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getDate()) : undefined);
-    const [month, setMonth] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getMonth()) : undefined);
-    const [year, setYear] = useState<string | undefined>(dateOfBirth ? String(dateOfBirth.getFullYear()) : undefined);
-    
-    useEffect(() => {
-        if(dateOfBirth) {
-            setDay(String(dateOfBirth.getDate()));
-            setMonth(String(dateOfBirth.getMonth()));
-            setYear(String(dateOfBirth.getFullYear()));
-        }
-    }, [dateOfBirth]);
-    
-    const updateDate = (d?: string, m?: string, y?: string) => {
-        const currentDay = d || day;
-        const currentMonth = m || month;
-        const currentYear = y || year;
-
-        if (currentDay && currentMonth && currentYear) {
-            const newDate = new Date(Number(currentYear), Number(currentMonth), Number(currentDay));
-            if (!isNaN(newDate.getTime())) {
-                setValue('dateOfBirth', newDate, { shouldValidate: true, shouldDirty: true });
-            }
-        }
-    };
-    
-    const years = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i);
-    const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i), label: format(new Date(0, i), 'MMMM') }));
-    const daysInMonth = (y?: string, m?: string) => {
-        if (y && m) {
-            return new Date(Number(y), Number(m) + 1, 0).getDate();
-        }
-        return 31;
-    };
-    const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
-
-    return (
-        <div className="md:col-span-2">
-            <FormLabel>Date of Birth</FormLabel>
-            <div className="grid grid-cols-3 gap-2 mt-2">
-                 <Select value={day} onValueChange={(value) => { setDay(value); updateDate(value, month, year); }}>
-                    <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                    <SelectContent>
-                        {days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                 <Select value={month} onValueChange={(value) => { setMonth(value); updateDate(day, value, year); }}>
-                    <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                    <SelectContent>
-                        {months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                 <Select value={year} onValueChange={(value) => { setYear(value); updateDate(day, month, value); }}>
-                    <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                    <SelectContent>
-                        {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-            </div>
-             <FormField
-                control={control}
-                name="dateOfBirth"
-                render={() => <FormMessage className="mt-2" />}
-            />
-        </div>
-    );
-};
-
-
 export default function EditProfilePage() {
   const router = useRouter();
   const { authenticatedTechnician, authenticatedClient, loading: authLoading, logout } = useAuth();
@@ -190,7 +118,7 @@ export default function EditProfilePage() {
     defaultValues: {
       firstName: '', lastName: '', email: '', phone: '',
       specialization: '', occupation: '',
-      domicile: '', placeOfBirth: '', dateOfBirth: undefined,
+      domicile: '', placeOfBirth: '', dateOfBirth: null,
       ktpPhoto: '', profilePhoto: '',
       currentPassword: '', newPassword: '', confirmPassword: '',
     },
@@ -208,7 +136,7 @@ export default function EditProfilePage() {
     if (user) {
       form.reset({
         ...user,
-        dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : undefined,
+        dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
       });
     }
   }, [isTechnician, authenticatedTechnician, authenticatedClient, authLoading, form]);
@@ -331,7 +259,36 @@ export default function EditProfilePage() {
                     <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     
-                    <DateOfBirthSelector control={control} />
+                    <FormField
+                        control={control}
+                        name="dateOfBirth"
+                        render={({ field }) => {
+                            const { onChange, value, ...rest } = field;
+                            const dateValue = value ? format(new Date(value), 'yyyy-MM-dd') : '';
+
+                            return (
+                                <FormItem>
+                                    <FormLabel>Date of Birth</FormLabel>
+                                    <FormControl>
+                                        <Input
+                                            type="date"
+                                            {...rest}
+                                            value={dateValue}
+                                            onChange={(e) => {
+                                                if (e.target.value) {
+                                                    const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
+                                                    onChange(date);
+                                                } else {
+                                                    onChange(null);
+                                                }
+                                            }}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            );
+                        }}
+                    />
 
                        <div className="space-y-2">
                           <FormLabel>Profile Photo</FormLabel>

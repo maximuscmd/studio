@@ -13,7 +13,7 @@ const contactPersonSchema = z.object({
   securityCode: z.string().optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.date().optional(),
+  dateOfBirth: z.date().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
 });
@@ -51,7 +51,7 @@ export const engineerFormSchema = z.object({
   role: z.enum(['admin', 'engineer']).default('engineer').optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.date().optional(),
+  dateOfBirth: z.date().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
 });
