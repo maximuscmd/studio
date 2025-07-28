@@ -27,10 +27,10 @@ import { Label } from '@/components/ui/label';
 
 import { useReports } from '@/contexts/report-context';
 import { useExpenseReports } from '@/contexts/expense-report-context';
+import { useClients } from '@/contexts/client-context';
 import { useFolders } from '@/contexts/folder-context';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
 import { useEngineers } from '@/contexts/engineer-context';
-import { useClients } from '@/contexts/client-context';
 import { safeFormatDate } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -222,7 +222,6 @@ export default function SystemPage() {
                 if (typeof content !== 'string') throw new Error("File content is not readable.");
                 const data = JSON.parse(content);
                 setBackupPreviewData(data);
-                // Pre-select all items for restore by default
                 setSelectedRestoreItems(Object.fromEntries(Object.keys(data).map(key => [key, true])));
                 setIsRestorePreviewOpen(true);
             } catch (err) {
@@ -245,7 +244,6 @@ export default function SystemPage() {
                 for (const key in selectedRestoreItems) {
                     if (selectedRestoreItems[key] && backupPreviewData[key] !== undefined) {
                         const value = backupPreviewData[key];
-                        // Differentiate between localStorage and idb-keyval based on key patterns
                         if(key === 'companyBranding' || key === 'company-logo' || key.startsWith('auth-') || key.startsWith('report_overview') || key.startsWith('expense_report')) {
                             localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
                         } else {
@@ -483,7 +481,7 @@ export default function SystemPage() {
                                 const totalCount = items.length;
                                 const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
                                 const isAllSelected = totalCount > 0 && selectedCount === totalCount;
-                                const isPartiallySelected = selectedCount > 0 && selectedCount < itemCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
 
                                 return (
                                 <AccordionItem value={categoryId} key={categoryId}>
@@ -522,7 +520,7 @@ export default function SystemPage() {
                         </Accordion>
                     </ScrollArea>
                     <DialogFooter>
-                        <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+                        <DialogClose asChild><Button variant="secondary" onClick={() => setIsRestorePreviewOpen(false)}>Cancel</Button></DialogClose>
                         <Button onClick={handleRestoreSelected} disabled={isRestoring}>
                             {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4"/>}
                             Restore Selected ({Object.values(selectedRestoreItems).filter(Boolean).length})
