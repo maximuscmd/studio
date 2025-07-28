@@ -29,18 +29,23 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
 
       unsubscribe = onSnapshot(dummyDocRef, { includeMetadataChanges: true }, (doc) => {
         const hasPending = doc.metadata.hasPendingWrites;
-        
-        // This logic can be simplified. If hasPending is true, there are pending writes.
-        // The exact number isn't easily available, so we'll represent it as 1 or more.
-        setPendingWrites(hasPending ? 1 : 0);
+        const fromCache = doc.metadata.fromCache;
 
-        if (hasPending) {
-          setStatus('pending');
-        } else if (!navigator.onLine) {
-          setStatus('offline');
+        // The exact number of pending writes isn't easily available, so we represent it as 1 or more.
+        setPendingWrites(hasPending ? 1 : 0);
+        
+        if (!navigator.onLine) {
+            setStatus('offline');
+        } else if (hasPending) {
+            setStatus('pending');
+        } else if (!fromCache) {
+            setStatus('synced');
         } else {
-          setStatus('synced');
+            // This state can occur when coming online but before the connection is fully established.
+            // We can treat it as 'pending' to avoid a confusing UI flash.
+            setStatus('pending');
         }
+
       }, (err) => {
           console.error("Firestore snapshot error:", err);
           setStatus('offline');
