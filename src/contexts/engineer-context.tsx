@@ -4,11 +4,18 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys, delMany } from 'idb-keyval';
-
-const ENGINEER_STORE_PREFIX = 'engineer-';
-const ENGINEER_STORAGE_EVENT = 'engineer-storage-changed';
+import { db } from '@/lib/firebase';
+import {
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  writeBatch,
+  Timestamp,
+  serverTimestamp
+} from 'firebase/firestore';
 
 interface EngineerContextType {
   engineers: Engineer[];
@@ -21,52 +28,51 @@ interface EngineerContextType {
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-    window.dispatchEvent(new Event(ENGINEER_STORAGE_EVENT));
+const convertTimestamps = (data: any): any => {
+  if (data instanceof Timestamp) {
+    return data.toDate();
+  }
+  if (Array.isArray(data)) {
+    return data.map(convertTimestamps);
+  }
+  if (data !== null && typeof data === 'object') {
+    const newObj: { [key: string]: any } = {};
+    for (const key in data) {
+      newObj[key] = convertTimestamps(data[key]);
+    }
+    return newObj;
+  }
+  return data;
 };
+
 
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const loadEngineers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const allKeys = await keys();
-      const engineerKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(ENGINEER_STORE_PREFIX));
-
-      const engineerDataPromises = engineerKeys.map(key => get(key as string));
-      const storedEngineers = await Promise.all(engineerDataPromises);
-      
-      const parsedEngineers = storedEngineers.filter(Boolean).map((e: any) => ({
-        ...e,
-        createdAt: e.createdAt ? new Date(e.createdAt) : new Date(),
-        updatedAt: e.updatedAt ? new Date(e.updatedAt) : new Date(),
-      }));
-
-      setEngineers(parsedEngineers.sort((a: Engineer, b: Engineer) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
-
-    } catch (error) {
-      console.error("Failed to load engineers from IndexedDB", error);
-      toast({ title: "Error", description: "Could not load local engineer data.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    loadEngineers();
+    setLoading(true);
+    const engineersCollection = collection(db, 'engineers');
+    const unsubscribe = onSnapshot(engineersCollection, (snapshot) => {
+      const engineersData = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const convertedData = convertTimestamps(data);
+        return {
+          id: doc.id,
+          ...convertedData,
+        } as Engineer;
+      });
+      setEngineers(engineersData.sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching engineers from Firestore: ", error);
+      toast({ title: "Error", description: "Could not load engineer data from the cloud.", variant: "destructive" });
+      setLoading(false);
+    });
 
-    const handleStorageChange = () => {
-        loadEngineers();
-    };
-
-    window.addEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
-    return () => {
-        window.removeEventListener(ENGINEER_STORAGE_EVENT, handleStorageChange);
-    };
-  }, [loadEngineers]);
+    return () => unsubscribe();
+  }, [toast]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     // Check for username uniqueness
@@ -76,15 +82,21 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
     
     try {
-      const newEngineer: Engineer = {
-        id: uuidv4(),
+      const newEngineerForFirestore = {
+        ...engineerData,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      
+      const docRef = await addDoc(collection(db, 'engineers'), newEngineerForFirestore);
+      
+      return {
+        id: docRef.id,
         ...engineerData,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
-      await set(`${ENGINEER_STORE_PREFIX}${newEngineer.id}`, newEngineer);
-      triggerStorageUpdate();
-      return newEngineer;
+
     } catch (error) {
       console.error("Error adding engineer: ", error);
       toast({ title: "Error", description: "Failed to save engineer.", variant: "destructive" });
@@ -100,22 +112,16 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const existingEngineer: Engineer | undefined = await get(`${ENGINEER_STORE_PREFIX}${engineerId}`);
-      if (!existingEngineer) {
-        throw new Error('Engineer not found');
-      }
-      
-      const updatedEngineer: Engineer = {
-        ...existingEngineer,
+      const engineerRef = doc(db, 'engineers', engineerId);
+      await updateDoc(engineerRef, {
         ...engineerData,
-        updatedAt: new Date(),
-      };
-      await set(`${ENGINEER_STORE_PREFIX}${engineerId}`, updatedEngineer);
-      triggerStorageUpdate();
+        updatedAt: serverTimestamp(),
+      });
 
        // Check if the update affects the currently logged-in user
       const loggedInTechnician = JSON.parse(sessionStorage.getItem('auth-technician') || 'null');
       if (loggedInTechnician && loggedInTechnician.id === engineerId) {
+          const updatedEngineer = { ...loggedInTechnician, ...engineerData };
           sessionStorage.setItem('auth-technician', JSON.stringify(updatedEngineer));
       }
 
@@ -128,8 +134,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
     try {
-      await del(`${ENGINEER_STORE_PREFIX}${engineerId}`);
-      triggerStorageUpdate();
+      await deleteDoc(doc(db, 'engineers', engineerId));
     } catch (error) {
       console.error("Error deleting engineer: ", error);
       toast({ title: "Error", description: "Failed to delete engineer.", variant: "destructive" });
@@ -139,9 +144,12 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
     try {
-      const keysToDelete = engineerIds.map(id => `${ENGINEER_STORE_PREFIX}${id}`);
-      await delMany(keysToDelete);
-      triggerStorageUpdate();
+      const batch = writeBatch(db);
+      engineerIds.forEach(id => {
+        const engineerRef = doc(db, 'engineers', id);
+        batch.delete(engineerRef);
+      });
+      await batch.commit();
     } catch (error) {
       console.error("Error deleting engineers: ", error);
       toast({ title: "Error", description: "Failed to delete selected engineers.", variant: "destructive" });
