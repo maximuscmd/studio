@@ -255,9 +255,7 @@ export default function SystemPage() {
                 setTimeout(() => window.location.reload(), 2000);
             } catch (err) {
                 toast({ title: "Restore Failed", description: "An error occurred during the restore process.", variant: "destructive" });
-            } finally {
                 setIsRestoring(false);
-                setIsRestorePreviewOpen(false);
             }
         }
     }
