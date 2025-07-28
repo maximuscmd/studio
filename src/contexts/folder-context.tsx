@@ -15,7 +15,8 @@ import {
   where,
   getDocs,
   writeBatch,
-  Timestamp
+  Timestamp,
+  serverTimestamp
 } from 'firebase/firestore';
 
 interface FolderContextType {
@@ -58,10 +59,13 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       const newFolderData = {
         name,
         parentId,
-        createdAt: Timestamp.now(),
+        createdAt: serverTimestamp(),
       };
       const docRef = await addDoc(collection(db, 'folders'), newFolderData);
-      return { id: docRef.id, ...newFolderData, createdAt: newFolderData.createdAt.toDate() };
+      
+      const createdAtDate = new Date(); // Approximate client date, actual date is on server
+      return { id: docRef.id, name, parentId, createdAt: createdAtDate };
+
     } catch (error) {
       console.error("Error adding folder: ", error);
       toast({ title: "Error", description: "Failed to create folder.", variant: "destructive" });

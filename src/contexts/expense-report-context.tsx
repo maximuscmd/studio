@@ -13,7 +13,8 @@ import {
   doc, 
   onSnapshot,
   writeBatch,
-  Timestamp
+  Timestamp,
+  serverTimestamp
 } from 'firebase/firestore';
 import { format } from 'date-fns';
 
@@ -85,8 +86,8 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     const newReport = {
       ...reportData,
       reportId: reportData.reportId || `${titleSlug}-${dateString}-${randomSuffix}`,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
       isArchived: false,
     };
     try {
@@ -103,7 +104,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       const reportRef = doc(db, 'expense-reports', reportId);
       await updateDoc(reportRef, {
         ...reportData,
-        updatedAt: Timestamp.now(),
+        updatedAt: serverTimestamp(),
       });
     } catch (error) {
         console.error("Error updating expense report: ", error);
@@ -139,7 +140,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
     try {
-        const updateData: any = { isArchived, updatedAt: Timestamp.now() };
+        const updateData: any = { isArchived, updatedAt: serverTimestamp() };
         if (folderId !== undefined) {
           updateData.folderId = folderId;
         }

@@ -16,7 +16,8 @@ import {
   query,
   where,
   getDocs,
-  Timestamp
+  Timestamp,
+  serverTimestamp
 } from 'firebase/firestore';
 
 interface ReportContextType {
@@ -79,11 +80,10 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   
   const addReport = useCallback(async (reportData: ReportFormData): Promise<string> => {
     try {
-      const now = Timestamp.now();
       const newReport = {
         ...reportData,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
         isArchived: false,
       };
       const docRef = await addDoc(collection(db, 'reports'), newReport);
@@ -100,7 +100,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       const reportRef = doc(db, 'reports', reportId);
       await updateDoc(reportRef, {
         ...reportData,
-        updatedAt: Timestamp.now(),
+        updatedAt: serverTimestamp(),
       });
     } catch (error) {
       console.error("Error updating report: ", error);
@@ -136,7 +136,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
     try {
-      const updateData: any = { isArchived, updatedAt: Timestamp.now() };
+      const updateData: any = { isArchived, updatedAt: serverTimestamp() };
       if (folderId !== undefined) {
           updateData.folderId = folderId;
       }

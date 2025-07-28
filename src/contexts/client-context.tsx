@@ -13,7 +13,8 @@ import {
   doc, 
   onSnapshot, 
   Timestamp, 
-  writeBatch 
+  writeBatch,
+  serverTimestamp
 } from 'firebase/firestore';
 
 interface ClientContextType {
@@ -74,11 +75,10 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
-      const now = Timestamp.now();
       const newClient = {
         ...clientData,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       };
       await addDoc(collection(db, 'clients'), newClient);
     } catch (error) {
@@ -93,7 +93,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       const clientRef = doc(db, 'clients', clientId);
       await updateDoc(clientRef, {
         ...clientData,
-        updatedAt: Timestamp.now(),
+        updatedAt: serverTimestamp(),
       });
       
       const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');
