@@ -3,7 +3,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase';
 import { 
   collection, 
   addDoc, 
@@ -76,29 +76,35 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
 
   useEffect(() => {
     setLoading(true);
-    const requestsCollection = collection(db, 'registration-requests');
-    const unsubscribe = onSnapshot(requestsCollection, (snapshot) => {
-      const requestsData = snapshot.docs.map(doc => {
-        const data = doc.data();
-        const convertedData = convertTimestamps(data);
-        return {
-          id: doc.id,
-          ...convertedData,
-        } as RegistrationRequest;
+    try {
+      const db = getDb();
+      const requestsCollection = collection(db, 'registration-requests');
+      const unsubscribe = onSnapshot(requestsCollection, (snapshot) => {
+        const requestsData = snapshot.docs.map(doc => {
+          const data = doc.data();
+          const convertedData = convertTimestamps(data);
+          return {
+            id: doc.id,
+            ...convertedData,
+          } as RegistrationRequest;
+        });
+        setRequests(requestsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching requests from Firestore: ", error);
+        toast({ title: "Error", description: "Could not load registration requests from the cloud.", variant: "destructive" });
+        setLoading(false);
       });
-      setRequests(requestsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching requests from Firestore: ", error);
-      toast({ title: "Error", description: "Could not load registration requests from the cloud.", variant: "destructive" });
-      setLoading(false);
-    });
 
-    return () => unsubscribe();
+      return () => unsubscribe();
+    } catch (e) {
+      setLoading(false);
+    }
   }, [toast]);
 
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
+    const db = getDb();
     const newRequest = {
       ...requestData,
       createdAt: serverTimestamp(),
@@ -113,6 +119,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   }, [toast]);
 
   const approveRequest = useCallback(async (requestId: string) => {
+    const db = getDb();
     try {
       await deleteDoc(doc(db, 'registration-requests', requestId));
     } catch (error) {
@@ -123,6 +130,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   }, [toast]);
 
   const rejectRequest = useCallback(async (requestId: string) => {
+    const db = getDb();
     try {
       await deleteDoc(doc(db, 'registration-requests', requestId));
     } catch (error) {

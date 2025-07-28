@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Client, ContactPerson } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase';
 import { 
   collection, 
   addDoc, 
@@ -52,28 +52,36 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setLoading(true);
-    const clientsCollection = collection(db, 'clients');
-    const unsubscribe = onSnapshot(clientsCollection, (snapshot) => {
-      const clientsData = snapshot.docs.map(doc => {
-        const data = doc.data();
-        const convertedData = convertTimestamps(data);
-        return {
-          id: doc.id,
-          ...convertedData,
-        } as Client;
+    try {
+      const db = getDb();
+      const clientsCollection = collection(db, 'clients');
+      const unsubscribe = onSnapshot(clientsCollection, (snapshot) => {
+        const clientsData = snapshot.docs.map(doc => {
+          const data = doc.data();
+          const convertedData = convertTimestamps(data);
+          return {
+            id: doc.id,
+            ...convertedData,
+          } as Client;
+        });
+        setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching clients from Firestore: ", error);
+        toast({ title: "Error", description: "Could not load client data from the cloud.", variant: "destructive" });
+        setLoading(false);
       });
-      setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching clients from Firestore: ", error);
-      toast({ title: "Error", description: "Could not load client data from the cloud.", variant: "destructive" });
-      setLoading(false);
-    });
 
-    return () => unsubscribe();
+      return () => unsubscribe();
+    } catch(e) {
+        // This can happen if firebase is not initialized yet.
+        // It will re-run once the config is available.
+        setLoading(false);
+    }
   }, [toast]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const db = getDb();
     try {
       // Create a clean data object for Firestore
       const newClientForFirestore = {
@@ -106,6 +114,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
+    const db = getDb();
     try {
       const clientRef = doc(db, 'clients', clientId);
       
@@ -149,6 +158,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast, clients]);
 
   const deleteClient = useCallback(async (clientId: string) => {
+    const db = getDb();
     try {
       await deleteDoc(doc(db, 'clients', clientId));
     } catch (error) {
@@ -159,6 +169,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const deleteClients = useCallback(async (clientIds: string[]) => {
+    const db = getDb();
     try {
       const batch = writeBatch(db);
       clientIds.forEach(id => {

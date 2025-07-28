@@ -7,6 +7,7 @@ import { useEngineers } from './engineer-context';
 import { useClients } from './client-context';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { initializeFirebaseClient, FirebaseConfig } from '@/lib/firebase';
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -36,7 +37,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, firebaseConfig }: { children: ReactNode, firebaseConfig: FirebaseConfig }) {
   const [authenticatedTechnician, setAuthenticatedTechnician] = useState<Engineer | null>(null);
   const [authenticatedClient, setAuthenticatedClient] = useState<AuthenticatedClient | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -45,6 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { clients, loading: clientsLoading } = useClients();
   const { toast } = useToast();
   const router = useRouter();
+
+  // Initialize Firebase on the client-side
+  useEffect(() => {
+    if (firebaseConfig.apiKey) {
+      initializeFirebaseClient(firebaseConfig);
+    }
+  }, [firebaseConfig]);
 
   useEffect(() => {
     setLoading(true);

@@ -1,8 +1,8 @@
 
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { db } from '@/lib/firebase';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { getDb } from '@/lib/firebase';
 import { onSnapshot, doc, getFirestore } from 'firebase/firestore';
 
 type SyncStatus = 'synced' | 'pending' | 'offline' | 'unknown';
@@ -19,38 +19,41 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
   const [pendingWrites, setPendingWrites] = useState(0);
 
   useEffect(() => {
-    // This is a dummy document reference to listen to metadata changes.
-    // Firestore SDK provides hasPendingWrites on any snapshot metadata.
-    const firestore = getFirestore();
-    const dummyDocRef = doc(firestore, 'status', 'dummy');
+    let unsubscribe: () => void = () => {};
 
-    const unsubscribe = onSnapshot(dummyDocRef, { includeMetadataChanges: true }, (doc) => {
-      const hasPending = doc.metadata.hasPendingWrites;
-      const isFromCache = doc.metadata.fromCache;
-      
-      setPendingWrites(prev => hasPending ? (prev > 0 ? prev : 1) : 0);
+    try {
+      const db = getDb();
+      // This is a dummy document reference to listen to metadata changes.
+      // Firestore SDK provides hasPendingWrites on any snapshot metadata.
+      const dummyDocRef = doc(db, 'status', 'dummy');
 
-      if (hasPending) {
-        setStatus('pending');
-      } else if (!navigator.onLine) {
-        setStatus('offline');
-      } else if (isFromCache && navigator.onLine) {
-        // Still loading data from cache, but online. Could be considered 'pending' or a transient state.
-        setStatus('pending');
-      } else {
-        setStatus('synced');
-      }
-    });
+      unsubscribe = onSnapshot(dummyDocRef, { includeMetadataChanges: true }, (doc) => {
+        const hasPending = doc.metadata.hasPendingWrites;
+        
+        // This logic can be simplified. If hasPending is true, there are pending writes.
+        // The exact number isn't easily available, so we'll represent it as 1 or more.
+        setPendingWrites(hasPending ? 1 : 0);
 
-    const handleOnline = () => {
-        // When browser comes online, status will be updated by Firestore's onSnapshot.
-        // We can force a 'pending' state to show it's trying to reconnect.
-        setStatus('pending');
-    };
-    
-    const handleOffline = () => {
-        setStatus('offline');
-    };
+        if (hasPending) {
+          setStatus('pending');
+        } else if (!navigator.onLine) {
+          setStatus('offline');
+        } else {
+          setStatus('synced');
+        }
+      }, (err) => {
+          console.error("Firestore snapshot error:", err);
+          setStatus('offline');
+      });
+    } catch (error) {
+      // This might happen if firebase isn't initialized yet.
+      // The component will re-render and this effect will re-run once it is.
+      console.warn("Could not set up sync status listener, Firebase not ready.");
+      setStatus('unknown');
+    }
+
+    const handleOnline = () => setStatus('pending'); // Assume pending sync when coming online
+    const handleOffline = () => setStatus('offline');
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);

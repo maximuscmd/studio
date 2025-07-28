@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Folder } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase';
 import { 
   collection, 
   addDoc, 
@@ -37,24 +37,30 @@ export function FolderProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setLoading(true);
-    const foldersCollection = collection(db, 'folders');
-    const unsubscribe = onSnapshot(foldersCollection, (snapshot) => {
-      const foldersData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: (doc.data().createdAt as Timestamp).toDate(),
-      } as Folder));
-      setFolders(foldersData.sort((a, b) => a.name.localeCompare(b.name)));
+    try {
+      const db = getDb();
+      const foldersCollection = collection(db, 'folders');
+      const unsubscribe = onSnapshot(foldersCollection, (snapshot) => {
+        const foldersData = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+          createdAt: (doc.data().createdAt as Timestamp).toDate(),
+        } as Folder));
+        setFolders(foldersData.sort((a, b) => a.name.localeCompare(b.name)));
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching folders from Firestore: ", error);
+        toast({ title: "Error", description: "Could not load folder data.", variant: "destructive" });
+        setLoading(false);
+      });
+      return () => unsubscribe();
+    } catch(e) {
       setLoading(false);
-    }, (error) => {
-      console.error("Error fetching folders from Firestore: ", error);
-      toast({ title: "Error", description: "Could not load folder data.", variant: "destructive" });
-      setLoading(false);
-    });
-    return () => unsubscribe();
+    }
   }, [toast]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
+    const db = getDb();
     try {
       const newFolderData = {
         name,
@@ -74,6 +80,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [toast]);
   
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
+    const db = getDb();
     const foldersCollection = collection(db, 'folders');
     const q = query(foldersCollection, where("name", "==", name), where("parentId", "==", parentId));
     
@@ -88,6 +95,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
+    const db = getDb();
     const batch = writeBatch(db);
     try {
       // Find reports and expense reports in the folder to un-file them.

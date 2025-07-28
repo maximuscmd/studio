@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase';
 import {
   collection,
   addDoc,
@@ -53,25 +53,29 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setLoading(true);
-    const engineersCollection = collection(db, 'engineers');
-    const unsubscribe = onSnapshot(engineersCollection, (snapshot) => {
-      const engineersData = snapshot.docs.map(doc => {
-        const data = doc.data();
-        const convertedData = convertTimestamps(data);
-        return {
-          id: doc.id,
-          ...convertedData,
-        } as Engineer;
+    try {
+      const db = getDb();
+      const engineersCollection = collection(db, 'engineers');
+      const unsubscribe = onSnapshot(engineersCollection, (snapshot) => {
+        const engineersData = snapshot.docs.map(doc => {
+          const data = doc.data();
+          const convertedData = convertTimestamps(data);
+          return {
+            id: doc.id,
+            ...convertedData,
+          } as Engineer;
+        });
+        setEngineers(engineersData.sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching engineers from Firestore: ", error);
+        toast({ title: "Error", description: "Could not load engineer data from the cloud.", variant: "destructive" });
+        setLoading(false);
       });
-      setEngineers(engineersData.sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+      return () => unsubscribe();
+    } catch(e) {
       setLoading(false);
-    }, (error) => {
-      console.error("Error fetching engineers from Firestore: ", error);
-      toast({ title: "Error", description: "Could not load engineer data from the cloud.", variant: "destructive" });
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
   }, [toast]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
@@ -82,6 +86,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
     
     try {
+      const db = getDb();
       const newEngineerForFirestore = {
         ...engineerData,
         createdAt: serverTimestamp(),
@@ -112,6 +117,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     }
 
     try {
+      const db = getDb();
       const engineerRef = doc(db, 'engineers', engineerId);
       await updateDoc(engineerRef, {
         ...engineerData,
@@ -133,6 +139,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [engineers, toast]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
+    const db = getDb();
     try {
       await deleteDoc(doc(db, 'engineers', engineerId));
     } catch (error) {
@@ -143,6 +150,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
+    const db = getDb();
     try {
       const batch = writeBatch(db);
       engineerIds.forEach(id => {

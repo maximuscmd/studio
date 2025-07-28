@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase';
 import { 
   collection, 
   addDoc, 
@@ -55,29 +55,35 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setLoading(true);
-    const reportsCollection = collection(db, 'expense-reports');
-    const unsubscribe = onSnapshot(reportsCollection, (snapshot) => {
-      const reportsData = snapshot.docs.map(doc => {
-        const data = doc.data();
-        const convertedData = convertTimestamps(data);
-        return {
-          id: doc.id,
-          ...convertedData,
-        } as ExpenseReport;
+    try {
+      const db = getDb();
+      const reportsCollection = collection(db, 'expense-reports');
+      const unsubscribe = onSnapshot(reportsCollection, (snapshot) => {
+        const reportsData = snapshot.docs.map(doc => {
+          const data = doc.data();
+          const convertedData = convertTimestamps(data);
+          return {
+            id: doc.id,
+            ...convertedData,
+          } as ExpenseReport;
+        });
+        setReports(reportsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching expense reports from Firestore: ", error);
+        toast({ title: "Error", description: "Could not load expense report data from the cloud.", variant: "destructive" });
+        setLoading(false);
       });
-      setReports(reportsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
+      
+      return () => unsubscribe();
+    } catch(e) {
       setLoading(false);
-    }, (error) => {
-      console.error("Error fetching expense reports from Firestore: ", error);
-      toast({ title: "Error", description: "Could not load expense report data from the cloud.", variant: "destructive" });
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
   }, [toast]);
 
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
+    const db = getDb();
     const reportDate = reportData.transactions[0]?.date || new Date();
     const dateString = format(reportDate, 'yyyyMMdd');
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -100,6 +106,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
+    const db = getDb();
     try {
       const reportRef = doc(db, 'expense-reports', reportId);
       await updateDoc(reportRef, {
@@ -114,6 +121,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const deleteReport = useCallback(async (reportId: string) => {
+    const db = getDb();
     try {
       await deleteDoc(doc(db, 'expense-reports', reportId));
     } catch (error) {
@@ -124,6 +132,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
+    const db = getDb();
      try {
       const batch = writeBatch(db);
       reportIds.forEach(id => {
@@ -139,6 +148,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
+    const db = getDb();
     try {
         const updateData: any = { isArchived, updatedAt: serverTimestamp() };
         if (folderId !== undefined) {
