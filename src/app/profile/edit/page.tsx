@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/auth-context';
-import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Camera } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Camera, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
