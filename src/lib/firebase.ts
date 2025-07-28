@@ -11,25 +11,31 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase
-const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db: Firestore = getFirestore(app);
+let app: FirebaseApp;
+let db: Firestore;
 
-// Enable offline persistence only on the client-side
+if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
+}
+
+db = getFirestore(app);
+
+// Enable offline persistence only on the client-side, and only once.
 if (typeof window !== 'undefined') {
-  try {
-    enableIndexedDbPersistence(db)
-      .catch((err) => {
-        if (err.code === 'failed-precondition') {
-          console.warn('Firestore persistence failed: Multiple tabs open, persistence can only be enabled in one tab at a time.');
-        } else if (err.code === 'unimplemented') {
-          console.warn('Firestore persistence failed: The current browser does not support all of the features required to enable persistence.');
-        }
-      });
-  } catch (err: any) {
-    if (err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
-      console.error("Error enabling Firestore persistence:", err);
-    }
+  // A simple flag to ensure we only try to enable persistence once.
+  if (!(window as any).firestorePersistenceEnabled) {
+    (window as any).firestorePersistenceEnabled = true;
+    enableIndexedDbPersistence(db).catch((err) => {
+      if (err.code === 'failed-precondition') {
+        // This can happen if multiple tabs are open.
+        console.warn('Firestore persistence failed: Multiple tabs open, persistence can only be enabled in one tab at a time.');
+      } else if (err.code === 'unimplemented') {
+        // The current browser does not support all of the features required.
+        console.warn('Firestore persistence failed: The current browser does not support all of the features required to enable persistence.');
+      }
+    });
   }
 }
 
