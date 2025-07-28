@@ -41,12 +41,13 @@ const initializeFirebase = () => {
   }
 };
 
-// Initialize Firebase when this module is first loaded.
-initializeFirebase();
-
 // Getter function for the database instance that throws if not initialized.
 export const getDb = (): Firestore => {
   if (!db) {
+    initializeFirebase();
+  }
+  if (!db) {
+    // This check runs after attempting to initialize. If db is still not available, it's a critical config error.
     throw new Error("Firestore has not been initialized. Check your Firebase config environment variables.");
   }
   return db;

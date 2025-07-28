@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Ensure DB is initialized when the app loads
-    getDb();
+    try {
+      getDb();
+    } catch (error) {
+      console.error(error);
+    }
     
     setLoading(true);
     try {
