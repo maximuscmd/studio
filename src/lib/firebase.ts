@@ -11,6 +11,11 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// Check if all required environment variables are set
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+  console.error("Firebase config is missing. Please set up your .env file with the correct NEXT_PUBLIC_FIREBASE_... variables.");
+}
+
 // Initialize Firebase
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
