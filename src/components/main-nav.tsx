@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from './ui/button';
 import { Menu, UserCircle } from 'lucide-react';
+import { SyncStatusIndicator } from './sync-status-indicator';
 
 
 export function MainNav() {
@@ -29,13 +30,13 @@ export function MainNav() {
     { href: '/client-data', label: 'Client Data' },
     { href: '/engineer-data', label: 'Engineer Data' },
     { href: '/report-data/overview', label: 'Job Report' },
-    { href: '/expense-report', label: 'Expense Report' },
+    { href: '/expense-report/overview', label: 'Expense Report' },
   ];
   
   const technicianNavLinks = [
     { href: '/', label: 'Dashboard' },
     { href: '/report-data/overview', label: 'Job Report' },
-    { href: '/expense-report', label: 'Expense Report' },
+    { href: '/expense-report/overview', label: 'Expense Report' },
     { href: '/client-data', label: 'Clients' },
   ];
 
@@ -122,6 +123,8 @@ export function MainNav() {
                 ))}
             </DropdownMenuContent>
         </DropdownMenu>
+
+        <SyncStatusIndicator />
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
