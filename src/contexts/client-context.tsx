@@ -2,7 +2,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import type { Client } from '@/lib/schema';
+import type { Client, ContactPerson } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { 
@@ -75,12 +75,29 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
-      const newClient = {
-        ...clientData,
+      // Create a clean data object for Firestore
+      const newClientForFirestore = {
+        name: clientData.name || '',
+        code: clientData.code || '',
+        email: clientData.email || '',
+        phone: clientData.phone || '',
+        address: clientData.address || '',
+        contactPersons: clientData.contactPersons?.map(cp => ({
+            username: cp.username || '',
+            firstName: cp.firstName || '',
+            lastName: cp.lastName || '',
+            email: cp.email || '',
+            phone: cp.phone || '',
+            address: cp.address || '',
+            occupation: cp.occupation || '',
+            securityCode: cp.securityCode || 'solna1234',
+        })) || [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      await addDoc(collection(db, 'clients'), newClient);
+      
+      await addDoc(collection(db, 'clients'), newClientForFirestore);
+
     } catch (error) {
       console.error("Error adding client: ", error);
       toast({ title: "Error", description: "Failed to save client to the cloud.", variant: "destructive" });
@@ -91,11 +108,29 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
     try {
       const clientRef = doc(db, 'clients', clientId);
-      await updateDoc(clientRef, {
-        ...clientData,
-        updatedAt: serverTimestamp(),
-      });
       
+      // Create a clean data object for Firestore update
+      const updateData: Record<string, any> = { ...clientData };
+      
+      // Ensure contactPersons is an array of plain objects
+      if (updateData.contactPersons) {
+        updateData.contactPersons = updateData.contactPersons.map((cp: ContactPerson) => ({
+          username: cp.username || '',
+          firstName: cp.firstName || '',
+          lastName: cp.lastName || '',
+          email: cp.email || '',
+          phone: cp.phone || '',
+          address: cp.address || '',
+          occupation: cp.occupation || '',
+          securityCode: cp.securityCode || 'solna1234',
+        }));
+      }
+      
+      updateData.updatedAt = serverTimestamp();
+
+      await updateDoc(clientRef, updateData);
+      
+      // Logic to update session storage if the logged-in user is affected
       const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');
       if (loggedInClientAuth && loggedInClientAuth.client.id === clientId) {
           const updatedClientObject = { ...clients.find(c => c.id === clientId), ...clientData };

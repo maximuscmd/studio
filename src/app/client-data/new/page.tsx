@@ -48,7 +48,8 @@ export default function NewClientPage() {
   
   const filterEmptyContactPersons = (contactPersons?: Partial<ContactPerson>[]) => {
     if (!contactPersons) return [];
-    return contactPersons.filter(p => p && p.firstName && p.firstName.trim() !== '');
+    // Only keep contacts if they have a username, which is the primary identifier for login.
+    return contactPersons.filter(p => p && typeof p.username === 'string' && p.username.trim() !== '');
   };
 
   const onSubmit = async (data: ClientFormValues) => {
