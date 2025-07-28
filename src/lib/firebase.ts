@@ -13,6 +13,7 @@ const firebaseConfig = {
 
 let app: FirebaseApp;
 let db: Firestore;
+let persistenceEnabled = false; // Flag to ensure we only try to enable it once
 
 // This function ensures Firebase is initialized, but only once.
 const initializeFirebase = () => {
@@ -24,16 +25,16 @@ const initializeFirebase = () => {
     app = initializeApp(firebaseConfig);
     db = getFirestore(app);
 
-    // Enable offline persistence
-    if (typeof window !== 'undefined' && !(window as any)._firestorePersistenceEnabled) {
+    // Enable offline persistence only on the client-side and only once
+    if (typeof window !== 'undefined' && !persistenceEnabled) {
       enableIndexedDbPersistence(db).catch((err) => {
         if (err.code === 'failed-precondition') {
-          console.warn('Firestore persistence failed: Multiple tabs open.');
+          console.warn('Firestore persistence failed: Multiple tabs open. Offline data will not be available across tabs.');
         } else if (err.code === 'unimplemented') {
           console.warn('Firestore persistence failed: Browser does not support this feature.');
         }
       });
-      (window as any)._firestorePersistenceEnabled = true;
+      persistenceEnabled = true; // Set flag to prevent re-attempts
     }
   } else {
     app = getApp();
