@@ -30,6 +30,7 @@ import { useExpenseReports } from '@/contexts/expense-report-context';
 import { useFolders } from '@/contexts/folder-context';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
 import { useEngineers } from '@/contexts/engineer-context';
+import { useClients } from '@/contexts/client-context';
 import { safeFormatDate } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -482,7 +483,7 @@ export default function SystemPage() {
                                 const totalCount = items.length;
                                 const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
                                 const isAllSelected = totalCount > 0 && selectedCount === totalCount;
-                                const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < itemCount;
 
                                 return (
                                 <AccordionItem value={categoryId} key={categoryId}>
