@@ -1,32 +1,54 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/auth-context';
-import { Loader2, Eye, EyeOff, Home, AlertCircle } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Home, AlertCircle, Upload, Calendar as CalendarIcon, User, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
-const technicianProfileSchema = z.object({
+const fileToDataUri = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
+const profileSchemaBase = z.object({
   firstName: z.string().min(2, "First name is required."),
   lastName: z.string().optional(),
   email: z.string().email("Invalid email address.").optional().or(z.literal('')),
   phone: z.string().optional(),
+  domicile: z.string().optional(),
+  placeOfBirth: z.string().optional(),
+  dateOfBirth: z.date().optional(),
+  ktpPhoto: z.string().optional(),
+  profilePhoto: z.string().optional(),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().optional(),
+  confirmPassword: z.string().optional(),
+});
+
+const technicianProfileSchema = profileSchemaBase.extend({
   specialization: z.string().optional(),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().optional(),
-  confirmPassword: z.string().optional(),
 }).refine(data => {
   if (data.newPassword) {
     return data.newPassword === data.confirmPassword;
@@ -46,15 +68,8 @@ const technicianProfileSchema = z.object({
 });
 
 
-const clientProfileSchema = z.object({
-  firstName: z.string().min(2, "First name is required."),
-  lastName: z.string().optional(),
-  email: z.string().email("Invalid email address.").optional().or(z.literal('')),
-  phone: z.string().optional(),
+const clientProfileSchema = profileSchemaBase.extend({
   occupation: z.string().optional(),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().optional(),
-  confirmPassword: z.string().optional(),
 }).refine(data => {
   if (data.newPassword) {
     return data.newPassword === data.confirmPassword;
@@ -73,9 +88,7 @@ const clientProfileSchema = z.object({
     path: ["newPassword"],
 });
 
-
-type TechnicianFormValues = z.infer<typeof technicianProfileSchema>;
-type ClientFormValues = z.infer<typeof clientProfileSchema>;
+type ProfileFormValues = z.infer<typeof technicianProfileSchema> & z.infer<typeof clientProfileSchema>;
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -88,47 +101,54 @@ export default function EditProfilePage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
+  const ktpInputRef = useRef<HTMLInputElement>(null);
+  const profilePhotoInputRef = useRef<HTMLInputElement>(null);
+
   const isTechnician = !!authenticatedTechnician;
   const isClient = !!authenticatedClient;
 
-  const form = useForm({
+  const form = useForm<ProfileFormValues>({
     resolver: zodResolver(isTechnician ? technicianProfileSchema : clientProfileSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-      specialization: '',
-      occupation: '',
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
+      firstName: '', lastName: '', email: '', phone: '',
+      specialization: '', occupation: '',
+      domicile: '', placeOfBirth: '', dateOfBirth: undefined,
+      ktpPhoto: '', profilePhoto: '',
+      currentPassword: '', newPassword: '', confirmPassword: '',
     },
   });
+
+  const { watch, setValue } = form;
+  const ktpPhoto = watch('ktpPhoto');
+  const profilePhoto = watch('profilePhoto');
 
   useEffect(() => {
     if (authLoading) return; // Wait until auth state is confirmed
 
-    if (authenticatedTechnician) {
+    const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
+
+    if (user) {
       form.reset({
-        firstName: authenticatedTechnician.firstName,
-        lastName: authenticatedTechnician.lastName || '',
-        email: authenticatedTechnician.email || '',
-        phone: authenticatedTechnician.phone || '',
-        specialization: authenticatedTechnician.specialization || '',
-      });
-    } else if (authenticatedClient) {
-      form.reset({
-        firstName: authenticatedClient.contact.firstName,
-        lastName: authenticatedClient.contact.lastName || '',
-        email: authenticatedClient.contact.email || '',
-        phone: authenticatedClient.contact.phone || '',
-        occupation: authenticatedClient.contact.occupation || '',
+        ...user,
+        dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : undefined,
       });
     }
-  }, [authenticatedTechnician, authenticatedClient, authLoading, form]);
+  }, [isTechnician, authenticatedTechnician, authenticatedClient, authLoading, form]);
   
-  const onSubmit = async (data: any) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'ktpPhoto' | 'profilePhoto') => {
+      const file = e.target.files?.[0];
+      if (file) {
+          try {
+              const dataUri = await fileToDataUri(file);
+              setValue(fieldName, dataUri, { shouldValidate: true, shouldDirty: true });
+              toast({ title: `${fieldName === 'ktpPhoto' ? 'KTP Photo' : 'Profile Photo'} Uploaded` });
+          } catch (error) {
+              toast({ title: "Upload Failed", description: "Could not read the file.", variant: "destructive" });
+          }
+      }
+  };
+
+  const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
     let passwordChanged = false;
 
@@ -147,26 +167,16 @@ export default function EditProfilePage() {
         }
 
         if (isTechnician && authenticatedTechnician) {
-            const updateData: any = {
-                firstName: data.firstName,
-                lastName: data.lastName,
-                email: data.email,
-                phone: data.phone,
-                specialization: data.specialization
-            };
-            if (passwordChanged) {
-                updateData.securityCode = data.newPassword;
-            }
+            const updateData: any = { ...data };
+            if (!passwordChanged) delete updateData.securityCode;
+            else updateData.securityCode = data.newPassword;
+
             await updateEngineer(authenticatedTechnician.id, updateData);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
             const updatedContact = {
                 ...contact,
-                firstName: data.firstName,
-                lastName: data.lastName,
-                email: data.email,
-                phone: data.phone,
-                occupation: data.occupation,
+                ...data,
                 securityCode: passwordChanged ? data.newPassword : contact.securityCode,
             };
             const updatedContactPersons = client.contactPersons?.map(cp => 
@@ -214,20 +224,82 @@ export default function EditProfilePage() {
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Profile</h1>
         </div>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-2xl mx-auto">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-4xl mx-auto">
             <Card>
               <CardHeader>
                 <CardTitle>Personal Information</CardTitle>
                 <CardDescription>Update your personal details here.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                   {isTechnician && <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
                   {isClient && <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Occupation</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
+                  <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                   <FormField
+                      control={form.control}
+                      name="dateOfBirth"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Date of Birth</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                                >
+                                  {field.value ? (
+                                    format(new Date(field.value), "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value ? new Date(field.value) : undefined}
+                                onSelect={field.onChange}
+                                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <div className="space-y-2">
+                        <FormLabel>Profile Photo</FormLabel>
+                        <div className="flex items-center gap-4">
+                            <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
+                                {profilePhoto ? <Image src={profilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <User className="h-12 w-12 text-muted-foreground" />}
+                            </div>
+                            <Button type="button" variant="outline" onClick={() => profilePhotoInputRef.current?.click()}>
+                                <Upload className="mr-2 h-4 w-4" /> Upload
+                            </Button>
+                            <input type="file" ref={profilePhotoInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profilePhoto')} />
+                        </div>
+                    </div>
+                     <div className="space-y-2">
+                        <FormLabel>KTP Photo</FormLabel>
+                        <div className="flex items-center gap-4">
+                            <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden">
+                                {ktpPhoto ? <Image src={ktpPhoto} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
+                            </div>
+                            <Button type="button" variant="outline" onClick={() => ktpInputRef.current?.click()}>
+                                <Upload className="mr-2 h-4 w-4" /> Upload
+                            </Button>
+                            <input type="file" ref={ktpInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'ktpPhoto')} />
+                        </div>
+                    </div>
                 </div>
               </CardContent>
             </Card>

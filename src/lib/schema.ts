@@ -11,6 +11,11 @@ const contactPersonSchema = z.object({
   address: z.string().optional(),
   occupation: z.string().optional(),
   securityCode: z.string().optional(),
+  domicile: z.string().optional(),
+  placeOfBirth: z.string().optional(),
+  dateOfBirth: z.date().optional(),
+  ktpPhoto: z.string().optional(),
+  profilePhoto: z.string().optional(),
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
@@ -44,6 +49,11 @@ export const engineerFormSchema = z.object({
   specialization: z.string().optional(),
   securityCode: z.string().min(4, "Security code must be at least 4 digits."),
   role: z.enum(['admin', 'engineer']).default('engineer').optional(),
+  domicile: z.string().optional(),
+  placeOfBirth: z.string().optional(),
+  dateOfBirth: z.date().optional(),
+  ktpPhoto: z.string().optional(),
+  profilePhoto: z.string().optional(),
 });
 
 export const engineerRegistrationSchema = engineerFormSchema.extend({
