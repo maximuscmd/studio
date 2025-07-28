@@ -3,11 +3,16 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys } from 'idb-keyval';
-
-const REQUEST_STORE_PREFIX = 'registration-request-';
-const REQUEST_STORAGE_EVENT = 'request-storage-changed';
+import { db } from '@/lib/firebase';
+import { 
+  collection, 
+  addDoc, 
+  deleteDoc, 
+  doc, 
+  onSnapshot,
+  Timestamp,
+  serverTimestamp
+} from 'firebase/firestore';
 
 export type TechnicianRequestData = {
   type: 'technician';
@@ -17,12 +22,13 @@ export type TechnicianRequestData = {
   email: string;
   phone: string;
   specialization?: string;
+  companyName?: string;
 };
 
 export type ClientRequestData = {
   type: 'client';
   clientId: string;
-  clientName: string; // Store name for easy display
+  clientName: string; 
   firstName: string;
   lastName: string;
   username: string;
@@ -46,8 +52,21 @@ interface RegistrationRequestContextType {
 
 const RegistrationRequestContext = createContext<RegistrationRequestContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-    window.dispatchEvent(new Event(REQUEST_STORAGE_EVENT));
+const convertTimestamps = (data: any): any => {
+  if (data instanceof Timestamp) {
+    return data.toDate();
+  }
+  if (Array.isArray(data)) {
+    return data.map(convertTimestamps);
+  }
+  if (data !== null && typeof data === 'object') {
+    const newObj: { [key: string]: any } = {};
+    for (const key in data) {
+      newObj[key] = convertTimestamps(data[key]);
+    }
+    return newObj;
+  }
+  return data;
 };
 
 export function RegistrationRequestProvider({ children }: { children: ReactNode }) {
@@ -55,72 +74,63 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const fetchRequests = useCallback(async () => {
+  useEffect(() => {
     setLoading(true);
-    try {
-      const allKeys = await keys();
-      const requestKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(REQUEST_STORE_PREFIX));
-      
-      const requestDataPromises = requestKeys.map(key => get(key as string));
-      
-      const storedRequests = await Promise.all(requestDataPromises);
-      
-      const parsedRequests = storedRequests.filter(Boolean).map((r: any) => ({
-        ...r,
-        createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
-      }));
-
-      const sortedRequests = parsedRequests.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-      setRequests(sortedRequests);
-
-    } catch (error) {
-      console.error("Failed to load requests from IndexedDB", error);
-      toast({ title: "Error", description: "Could not load registration requests.", variant: "destructive" });
-    } finally {
+    const requestsCollection = collection(db, 'registration-requests');
+    const unsubscribe = onSnapshot(requestsCollection, (snapshot) => {
+      const requestsData = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const convertedData = convertTimestamps(data);
+        return {
+          id: doc.id,
+          ...convertedData,
+        } as RegistrationRequest;
+      });
+      setRequests(requestsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
       setLoading(false);
-    }
+    }, (error) => {
+      console.error("Error fetching requests from Firestore: ", error);
+      toast({ title: "Error", description: "Could not load registration requests from the cloud.", variant: "destructive" });
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, [toast]);
 
-  useEffect(() => {
-    fetchRequests();
-    
-    const handleStorageChange = () => {
-        fetchRequests();
-    };
-
-    window.addEventListener(REQUEST_STORAGE_EVENT, handleStorageChange);
-    return () => {
-        window.removeEventListener(REQUEST_STORAGE_EVENT, handleStorageChange);
-    };
-  }, [fetchRequests]);
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
-    const newRequest: RegistrationRequest = {
+    const newRequest = {
       ...requestData,
-      id: uuidv4(),
-      createdAt: new Date(),
+      createdAt: serverTimestamp(),
     };
     try {
-      await set(`${REQUEST_STORE_PREFIX}${newRequest.id}`, newRequest);
-      triggerStorageUpdate();
+      await addDoc(collection(db, 'registration-requests'), newRequest);
     } catch (error) {
       console.error("Error adding request: ", error);
-      toast({ title: "Error", description: "Failed to save registration request.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to save registration request to the cloud.", variant: "destructive" });
       throw error;
     }
   }, [toast]);
 
   const approveRequest = useCallback(async (requestId: string) => {
-    // The actual user creation logic will be handled in the component
-    // This function just removes the request from the pending list
-    await del(`${REQUEST_STORE_PREFIX}${requestId}`);
-    triggerStorageUpdate();
-  }, []);
+    try {
+      await deleteDoc(doc(db, 'registration-requests', requestId));
+    } catch (error) {
+       console.error("Error approving request: ", error);
+       toast({ title: "Error", description: "Failed to remove approved request.", variant: "destructive" });
+       throw error;
+    }
+  }, [toast]);
 
   const rejectRequest = useCallback(async (requestId: string) => {
-    await del(`${REQUEST_STORE_PREFIX}${requestId}`);
-    triggerStorageUpdate();
-  }, []);
+    try {
+      await deleteDoc(doc(db, 'registration-requests', requestId));
+    } catch (error) {
+       console.error("Error rejecting request: ", error);
+       toast({ title: "Error", description: "Failed to remove rejected request.", variant: "destructive" });
+       throw error;
+    }
+  }, [toast]);
 
   return (
     <RegistrationRequestContext.Provider value={{ requests, loading, addRequest, approveRequest, rejectRequest }}>

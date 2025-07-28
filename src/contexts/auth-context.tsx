@@ -7,7 +7,6 @@ import { useEngineers } from './engineer-context';
 import { useClients } from './client-context';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -43,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const { engineers, loading: engineersLoading } = useEngineers();
-  const { clients, loading: clientsLoading, updateClient } = useClients();
+  const { clients, loading: clientsLoading } = useClients();
   const { toast } = useToast();
   const router = useRouter();
 
