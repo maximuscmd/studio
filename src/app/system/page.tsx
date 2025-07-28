@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download } from 'lucide-react';
-import { get, keys as idbKeys, delMany } from 'idb-keyval';
+import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload } from 'lucide-react';
+import { get, set, keys as idbKeys, delMany } from 'idb-keyval';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +33,8 @@ import { safeFormatDate } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
 const dataTypes = [
     { id: 'engineers', label: 'Engineers', prefix: 'engineer-' },
@@ -50,11 +52,16 @@ type SelectedItems = Record<DataType, Set<ItemId>>;
 export default function SystemPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [isBackingUp, setIsBackingUp] = useState(false);
+    const [isRestoring, setIsRestoring] = useState(false);
+    const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
+    const [backupFileName, setBackupFileName] = useState('');
+    const { toast } = useToast();
+    const router = useRouter();
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
+
     const [selectedItems, setSelectedItems] = useState<SelectedItems>(
         Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems
     );
-    const { toast } = useToast();
-    const router = useRouter();
 
     const { reports: jobReports, loading: jobReportsLoading } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
@@ -71,6 +78,12 @@ export default function SystemPage() {
     }), [engineers, jobReports, expenseReports, folders, requests]);
 
     const isDataLoading = jobReportsLoading || expenseReportsLoading || foldersLoading || requestsLoading || engineersLoading;
+
+    useEffect(() => {
+        if(isBackupDialogOpen) {
+            setBackupFileName(`solna-backup-${format(new Date(), 'yyyy-MM-dd_HH-mm-ss')}.json`);
+        }
+    }, [isBackupDialogOpen]);
 
     const handleCategoryCheckboxChange = (dataTypeId: DataType, checked: boolean) => {
         setSelectedItems(prev => {
@@ -142,13 +155,17 @@ export default function SystemPage() {
     };
 
     const handleBackupData = async () => {
+        if (!backupFileName) {
+            toast({ title: 'Invalid Filename', description: 'Please provide a valid name for the backup file.', variant: 'destructive' });
+            return;
+        }
+        
         setIsBackingUp(true);
         toast({ title: 'Creating Backup', description: 'Gathering all application data...' });
         
         try {
             const backupData: Record<string, any> = {};
 
-            // 1. Get all data from idb-keyval
             const allIdbKeys = await idbKeys();
             for (const key of allIdbKeys) {
                 if (typeof key === 'string') {
@@ -156,7 +173,6 @@ export default function SystemPage() {
                 }
             }
 
-            // 2. Get all data from localStorage
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 if (key) {
@@ -164,21 +180,19 @@ export default function SystemPage() {
                 }
             }
 
-            // 3. Create and download the JSON file
             const jsonString = JSON.stringify(backupData, null, 2);
             const blob = new Blob([jsonString], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            const dateString = format(new Date(), 'yyyy-MM-dd_HH-mm');
-            link.download = `solna-backup-${dateString}.json`;
+            link.download = backupFileName.endsWith('.json') ? backupFileName : `${backupFileName}.json`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
             
-            toast({ title: 'Backup Successful', description: 'Your data has been downloaded.' });
-
+            toast({ title: 'Backup Successful', description: `Your data has been downloaded as ${link.download}.` });
+            setIsBackupDialogOpen(false);
         } catch (error) {
             console.error('Backup failed:', error);
             toast({ title: 'Backup Failed', description: 'Could not create the backup file.', variant: 'destructive' });
@@ -186,7 +200,61 @@ export default function SystemPage() {
             setIsBackingUp(false);
         }
     };
+    
+    const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
 
+        if (confirm("Are you sure you want to restore data from this file? This will overwrite ALL existing data and cannot be undone.")) {
+            setIsRestoring(true);
+            toast({ title: "Restoring Data", description: "Please wait, this may take a moment..." });
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const content = e.target?.result;
+                    if (typeof content !== 'string') throw new Error("File content is not readable.");
+                    
+                    const dataToRestore = JSON.parse(content);
+                    
+                    // Clear existing data first
+                    const allIdbKeys = await idbKeys();
+                    await delMany(allIdbKeys as string[]);
+                    localStorage.clear();
+
+                    // Restore new data
+                    for (const key in dataToRestore) {
+                        if (Object.prototype.hasOwnProperty.call(dataToRestore, key)) {
+                            // Differentiate between localStorage and idb-keyval
+                            if(key === 'companyBranding' || key === 'company-logo' || key.startsWith('auth-')) {
+                                localStorage.setItem(key, dataToRestore[key]);
+                            } else {
+                                await set(key, dataToRestore[key]);
+                            }
+                        }
+                    }
+                    toast({ title: "Restore Successful", description: "Data has been restored. The application will now reload." });
+                    setTimeout(() => window.location.reload(), 2000);
+
+                } catch (err) {
+                    console.error("Restore failed:", err);
+                    toast({ title: "Restore Failed", description: "The backup file is invalid or corrupted.", variant: "destructive" });
+                } finally {
+                    setIsRestoring(false);
+                    // Reset file input
+                    if (fileInputRef.current) {
+                        fileInputRef.current.value = "";
+                    }
+                }
+            };
+            reader.readAsText(file);
+        } else {
+            // Reset file input if user cancels
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
+    };
 
     return (
         <main className="flex-1 p-6 md:p-8">
@@ -211,9 +279,25 @@ export default function SystemPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Button onClick={handleBackupData} disabled={isBackingUp}>
-                            {isBackingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                            {isBackingUp ? 'Backing Up...' : 'Backup All Data'}
+                        <Button onClick={() => setIsBackupDialogOpen(true)}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Backup All Data
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Upload className="h-5 w-5" />Restore Data</CardTitle>
+                         <CardDescription>
+                            Restore application data from a previously downloaded backup file. <strong className="text-destructive">Warning: This action will overwrite all current data.</strong>
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".json" className="hidden" />
+                         <Button onClick={() => fileInputRef.current?.click()} disabled={isRestoring}>
+                            {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                            {isRestoring ? 'Restoring...' : 'Upload and Restore'}
                         </Button>
                     </CardContent>
                 </Card>
@@ -321,6 +405,33 @@ export default function SystemPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            <Dialog open={isBackupDialogOpen} onOpenChange={setIsBackupDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Name Your Backup File</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Provide a name for your backup file. It will be saved with a .json extension.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="py-4">
+                        <Label htmlFor="backup-filename">Filename</Label>
+                        <Input 
+                            id="backup-filename"
+                            value={backupFileName}
+                            onChange={(e) => setBackupFileName(e.target.value)}
+                        />
+                    </div>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setIsBackupDialogOpen(false)}>Cancel</AlertDialogCancel>
+                        <Button onClick={handleBackupData} disabled={isBackingUp}>
+                            {isBackingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}
+                            {isBackingUp ? 'Downloading...' : 'Download Backup'}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </Dialog>
+
         </main>
     );
 }
