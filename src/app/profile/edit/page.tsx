@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { format, parse } from 'date-fns';
+import { format, parse, isValid } from 'date-fns';
 
 const fileToDataUri = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -178,10 +178,18 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
 
-        const cleanData: any = { ...data };
-        if (cleanData.dateOfBirth === undefined || cleanData.dateOfBirth === null) {
+        const cleanData: any = {};
+        for (const key in data) {
+            const typedKey = key as keyof ProfileFormValues;
+            if (data[typedKey] !== undefined) {
+                cleanData[typedKey] = data[typedKey];
+            }
+        }
+        
+        if (!isValid(cleanData.dateOfBirth)) {
             cleanData.dateOfBirth = null;
         }
+
 
         if (isTechnician && authenticatedTechnician) {
             const updateData: any = { ...cleanData };
@@ -264,7 +272,7 @@ export default function EditProfilePage() {
                         name="dateOfBirth"
                         render={({ field }) => {
                             const { onChange, value, ...rest } = field;
-                            const dateValue = value ? format(new Date(value), 'yyyy-MM-dd') : '';
+                            const dateValue = value && isValid(new Date(value)) ? format(new Date(value), 'yyyy-MM-dd') : '';
 
                             return (
                                 <FormItem>
@@ -278,7 +286,7 @@ export default function EditProfilePage() {
                                             onChange={(e) => {
                                                 if (e.target.value) {
                                                     const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
-                                                    if (!isNaN(date.getTime())) {
+                                                    if (isValid(date)) {
                                                         onChange(date);
                                                     }
                                                 } else {
