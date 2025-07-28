@@ -4,11 +4,17 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Client } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { get, set, del, keys, clear, delMany } from 'idb-keyval';
-
-const CLIENT_STORE_PREFIX = 'client-';
-const CLIENT_STORAGE_EVENT = 'client-storage-changed';
+import { db } from '@/lib/firebase';
+import { 
+  collection, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  doc, 
+  onSnapshot, 
+  Timestamp, 
+  writeBatch 
+} from 'firebase/firestore';
 
 interface ClientContextType {
   clients: Client[];
@@ -21,8 +27,21 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-    window.dispatchEvent(new Event(CLIENT_STORAGE_EVENT));
+const convertTimestamps = (data: any): any => {
+  if (data instanceof Timestamp) {
+    return data.toDate();
+  }
+  if (Array.isArray(data)) {
+    return data.map(convertTimestamps);
+  }
+  if (data !== null && typeof data === 'object') {
+    const newObj: { [key: string]: any } = {};
+    for (const key in data) {
+      newObj[key] = convertTimestamps(data[key]);
+    }
+    return newObj;
+  }
+  return data;
 };
 
 export function ClientProvider({ children }: { children: ReactNode }) {
@@ -30,76 +49,56 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const loadClients = useCallback(async () => {
-    setLoading(true);
-    try {
-      const allKeys = await keys();
-      const clientKeys = allKeys.filter(key => typeof key === 'string' && key.startsWith(CLIENT_STORE_PREFIX));
-
-      const clientDataPromises = clientKeys.map(key => get(key as string));
-      const storedClients = await Promise.all(clientDataPromises);
-
-      const parsedClients = storedClients.filter(Boolean).map((c: any) => ({
-        ...c,
-        createdAt: new Date(c.createdAt),
-        updatedAt: new Date(c.updatedAt),
-      }));
-      setClients(parsedClients.sort((a: Client, b: Client) => a.name.localeCompare(b.name)));
-    } catch (error) {
-      console.error("Failed to load clients from IndexedDB", error);
-      toast({ title: "Error", description: "Could not load local data.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    loadClients();
-    
-    const handleStorageChange = () => {
-        loadClients();
-    };
+    setLoading(true);
+    const clientsCollection = collection(db, 'clients');
+    const unsubscribe = onSnapshot(clientsCollection, (snapshot) => {
+      const clientsData = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const convertedData = convertTimestamps(data);
+        return {
+          id: doc.id,
+          ...convertedData,
+        } as Client;
+      });
+      setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching clients from Firestore: ", error);
+      toast({ title: "Error", description: "Could not load client data from the cloud.", variant: "destructive" });
+      setLoading(false);
+    });
 
-    window.addEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
-    // Listen for a generic system-wide reload event, e.g., after restore
-    window.addEventListener('system-reload-data', handleStorageChange);
-
-    return () => {
-        window.removeEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
-        window.removeEventListener('system-reload-data', handleStorageChange);
-    };
-  }, [loadClients]);
+    return () => unsubscribe();
+  }, [toast]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
-      const newClient: Client = {
-        id: uuidv4(),
+      const now = Timestamp.now();
+      const newClient = {
         ...clientData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: now,
+        updatedAt: now,
       };
-      await set(`${CLIENT_STORE_PREFIX}${newClient.id}`, newClient);
-      triggerStorageUpdate();
+      await addDoc(collection(db, 'clients'), newClient);
     } catch (error) {
       console.error("Error adding client: ", error);
-      toast({ title: "Error", description: "Failed to save client.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to save client to the cloud.", variant: "destructive" });
       throw error;
     }
   }, [toast]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
     try {
-      let updatedClientObject: Client | null = null;
-      const existingClient: Client | undefined = await get(`${CLIENT_STORE_PREFIX}${clientId}`);
-      if(!existingClient) throw new Error("Client not found");
-      
-      updatedClientObject = { ...existingClient, ...clientData, updatedAt: new Date() };
-
-      await set(`${CLIENT_STORE_PREFIX}${clientId}`, updatedClientObject);
-      triggerStorageUpdate();
+      const clientRef = doc(db, 'clients', clientId);
+      await updateDoc(clientRef, {
+        ...clientData,
+        updatedAt: Timestamp.now(),
+      });
       
       const loggedInClientAuth = JSON.parse(sessionStorage.getItem('auth-client') || 'null');
-      if (loggedInClientAuth && loggedInClientAuth.client.id === clientId && updatedClientObject) {
+      if (loggedInClientAuth && loggedInClientAuth.client.id === clientId) {
+          const updatedClientObject = { ...clients.find(c => c.id === clientId), ...clientData };
           const newContact = updatedClientObject.contactPersons?.find(cp => cp.username === loggedInClientAuth.contact.username);
           if(newContact) {
             const newAuthData = { client: updatedClientObject, contact: newContact };
@@ -109,30 +108,32 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 
     } catch (error) {
       console.error("Error updating client: ", error);
-      toast({ title: "Error", description: "Failed to update client.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to update client in the cloud.", variant: "destructive" });
       throw error;
     }
-  }, [toast]);
+  }, [toast, clients]);
 
   const deleteClient = useCallback(async (clientId: string) => {
     try {
-      await del(`${CLIENT_STORE_PREFIX}${clientId}`);
-      triggerStorageUpdate();
+      await deleteDoc(doc(db, 'clients', clientId));
     } catch (error) {
       console.error("Error deleting client: ", error);
-      toast({ title: "Error", description: "Failed to delete client.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete client from the cloud.", variant: "destructive" });
       throw error;
     }
   }, [toast]);
 
   const deleteClients = useCallback(async (clientIds: string[]) => {
     try {
-      const keysToDelete = clientIds.map(id => `${CLIENT_STORE_PREFIX}${id}`);
-      await delMany(keysToDelete);
-      triggerStorageUpdate();
+      const batch = writeBatch(db);
+      clientIds.forEach(id => {
+        const clientRef = doc(db, 'clients', id);
+        batch.delete(clientRef);
+      });
+      await batch.commit();
     } catch (error) {
       console.error("Error deleting clients: ", error);
-      toast({ title: "Error", description: "Failed to delete selected clients.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete selected clients from the cloud.", variant: "destructive" });
       throw error;
     }
   }, [toast]);
