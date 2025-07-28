@@ -39,6 +39,7 @@ import { Input } from '@/components/ui/input';
 
 const dataTypes = [
     { id: 'engineers', label: 'Engineers', prefix: 'engineer-' },
+    { id: 'clients', label: 'Clients', prefix: 'client-' },
     { id: 'jobReports', label: 'Job Reports', prefix: 'report-' },
     { id: 'expenseReports', label: 'Expense Reports', prefix: 'expense-report-' },
     { id: 'folders', label: 'Folders', prefix: 'folder-' },
@@ -48,7 +49,7 @@ const dataTypes = [
 type DataType = typeof dataTypes[number]['id'];
 type ItemId = string;
 type SelectedItems = Record<DataType, Set<ItemId>>;
-
+type BackupData = Record<string, any>;
 
 export default function SystemPage() {
     const [isLoading, setIsLoading] = useState(false);
@@ -60,23 +61,30 @@ export default function SystemPage() {
     const router = useRouter();
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
+    // State for restore preview
+    const [isRestorePreviewOpen, setIsRestorePreviewOpen] = useState(false);
+    const [backupPreviewData, setBackupPreviewData] = useState<BackupData | null>(null);
+    const [selectedRestoreItems, setSelectedRestoreItems] = useState<Record<string, boolean>>({});
+
     const [selectedItems, setSelectedItems] = useState<SelectedItems>(
         Object.fromEntries(dataTypes.map(dt => [dt.id, new Set()])) as SelectedItems
     );
 
     const { reports: jobReports, loading: jobReportsLoading } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
+    const { clients, loading: clientsLoading } = useClients();
     const { folders, loading: foldersLoading } = useFolders();
     const { requests, loading: requestsLoading } = useRegistrationRequests();
     const { engineers, loading: engineersLoading } = useEngineers();
     
     const dataSources = useMemo(() => ({
         engineers,
+        clients,
         jobReports,
         expenseReports,
         folders,
         registrationRequests: requests,
-    }), [engineers, jobReports, expenseReports, folders, requests]);
+    }), [engineers, clients, jobReports, expenseReports, folders, requests]);
 
     const isDataLoading = jobReportsLoading || expenseReportsLoading || foldersLoading || requestsLoading || engineersLoading;
 
@@ -206,56 +214,82 @@ export default function SystemPage() {
         const file = event.target.files?.[0];
         if (!file) return;
 
-        if (confirm("Are you sure you want to restore data from this file? This will overwrite ALL existing data and cannot be undone.")) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const content = e.target?.result;
+                if (typeof content !== 'string') throw new Error("File content is not readable.");
+                const data = JSON.parse(content);
+                setBackupPreviewData(data);
+                // Pre-select all items for restore by default
+                setSelectedRestoreItems(Object.fromEntries(Object.keys(data).map(key => [key, true])));
+                setIsRestorePreviewOpen(true);
+            } catch (err) {
+                toast({ title: "Preview Failed", description: "The backup file is invalid or corrupted.", variant: "destructive" });
+            } finally {
+                 if (fileInputRef.current) fileInputRef.current.value = "";
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    const handleRestoreSelected = async () => {
+        if (!backupPreviewData) return;
+
+        if (confirm("Are you sure you want to restore the selected items? This will overwrite any existing items with the same ID.")) {
             setIsRestoring(true);
             toast({ title: "Restoring Data", description: "Please wait, this may take a moment..." });
 
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const content = e.target?.result;
-                    if (typeof content !== 'string') throw new Error("File content is not readable.");
-                    
-                    const dataToRestore = JSON.parse(content);
-                    
-                    // Clear existing data first
-                    const allIdbKeys = await idbKeys();
-                    await delMany(allIdbKeys as string[]);
-                    localStorage.clear();
-
-                    // Restore new data
-                    for (const key in dataToRestore) {
-                        if (Object.prototype.hasOwnProperty.call(dataToRestore, key)) {
-                            // Differentiate between localStorage and idb-keyval
-                            if(key === 'companyBranding' || key === 'company-logo' || key.startsWith('auth-')) {
-                                localStorage.setItem(key, dataToRestore[key]);
-                            } else {
-                                await set(key, dataToRestore[key]);
-                            }
+            try {
+                for (const key in selectedRestoreItems) {
+                    if (selectedRestoreItems[key] && backupPreviewData[key] !== undefined) {
+                        const value = backupPreviewData[key];
+                        // Differentiate between localStorage and idb-keyval based on key patterns
+                        if(key === 'companyBranding' || key === 'company-logo' || key.startsWith('auth-') || key.startsWith('report_overview') || key.startsWith('expense_report')) {
+                            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+                        } else {
+                            await set(key, value);
                         }
                     }
-                    toast({ title: "Restore Successful", description: "Data has been restored. The application will now reload." });
-                    setTimeout(() => window.location.reload(), 2000);
-
-                } catch (err) {
-                    console.error("Restore failed:", err);
-                    toast({ title: "Restore Failed", description: "The backup file is invalid or corrupted.", variant: "destructive" });
-                } finally {
-                    setIsRestoring(false);
-                    // Reset file input
-                    if (fileInputRef.current) {
-                        fileInputRef.current.value = "";
-                    }
                 }
-            };
-            reader.readAsText(file);
-        } else {
-            // Reset file input if user cancels
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
+                toast({ title: "Restore Successful", description: "Selected data has been restored. The application will now reload." });
+                setTimeout(() => window.location.reload(), 2000);
+            } catch (err) {
+                toast({ title: "Restore Failed", description: "An error occurred during the restore process.", variant: "destructive" });
+            } finally {
+                setIsRestoring(false);
+                setIsRestorePreviewOpen(false);
             }
         }
+    }
+
+    const previewCategories = useMemo(() => {
+        if (!backupPreviewData) return {};
+        const categories: Record<string, { label: string; items: { key: string; data: any }[] }> = {};
+
+        dataTypes.forEach(dt => {
+            categories[dt.id] = { label: dt.label, items: [] };
+        });
+        
+        for (const key in backupPreviewData) {
+            const matchedType = dataTypes.find(dt => key.startsWith(dt.prefix));
+            if (matchedType) {
+                categories[matchedType.id].items.push({ key, data: backupPreviewData[key] });
+            }
+        }
+
+        return categories;
+    }, [backupPreviewData]);
+
+    const handlePreviewCategorySelect = (categoryId: string, checked: boolean) => {
+        const categoryItems = previewCategories[categoryId]?.items || [];
+        const newSelections = { ...selectedRestoreItems };
+        categoryItems.forEach(item => {
+            newSelections[item.key] = checked;
+        });
+        setSelectedRestoreItems(newSelections);
     };
+
 
     return (
         <main className="flex-1 p-6 md:p-8">
@@ -291,14 +325,14 @@ export default function SystemPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Upload className="h-5 w-5" />Restore Data</CardTitle>
                          <CardDescription>
-                            Restore application data from a previously downloaded backup file. <strong className="text-destructive">Warning: This action will overwrite all current data.</strong>
+                            Restore application data from a previously downloaded backup file. You will be able to preview and select which data to restore.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                          <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".json" className="hidden" />
-                         <Button onClick={() => fileInputRef.current?.click()} disabled={isRestoring}>
-                            {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                            {isRestoring ? 'Restoring...' : 'Upload and Restore'}
+                         <Button onClick={() => fileInputRef.current?.click()}>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Backup File
                         </Button>
                     </CardContent>
                 </Card>
@@ -430,6 +464,67 @@ export default function SystemPage() {
                        <Button onClick={handleBackupData} disabled={isBackingUp}>
                             {isBackingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}
                             {isBackingUp ? 'Downloading...' : 'Download Backup'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+             <Dialog open={isRestorePreviewOpen} onOpenChange={setIsRestorePreviewOpen}>
+                <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>Restore Preview</DialogTitle>
+                        <DialogDescription>Select the data you want to restore. This will overwrite existing items with the same ID.</DialogDescription>
+                    </DialogHeader>
+                    <ScrollArea className="flex-grow border rounded-md p-2">
+                         <Accordion type="multiple" className="w-full">
+                            {Object.entries(previewCategories).map(([categoryId, { label, items }]) => {
+                                if (items.length === 0) return null;
+                                const totalCount = items.length;
+                                const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
+                                const isAllSelected = totalCount > 0 && selectedCount === totalCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
+
+                                return (
+                                <AccordionItem value={categoryId} key={categoryId}>
+                                     <div className="flex items-center gap-2 border-b">
+                                        <Checkbox
+                                            id={`restore-cat-${categoryId}`}
+                                            checked={isAllSelected}
+                                            data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
+                                            onCheckedChange={(checked) => handlePreviewCategorySelect(categoryId, !!checked)}
+                                            className="ml-4"
+                                        />
+                                        <AccordionTrigger className="flex-1 border-b-0 hover:no-underline">
+                                            <div className="flex justify-between w-full">
+                                                <Label htmlFor={`restore-cat-${categoryId}`} className="cursor-pointer">{label}</Label>
+                                                <span className="text-sm text-muted-foreground pr-2">{selectedCount} / {totalCount} selected</span>
+                                            </div>
+                                        </AccordionTrigger>
+                                    </div>
+                                    <AccordionContent>
+                                        <div className="p-2 space-y-2">
+                                            {items.map(({ key, data }) => (
+                                                <div key={key} className="flex items-center gap-3 p-2 rounded bg-muted/50">
+                                                    <Checkbox
+                                                        id={`restore-item-${key}`}
+                                                        checked={!!selectedRestoreItems[key]}
+                                                        onCheckedChange={(checked) => setSelectedRestoreItems(prev => ({ ...prev, [key]: !!checked }))}
+                                                    />
+                                                    <Label htmlFor={`restore-item-${key}`} className="text-xs font-mono cursor-pointer">{data.title || data.name || `${data.firstName || ''} ${data.lastName || ''}` || key}</Label>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                                );
+                            })}
+                        </Accordion>
+                    </ScrollArea>
+                    <DialogFooter>
+                        <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+                        <Button onClick={handleRestoreSelected} disabled={isRestoring}>
+                            {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4"/>}
+                            Restore Selected ({Object.values(selectedRestoreItems).filter(Boolean).length})
                         </Button>
                     </DialogFooter>
                 </DialogContent>

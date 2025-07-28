@@ -61,21 +61,12 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     };
 
     window.addEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
-    // Also listen to the standard storage event for cross-tab sync
-    window.addEventListener('storage', (e) => {
-      // A generic local storage change could be a restore operation
-      if (e.key === 'companyBranding') { 
-        handleStorageChange();
-      }
-    });
+    // Listen for a generic system-wide reload event, e.g., after restore
+    window.addEventListener('system-reload-data', handleStorageChange);
 
     return () => {
         window.removeEventListener(CLIENT_STORAGE_EVENT, handleStorageChange);
-         window.removeEventListener('storage', (e) => {
-            if (e.key === 'companyBranding') {
-                handleStorageChange();
-            }
-        });
+        window.removeEventListener('system-reload-data', handleStorageChange);
     };
   }, [loadClients]);
 
