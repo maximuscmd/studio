@@ -7,7 +7,6 @@ import { useEngineers } from './engineer-context';
 import { useClients } from './client-context';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { getDb } from '@/lib/firebase'; // We just need to import getDb to ensure firebase is initialized
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -48,13 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    // Ensure DB is initialized when the app loads
-    try {
-      getDb();
-    } catch (error) {
-      console.error(error);
-    }
-    
     setLoading(true);
     try {
       const storedTechnician = sessionStorage.getItem(TECHNICIAN_AUTH_KEY);
@@ -88,24 +80,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
     
-    // Always clear previous session before attempting a new login
     clearAllAuth();
 
-    // Attempt to log in as system admin
     if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
         return { success: true, name: 'Admin' };
     }
 
-    // Attempt to log in as a technician
     const technician = engineers.find(e => e.username && e.username.toLowerCase() === username.toLowerCase());
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
         setAuthenticatedTechnician(technician);
         sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
 
-        // Check if the technician has an admin role
         if (technician.role === 'admin') {
            setIsAdmin(true);
            sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
@@ -117,7 +105,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Attempt to log in as a client contact
     for (const client of clients) {
       const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === username.toLowerCase());
       
@@ -126,7 +113,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthenticatedClient(authData);
         sessionStorage.setItem(CLIENT_AUTH_KEY, JSON.stringify(authData));
         
-        // Check for default password
         if (passwordOrCode === DEFAULT_PASSWORD) {
           return { success: true, name: contactPerson.firstName, forcePasswordChange: true };
         }

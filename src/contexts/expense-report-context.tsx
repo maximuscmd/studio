@@ -4,19 +4,11 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { getDb } from '@/lib/firebase';
-import { 
-  collection, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  doc, 
-  onSnapshot,
-  writeBatch,
-  Timestamp,
-  serverTimestamp
-} from 'firebase/firestore';
+import { v4 as uuidv4 } from 'uuid';
 import { format } from 'date-fns';
+
+const EXPENSE_REPORTS_STORAGE_KEY = 'solna-expense-reports';
+const STORAGE_EVENT_KEY = 'solna-storage-changed';
 
 interface ExpenseReportContextType {
   reports: ExpenseReport[];
@@ -31,144 +23,115 @@ interface ExpenseReportContextType {
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
 
-const convertTimestamps = (data: any): any => {
-  if (data instanceof Timestamp) {
-    return data.toDate();
-  }
-  if (Array.isArray(data)) {
-    return data.map(convertTimestamps);
-  }
-  if (data !== null && typeof data === 'object') {
-    const newObj: { [key: string]: any } = {};
-    for (const key in data) {
-      newObj[key] = convertTimestamps(data[key]);
-    }
-    return newObj;
-  }
-  return data;
+const triggerStorageUpdate = () => {
+  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
 };
 
 export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<ExpenseReport[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-
-  useEffect(() => {
+  
+  const loadReportsFromStorage = useCallback(() => {
     setLoading(true);
     try {
-      const db = getDb();
-      const reportsCollection = collection(db, 'expense-reports');
-      const unsubscribe = onSnapshot(reportsCollection, (snapshot) => {
-        const reportsData = snapshot.docs.map(doc => {
-          const data = doc.data();
-          const convertedData = convertTimestamps(data);
-          return {
-            id: doc.id,
-            ...convertedData,
-          } as ExpenseReport;
-        });
-        setReports(reportsData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
-        setLoading(false);
-      }, (error) => {
-        console.error("Error fetching expense reports from Firestore: ", error);
-        toast({ title: "Error", description: "Could not load expense report data from the cloud.", variant: "destructive" });
-        setLoading(false);
-      });
-      
-      return () => unsubscribe();
-    } catch(e) {
+      const storedReports = localStorage.getItem(EXPENSE_REPORTS_STORAGE_KEY);
+      if (storedReports) {
+        const parsedReports = JSON.parse(storedReports).map((r: any) => ({
+          ...r,
+          createdAt: new Date(r.createdAt),
+          updatedAt: new Date(r.updatedAt),
+          transactions: r.transactions?.map((t: any) => ({ ...t, date: new Date(t.date) })) || [],
+        }));
+        setReports(parsedReports);
+      }
+    } catch (error) {
+      console.error("Failed to load expense reports from localStorage", error);
+      toast({ title: "Error", description: "Could not load expense report data.", variant: "destructive" });
+    } finally {
       setLoading(false);
     }
   }, [toast]);
 
+  useEffect(() => {
+    loadReportsFromStorage();
+    
+    const handleStorageChange = () => {
+      loadReportsFromStorage();
+    };
+
+    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
+    return () => {
+      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
+    };
+  }, [loadReportsFromStorage]);
+
+  const saveReportsToStorage = useCallback((updatedReports: ExpenseReport[]) => {
+    try {
+      localStorage.setItem(EXPENSE_REPORTS_STORAGE_KEY, JSON.stringify(updatedReports));
+      setReports(updatedReports);
+      triggerStorageUpdate();
+    } catch (error) {
+      console.error("Failed to save expense reports to localStorage", error);
+      toast({ title: "Error", description: "Could not save expense report data.", variant: "destructive" });
+    }
+  }, [toast]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
-    const db = getDb();
     const reportDate = reportData.transactions[0]?.date || new Date();
     const dateString = format(reportDate, 'yyyyMMdd');
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const titleSlug = reportData.title.substring(0, 10).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'REPORT';
     
-    const newReport = {
+    const newReport: ExpenseReport = {
       ...reportData,
+      id: uuidv4(),
       reportId: reportData.reportId || `${titleSlug}-${dateString}-${randomSuffix}`,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
       isArchived: false,
     };
-    try {
-      await addDoc(collection(db, 'expense-reports'), newReport);
-    } catch (error) {
-      console.error("Error adding expense report: ", error);
-      toast({ title: "Error", description: "Failed to save expense report.", variant: "destructive" });
-      throw error;
-    }
-  }, [toast]);
+    const updatedReports = [...reports, newReport].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+    saveReportsToStorage(updatedReports);
+  }, [reports, saveReportsToStorage]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
-    const db = getDb();
-    try {
-      const reportRef = doc(db, 'expense-reports', reportId);
-      await updateDoc(reportRef, {
-        ...reportData,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-        console.error("Error updating expense report: ", error);
-        toast({ title: "Error", description: "Failed to update expense report.", variant: "destructive" });
-        throw error;
-    }
-  }, [toast]);
+    const updatedReports = reports.map(report => 
+      report.id === reportId ? { ...report, ...reportData, updatedAt: new Date() } : report
+    );
+    saveReportsToStorage(updatedReports);
+  }, [reports, saveReportsToStorage]);
 
   const deleteReport = useCallback(async (reportId: string) => {
-    const db = getDb();
-    try {
-      await deleteDoc(doc(db, 'expense-reports', reportId));
-    } catch (error) {
-      console.error("Error deleting expense report: ", error);
-      toast({ title: "Error", description: "Failed to delete expense report.", variant: "destructive" });
-      throw error;
-    }
-  }, [toast]);
+    const updatedReports = reports.filter(r => r.id !== reportId);
+    saveReportsToStorage(updatedReports);
+  }, [reports, saveReportsToStorage]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
-    const db = getDb();
-     try {
-      const batch = writeBatch(db);
-      reportIds.forEach(id => {
-        const reportRef = doc(db, 'expense-reports', id);
-        batch.delete(reportRef);
-      });
-      await batch.commit();
-    } catch (error) {
-      console.error("Error deleting reports: ", error);
-      toast({ title: "Error", description: "Failed to delete reports.", variant: "destructive" });
-      throw error;
-    }
-  }, [toast]);
-
+    const updatedReports = reports.filter(r => !reportIds.includes(r.id));
+    saveReportsToStorage(updatedReports);
+  }, [reports, saveReportsToStorage]);
+  
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
-    const db = getDb();
-    try {
-        const updateData: any = { isArchived, updatedAt: serverTimestamp() };
+     const updatedReports = reports.map(report => {
+      if (report.id === reportId) {
+        const updatedReport = { ...report, isArchived, updatedAt: new Date() };
         if (folderId !== undefined) {
-          updateData.folderId = folderId;
+          updatedReport.folderId = folderId;
         }
         if (!isArchived) {
-          updateData.folderId = null;
+          updatedReport.folderId = null;
         }
-        await updateDoc(doc(db, 'expense-reports', reportId), updateData);
-    } catch (error) {
-        console.error("Error updating archive status: ", error);
-        toast({ title: "Error", description: "Failed to update archive status.", variant: "destructive" });
-        throw error;
-    }
-  }, [toast]);
+        return updatedReport;
+      }
+      return report;
+    });
+    saveReportsToStorage(updatedReports);
+  }, [reports, saveReportsToStorage]);
   
   const getReportById = useCallback((reportId: string) => {
     return reports.find(r => r.id === reportId);
   }, [reports]);
-
 
   return (
     <ExpenseReportContext.Provider value={{ reports, loading, addReport, updateReport, deleteReport, deleteReports, getReportById, setReportArchived }}>

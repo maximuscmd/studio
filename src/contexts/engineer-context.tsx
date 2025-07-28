@@ -4,18 +4,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { getDb } from '@/lib/firebase';
-import {
-  collection,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  writeBatch,
-  Timestamp,
-  serverTimestamp
-} from 'firebase/firestore';
+import { v4 as uuidv4 } from 'uuid';
+
+const ENGINEERS_STORAGE_KEY = 'solna-engineers';
+const STORAGE_EVENT_KEY = 'solna-storage-changed';
 
 interface EngineerContextType {
   engineers: Engineer[];
@@ -28,163 +20,91 @@ interface EngineerContextType {
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
 
-const convertTimestamps = (data: any): any => {
-  if (data instanceof Timestamp) {
-    return data.toDate();
-  }
-  if (Array.isArray(data)) {
-    return data.map(convertTimestamps);
-  }
-  if (data !== null && typeof data === 'object') {
-    const newObj: { [key: string]: any } = {};
-    for (const key in data) {
-      newObj[key] = convertTimestamps(data[key]);
-    }
-    return newObj;
-  }
-  return data;
+const triggerStorageUpdate = () => {
+  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
 };
-
-// Function to clean data before sending to Firestore
-const sanitizeForFirestore = (data: Record<string, any>): Record<string, any> => {
-  const sanitizedData: Record<string, any> = {};
-  for (const key in data) {
-    const value = data[key];
-    if (value !== undefined) {
-      sanitizedData[key] = value === '' ? null : value;
-    } else {
-      sanitizedData[key] = null;
-    }
-  }
-  return sanitizedData;
-};
-
 
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const loadEngineersFromStorage = useCallback(() => {
     setLoading(true);
     try {
-      const db = getDb();
-      const engineersCollection = collection(db, 'engineers');
-      const unsubscribe = onSnapshot(engineersCollection, (snapshot) => {
-        const engineersData = snapshot.docs.map(doc => {
-          const data = doc.data();
-          const convertedData = convertTimestamps(data);
-          return {
-            id: doc.id,
-            ...convertedData,
-          } as Engineer;
-        });
-        setEngineers(engineersData.sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
-        setLoading(false);
-      }, (error) => {
-        console.error("Error fetching engineers from Firestore: ", error);
-        toast({ title: "Error", description: "Could not load engineer data from the cloud.", variant: "destructive" });
-        setLoading(false);
-      });
-      return () => unsubscribe();
-    } catch(e) {
+      const storedEngineers = localStorage.getItem(ENGINEERS_STORAGE_KEY);
+      if (storedEngineers) {
+        setEngineers(JSON.parse(storedEngineers));
+      }
+    } catch (error) {
+      console.error("Failed to load engineers from localStorage", error);
+      toast({ title: "Error", description: "Could not load engineer data.", variant: "destructive" });
+    } finally {
       setLoading(false);
     }
   }, [toast]);
 
+  useEffect(() => {
+    loadEngineersFromStorage();
+    
+    const handleStorageChange = () => {
+        loadEngineersFromStorage();
+    };
+
+    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
+    return () => {
+      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
+    };
+  }, [loadEngineersFromStorage]);
+
+  const saveEngineersToStorage = useCallback((updatedEngineers: Engineer[]) => {
+    try {
+      localStorage.setItem(ENGINEERS_STORAGE_KEY, JSON.stringify(updatedEngineers));
+      setEngineers(updatedEngineers);
+      triggerStorageUpdate();
+    } catch (error) {
+      console.error("Failed to save engineers to localStorage", error);
+      toast({ title: "Error", description: "Could not save engineer data.", variant: "destructive" });
+    }
+  }, [toast]);
+
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
-    // Check for username uniqueness
     if (engineerData.username && engineers.some(e => e.username && e.username.toLowerCase() === engineerData.username.toLowerCase())) {
-        toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
-        throw new Error("Username already taken");
+      toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
+      throw new Error("Username already taken");
     }
     
-    try {
-      const db = getDb();
-      const sanitizedData = sanitizeForFirestore(engineerData);
-      
-      const newEngineerForFirestore = {
-        ...sanitizedData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      
-      const docRef = await addDoc(collection(db, 'engineers'), newEngineerForFirestore);
-      
-      const newEngineer = {
-        id: docRef.id,
-        ...engineerData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      
-      return newEngineer;
-
-    } catch (error) {
-      console.error("Error adding engineer: ", error);
-      toast({ title: "Error", description: "Failed to save engineer.", variant: "destructive" });
-      throw error;
-    }
-  }, [engineers, toast]);
+    const newEngineer: Engineer = {
+      ...engineerData,
+      id: uuidv4(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const updatedEngineers = [...engineers, newEngineer].sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName));
+    saveEngineersToStorage(updatedEngineers);
+    return newEngineer;
+  }, [engineers, saveEngineersToStorage, toast]);
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
-     // Check for username uniqueness if username is being changed
     if (engineerData.username && engineers.some(e => e.id !== engineerId && e.username && e.username.toLowerCase() === engineerData.username!.toLowerCase())) {
         toast({ title: "Error", description: "This username is already taken by another engineer.", variant: "destructive" });
         throw new Error("Username already taken");
     }
-
-    try {
-      const db = getDb();
-      const engineerRef = doc(db, 'engineers', engineerId);
-      
-      const dataToUpdate = sanitizeForFirestore(engineerData);
-      
-      await updateDoc(engineerRef, {
-        ...dataToUpdate,
-        updatedAt: serverTimestamp(),
-      });
-
-       // Check if the update affects the currently logged-in user
-      const loggedInTechnician = JSON.parse(sessionStorage.getItem('auth-technician') || 'null');
-      if (loggedInTechnician && loggedInTechnician.id === engineerId) {
-          const updatedEngineer = { ...loggedInTechnician, ...engineerData };
-          sessionStorage.setItem('auth-technician', JSON.stringify(updatedEngineer));
-      }
-
-    } catch (error) {
-      console.error("Error updating engineer: ", error);
-      toast({ title: "Error", description: "Failed to update engineer.", variant: "destructive" });
-      throw error;
-    }
-  }, [engineers, toast]);
+    const updatedEngineers = engineers.map(engineer => 
+      engineer.id === engineerId ? { ...engineer, ...engineerData, updatedAt: new Date() } : engineer
+    );
+    saveEngineersToStorage(updatedEngineers);
+  }, [engineers, saveEngineersToStorage, toast]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
-    const db = getDb();
-    try {
-      await deleteDoc(doc(db, 'engineers', engineerId));
-    } catch (error) {
-      console.error("Error deleting engineer: ", error);
-      toast({ title: "Error", description: "Failed to delete engineer.", variant: "destructive" });
-      throw error;
-    }
-  }, [toast]);
+    const updatedEngineers = engineers.filter(e => e.id !== engineerId);
+    saveEngineersToStorage(updatedEngineers);
+  }, [engineers, saveEngineersToStorage]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
-    const db = getDb();
-    try {
-      const batch = writeBatch(db);
-      engineerIds.forEach(id => {
-        const engineerRef = doc(db, 'engineers', id);
-        batch.delete(engineerRef);
-      });
-      await batch.commit();
-    } catch (error) {
-      console.error("Error deleting engineers: ", error);
-      toast({ title: "Error", description: "Failed to delete selected engineers.", variant: "destructive" });
-      throw error;
-    }
-  }, [toast]);
+    const updatedEngineers = engineers.filter(e => !engineerIds.includes(e.id));
+    saveEngineersToStorage(updatedEngineers);
+  }, [engineers, saveEngineersToStorage]);
 
   return (
     <EngineerContext.Provider value={{ engineers, loading, addEngineer, updateEngineer, deleteEngineer, deleteEngineers }}>

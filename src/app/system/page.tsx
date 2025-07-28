@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload } from 'lucide-react';
-import { get, set, keys as idbKeys, delMany } from 'idb-keyval';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -39,12 +37,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Input } from '@/components/ui/input';
 
 const dataTypes = [
-    { id: 'engineers', label: 'Engineers', prefix: 'engineer-' },
-    { id: 'clients', label: 'Clients', prefix: 'client-' },
-    { id: 'jobReports', label: 'Job Reports', prefix: 'report-' },
-    { id: 'expenseReports', label: 'Expense Reports', prefix: 'expense-report-' },
-    { id: 'folders', label: 'Folders', prefix: 'folder-' },
-    { id: 'registrationRequests', label: 'Registration Requests', prefix: 'registration-request-' },
+    { id: 'engineers', label: 'Engineers' },
+    { id: 'clients', label: 'Clients' },
+    { id: 'jobReports', label: 'Job Reports' },
+    { id: 'expenseReports', label: 'Expense Reports' },
+    { id: 'folders', label: 'Folders' },
+    { id: 'registrationRequests', label: 'Registration Requests' },
 ] as const;
 
 type DataType = typeof dataTypes[number]['id'];
@@ -59,10 +57,8 @@ export default function SystemPage() {
     const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
     const [backupFileName, setBackupFileName] = useState('');
     const { toast } = useToast();
-    const router = useRouter();
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-    // State for restore preview
     const [isRestorePreviewOpen, setIsRestorePreviewOpen] = useState(false);
     const [backupPreviewData, setBackupPreviewData] = useState<BackupData | null>(null);
     const [selectedRestoreItems, setSelectedRestoreItems] = useState<Record<string, boolean>>({});
@@ -74,8 +70,8 @@ export default function SystemPage() {
     const { reports: jobReports, loading: jobReportsLoading, deleteReports: deleteJobReports } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading, deleteReports: deleteExpenseReports } = useExpenseReports();
     const { clients, loading: clientsLoading, deleteClients } = useClients();
-    const { folders, loading: foldersLoading, deleteFolder } = useFolders(); // deleteFolder is singular
-    const { requests, loading: requestsLoading, rejectRequest: deleteRequest } = useRegistrationRequests();
+    const { folders, loading: foldersLoading, deleteFolder } = useFolders();
+    const { requests, loading: requestsLoading, rejectRequest } = useRegistrationRequests();
     const { engineers, loading: engineersLoading, deleteEngineers } = useEngineers();
     
     const dataSources = useMemo(() => ({
@@ -143,8 +139,7 @@ export default function SystemPage() {
             folderIdsToDelete.forEach(id => deletionPromises.push(deleteFolder(id)));
             
             const requestIdsToDelete = Array.from(selectedItems.registrationRequests);
-            // Assuming rejectRequest is the correct 'delete' for a request
-            requestIdsToDelete.forEach(id => deletionPromises.push(deleteRequest(id)));
+            requestIdsToDelete.forEach(id => deletionPromises.push(rejectRequest(id)));
 
             if (deletionPromises.length === 0) {
                  toast({ title: 'No Items Selected', description: 'Please select at least one item to clear.', variant: 'destructive' });
@@ -186,25 +181,10 @@ export default function SystemPage() {
         
         try {
             const backupData: Record<string, any> = {};
-
-            // Backup from contexts (Firestore data)
-            Object.entries(dataSources).forEach(([key, value]) => {
-                backupData[key] = value;
-            });
-            
-            // Backup from localStorage
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
-                if (key) {
-                    backupData[`localStorage_${key}`] = localStorage.getItem(key);
-                }
-            }
-
-            // Backup remaining IndexedDB keys (for things not yet migrated)
-            const allIdbKeys = await idbKeys();
-            for (const key of allIdbKeys) {
-                if (typeof key === 'string') {
-                   backupData[`indexedDB_${key}`] = await get(key);
+                if (key && key.startsWith('solna-')) {
+                    backupData[key] = localStorage.getItem(key);
                 }
             }
 
@@ -254,27 +234,14 @@ export default function SystemPage() {
     const handleRestoreSelected = async () => {
         if (!backupPreviewData) return;
 
-        if (confirm("Are you sure you want to restore the selected items? This will overwrite any existing items with the same ID.")) {
+        if (confirm("Are you sure you want to restore the selected items? This will overwrite any existing data in the corresponding keys.")) {
             setIsRestoring(true);
             toast({ title: "Restoring Data", description: "Please wait, this may take a moment..." });
 
             try {
                 for (const key in selectedRestoreItems) {
                     if (selectedRestoreItems[key] && backupPreviewData[key] !== undefined) {
-                        const value = backupPreviewData[key];
-                        // Distinguish between local storage and indexedDB/firestore
-                        if (key.startsWith('localStorage_')) {
-                            const originalKey = key.substring(13); // 'localStorage_'.length
-                            localStorage.setItem(originalKey, typeof value === 'string' ? value : JSON.stringify(value));
-                        } else if (key.startsWith('indexedDB_')) {
-                             const originalKey = key.substring(10); // 'indexedDB_'.length
-                             await set(originalKey, value);
-                        } else {
-                            // This part would need a more robust implementation to map 'clients', 'engineers' etc.
-                            // to their respective `add` functions in contexts, or directly to firestore.
-                            // For now, this restore is limited to localStorage and indexedDB keys.
-                            console.warn(`Skipping restore for direct data key: ${key}. Restore logic needs implementation.`);
-                        }
+                        localStorage.setItem(key, backupPreviewData[key]);
                     }
                 }
                 toast({ title: "Restore Successful", description: "Selected data has been restored. The application will now reload." });
@@ -288,50 +255,37 @@ export default function SystemPage() {
 
     const previewCategories = useMemo(() => {
         if (!backupPreviewData) return {};
-        const categories: Record<string, { label: string; items: { key: string; data: any }[] }> = {
-            localStorage: { label: 'Local Storage', items: [] },
-            indexedDB: { label: 'Indexed DB', items: [] },
-            ...Object.fromEntries(dataTypes.map(dt => [dt.id, { label: dt.label, items: [] }]))
-        };
+        const categories: Record<string, { label: string; items: { key: string; data: any }[] }> = {};
 
         for (const key in backupPreviewData) {
-            const data = backupPreviewData[key];
-            if (key.startsWith('localStorage_')) {
-                categories.localStorage.items.push({ key, data });
-            } else if (key.startsWith('indexedDB_')) {
-                categories.indexedDB.items.push({ key, data });
-            } else if (categories[key]) {
-                if(Array.isArray(data)) {
-                   data.forEach(item => categories[key].items.push({ key: `${key}_${item.id}`, data: item }));
-                }
+            const dataType = dataTypes.find(dt => key.includes(dt.id.slice(0, -1)));
+            const categoryLabel = dataType ? dataType.label : 'Other Data';
+            if (!categories[categoryLabel]) {
+                categories[categoryLabel] = { label: categoryLabel, items: [] };
+            }
+            try {
+                const parsedData = JSON.parse(backupPreviewData[key]);
+                 categories[categoryLabel].items.push({ key, data: parsedData });
+            } catch {
+                 categories[categoryLabel].items.push({ key, data: backupPreviewData[key] });
             }
         }
-
-        return Object.fromEntries(Object.entries(categories).filter(([,cat]) => cat.items.length > 0));
+        return categories;
 
     }, [backupPreviewData]);
 
-    const handlePreviewCategorySelect = (categoryId: string, checked: boolean) => {
+    const handlePreviewCategorySelect = (categoryLabel: string, checked: boolean) => {
         const newSelections = { ...selectedRestoreItems };
-
-        if (categoryId === 'localStorage' || categoryId === 'indexedDB') {
-             const categoryItems = previewCategories[categoryId]?.items || [];
-             categoryItems.forEach(item => {
-                newSelections[item.key] = checked;
-            });
-        } else {
-            // This is for top-level data like 'clients' array
-            const topLevelKey = categoryId;
-            if(previewCategories[topLevelKey]) {
-               newSelections[topLevelKey] = checked;
-            }
-        }
+        const categoryItems = previewCategories[categoryLabel]?.items || [];
+        categoryItems.forEach(item => {
+            newSelections[item.key] = checked;
+        });
         setSelectedRestoreItems(newSelections);
     };
 
     const getItemName = (key: string, data: any): string => {
-        if (typeof data !== 'object' || data === null) return key;
-        return data.title || data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim() || `Request by ${data.firstName || ''}` || key;
+        if (Array.isArray(data) && data.length > 0) return `${data.length} items`;
+        return key;
     }
 
 
@@ -354,7 +308,7 @@ export default function SystemPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5" />Backup Data</CardTitle>
                         <CardDescription>
-                            Download all application data as a single JSON file. This is useful for backups before migrating or clearing data.
+                            Download all application data from local storage as a single JSON file. This is useful for backups before migrating or clearing data.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -387,7 +341,7 @@ export default function SystemPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />System Data Management</CardTitle>
                         <CardDescription>
-                            Select specific data types or individual items to clear from the application storage. This action is permanent and cannot be undone. 
+                            Select specific data types or individual items to clear from the application's local storage. This action is permanent and cannot be undone. 
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -516,11 +470,11 @@ export default function SystemPage() {
                 <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
                     <DialogHeader>
                         <DialogTitle>Restore Preview</DialogTitle>
-                        <DialogDescription>Select the data you want to restore. This will overwrite existing items with the same ID.</DialogDescription>
+                        <DialogDescription>Select the data you want to restore. This will overwrite existing data in local storage.</DialogDescription>
                     </DialogHeader>
                     <ScrollArea className="flex-grow border rounded-md p-2">
                          <Accordion type="multiple" className="w-full">
-                            {Object.entries(previewCategories).map(([categoryId, { label, items }]) => {
+                            {Object.entries(previewCategories).map(([categoryLabel, { items }]) => {
                                 if (items.length === 0) return null;
                                 const totalCount = items.length;
                                 const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
@@ -528,18 +482,18 @@ export default function SystemPage() {
                                 const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
 
                                 return (
-                                <AccordionItem value={categoryId} key={categoryId}>
+                                <AccordionItem value={categoryLabel} key={categoryLabel}>
                                      <div className="flex items-center gap-2 border-b">
                                         <Checkbox
-                                            id={`restore-cat-${categoryId}`}
+                                            id={`restore-cat-${categoryLabel}`}
                                             checked={isAllSelected}
                                             data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
-                                            onCheckedChange={(checked) => handlePreviewCategorySelect(categoryId, !!checked)}
+                                            onCheckedChange={(checked) => handlePreviewCategorySelect(categoryLabel, !!checked)}
                                             className="ml-4"
                                         />
                                         <AccordionTrigger className="flex-1 border-b-0 hover:no-underline">
                                             <div className="flex justify-between w-full">
-                                                <Label htmlFor={`restore-cat-${categoryId}`} className="cursor-pointer">{label}</Label>
+                                                <Label htmlFor={`restore-cat-${categoryLabel}`} className="cursor-pointer">{categoryLabel}</Label>
                                                 <span className="text-sm text-muted-foreground pr-2">{selectedCount} / {totalCount} selected</span>
                                             </div>
                                         </AccordionTrigger>
@@ -576,5 +530,3 @@ export default function SystemPage() {
         </main>
     );
 }
-
-    

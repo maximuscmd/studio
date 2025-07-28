@@ -13,7 +13,6 @@ import { ClientProvider } from '@/contexts/client-context';
 import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 import { RegistrationRequestProvider } from '@/contexts/registration-request-context';
-import { SyncStatusProvider } from '@/contexts/sync-status-context';
 
 
 export const metadata: Metadata = {
@@ -42,7 +41,6 @@ export default function RootLayout({
                 <RegistrationRequestProvider>
                     <ReportProvider>
                       <ExpenseReportProvider>
-                        <SyncStatusProvider>
                             <div className="flex flex-col min-h-screen">
                               <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                                 <div className="container flex h-16 items-center">
@@ -54,7 +52,6 @@ export default function RootLayout({
                               </main>
                             </div>
                             <Toaster />
-                        </SyncStatusProvider>
                       </ExpenseReportProvider>
                     </ReportProvider>
                 </RegistrationRequestProvider>

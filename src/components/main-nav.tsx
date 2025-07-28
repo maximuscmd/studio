@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -16,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from './ui/button';
 import { Menu, UserCircle } from 'lucide-react';
-import { SyncStatusIndicator } from './sync-status-indicator';
 
 
 export function MainNav() {
@@ -122,8 +122,6 @@ export function MainNav() {
                 ))}
             </DropdownMenuContent>
         </DropdownMenu>
-
-        <SyncStatusIndicator />
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
