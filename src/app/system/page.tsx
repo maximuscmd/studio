@@ -74,7 +74,7 @@ export default function SystemPage() {
     const { reports: jobReports, loading: jobReportsLoading, deleteReports: deleteJobReports } = useReports();
     const { reports: expenseReports, loading: expenseReportsLoading, deleteReports: deleteExpenseReports } = useExpenseReports();
     const { clients, loading: clientsLoading, deleteClients } = useClients();
-    const { folders, loading: foldersLoading, deleteFolder } = useFolders();
+    const { folders, loading: foldersLoading, deleteFolder } = useFolders(); // deleteFolder is singular
     const { requests, loading: requestsLoading, rejectRequest: deleteRequest } = useRegistrationRequests();
     const { engineers, loading: engineersLoading, deleteEngineers } = useEngineers();
     
@@ -143,6 +143,7 @@ export default function SystemPage() {
             folderIdsToDelete.forEach(id => deletionPromises.push(deleteFolder(id)));
             
             const requestIdsToDelete = Array.from(selectedItems.registrationRequests);
+            // Assuming rejectRequest is the correct 'delete' for a request
             requestIdsToDelete.forEach(id => deletionPromises.push(deleteRequest(id)));
 
             if (deletionPromises.length === 0) {
@@ -575,3 +576,5 @@ export default function SystemPage() {
         </main>
     );
 }
+
+    
