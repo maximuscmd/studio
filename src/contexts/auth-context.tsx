@@ -80,18 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (engineersLoading || clientsLoading) {
       return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
     }
-
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'solna1234';
-
+    
     // Always clear previous session before attempting a new login
     clearAllAuth();
 
     // Attempt to log in as system admin
-    if ((username.toLowerCase() === 'admin' || username.toLowerCase() === 'kiswo@solna') && passwordOrCode === adminPassword) {
+    if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        const adminName = username.toLowerCase() === 'kiswo@solna' ? 'Kiswo' : 'Admin';
-        return { success: true, name: adminName };
+        return { success: true, name: 'Admin' };
     }
 
     // Attempt to log in as a technician
