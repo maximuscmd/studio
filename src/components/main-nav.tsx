@@ -137,11 +137,7 @@ export function MainNav() {
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => {
-                  if (confirm('Are you sure you want to log out?')) {
-                    logout();
-                  }
-                }}>
+                <DropdownMenuItem onClick={logout}>
                     Log out
                 </DropdownMenuItem>
             </DropdownMenuContent>
