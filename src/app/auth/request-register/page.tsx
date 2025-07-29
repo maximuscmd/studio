@@ -21,12 +21,14 @@ import { cn } from '@/lib/utils';
 import { useRegistrationRequests } from '@/contexts/registration-request-context';
 import { useBranding } from '@/contexts/branding-context';
 import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 type TechnicianRequestValues = z.infer<typeof technicianRegistrationRequestSchema>;
 type ClientRequestValues = z.infer<typeof clientRegistrationRequestSchema>;
 
 function TechnicianForm() {
     const { toast } = useToast();
+    const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { addRequest } = useRegistrationRequests();
     const { branding } = useBranding();
@@ -56,9 +58,9 @@ function TechnicianForm() {
             await addRequest({ ...data, type: 'technician' });
             toast({
                 title: 'Request Submitted',
-                description: 'Your registration request has been sent to an administrator for approval.',
+                description: 'Your registration request is pending administrator approval.',
             });
-            form.reset();
+            router.push('/auth/technician');
         } catch (error) {
              toast({
                 title: 'Submission Failed',
@@ -114,6 +116,7 @@ function TechnicianForm() {
 
 function ClientContactForm() {
     const { toast } = useToast();
+    const router = useRouter();
     const { clients, loading: clientsLoading } = useClients();
     const { addRequest } = useRegistrationRequests();
     const [open, setOpen] = useState(false);
@@ -137,9 +140,9 @@ function ClientContactForm() {
             await addRequest({ ...data, type: 'client', clientName: selectedClient.name });
             toast({
                 title: 'Request Submitted',
-                description: 'Your registration request has been sent to an administrator for approval.',
+                description: 'Your registration request is pending administrator approval.',
             });
-            form.reset();
+            router.push('/auth/technician');
         } catch (error) {
              toast({
                 title: 'Submission Failed',
