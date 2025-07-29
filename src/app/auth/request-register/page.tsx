@@ -231,7 +231,7 @@ export default function RequestRegisterPage() {
             )}
             <Card className="w-full max-w-2xl">
                 <CardHeader>
-                    <CardTitle className="text-2xl font-bold">Request Registration</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-primary">Request Registration</CardTitle>
                     <CardDescription>
                         Submit your information to request an account. Your request will be sent to an administrator for approval.
                     </CardDescription>
