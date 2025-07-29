@@ -50,6 +50,8 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const [approvedUser, setApprovedUser] = useState<ApprovedUserDetails | null>(null);
     const [rejectedUser, setRejectedUser] = useState<RejectedUserDetails | null>(null);
     const [isRejectConfirmOpen, setIsRejectConfirmOpen] = useState(false);
+    
+    const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/auth/technician` : '';
 
     const handleApprove = async () => {
         setIsProcessing(true);
@@ -126,7 +128,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
         }
     };
     
-    const credentialMessage = `Hello ${approvedUser?.firstName},\n\nYour registration has been approved. You can now log in with the following credentials:\n\nUsername: ${approvedUser?.username}\nSecurity Code: ${approvedUser?.securityCode}\n\nPlease change your security code upon first login.`;
+    const credentialMessage = `Hello ${approvedUser?.firstName},\n\nYour registration has been approved. You can now log in with the following credentials:\n\nUsername: ${approvedUser?.username}\nSecurity Code: ${approvedUser?.securityCode}\n\nPlease change your security code upon first login.\n\nLogin here: ${portalUrl}`;
     const rejectionMessage = `Hello ${rejectedUser?.firstName},\n\nWe regret to inform you that your registration request has been rejected at this time. Please contact support if you have any questions.\n\nThank you for your understanding.`;
 
 
