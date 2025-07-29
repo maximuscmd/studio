@@ -81,18 +81,21 @@ function TechnicianForm() {
                         name="username"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Username</FormLabel>
-                            <FormControl>
-                                <Input
-                                    {...field}
-                                    type="text"
-                                    placeholder="arifin"
-                                />
-                            </FormControl>
-                            <FormDescription>
-                                {usernameValue ? `Your full username will be: ${usernameValue}@${branding.text || 'solna'}` : 'Your username will be set to username@company.'}
-                            </FormDescription>
-                            <FormMessage />
+                                <FormLabel>Username</FormLabel>
+                                <div className="relative">
+                                    <FormControl>
+                                        <Input
+                                            {...field}
+                                            type="text"
+                                            placeholder="arifin"
+                                            className="pr-24"
+                                        />
+                                    </FormControl>
+                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                        @{branding.text || 'solna'}
+                                    </div>
+                                </div>
+                                <FormMessage />
                             </FormItem>
                         )}
                         />
