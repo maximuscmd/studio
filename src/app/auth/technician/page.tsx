@@ -88,7 +88,7 @@ export default function UnifiedLoginPage() {
             </div>
             <div className="flex justify-between items-start">
                 <div className="text-left">
-                    <CardTitle className="text-2xl font-bold">Welcome</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-primary">Welcome</CardTitle>
                     <CardDescription>Enter your username and password to access your portal.</CardDescription>
                 </div>
                 {isAdmin && (
