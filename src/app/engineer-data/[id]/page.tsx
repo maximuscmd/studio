@@ -17,6 +17,7 @@ import { useReports } from '@/contexts/report-context';
 import { useExpenseReports } from '@/contexts/expense-report-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useBranding } from '@/contexts/branding-context';
 
 
 export default function EngineerPreviewPage() {
@@ -25,6 +26,7 @@ export default function EngineerPreviewPage() {
   const { reports, loading: reportsLoading } = useReports();
   const { reports: expenseReports, loading: expenseReportsLoading } = useExpenseReports();
   const { isAdmin } = useAuth();
+  const { branding } = useBranding();
   const [engineer, setEngineer] = useState<Engineer | null>(null);
 
   const engineerId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -128,7 +130,7 @@ export default function EngineerPreviewPage() {
                     <div className="flex-1">
                         <CardTitle className="text-2xl">{engineerName}</CardTitle>
                         <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                            {engineer.username && <span className="flex items-center gap-1"><AtSign className="h-4 w-4" /> {engineer.username}</span>}
+                            {engineer.username && <span className="flex items-center gap-1"><AtSign className="h-4 w-4" /> {engineer.username}@{branding.text || 'solna'}</span>}
                             {engineer.code && <span className="flex items-center gap-1"><Code className="h-4 w-4" /> {engineer.code}</span>}
                         </CardDescription>
                     </div>
@@ -256,5 +258,7 @@ export default function EngineerPreviewPage() {
     </>
   );
 }
+
+    
 
     
