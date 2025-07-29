@@ -121,7 +121,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
   
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
-    const updateData: Partial<ExpenseReport> = { isArchived, folderId: isArchived ? folderId : null };
+    const updateData: Partial<ExpenseReport> = { isArchived, folderId: isArchived ? folderId ?? undefined : undefined };
     await updateReport(reportId, updateData);
   }, [updateReport]);
   
