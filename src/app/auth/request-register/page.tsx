@@ -43,6 +43,8 @@ function TechnicianForm() {
             companyName: '',
         },
     });
+    
+    const usernameValue = form.watch('username');
 
     useEffect(() => {
         form.setValue('companyName', branding.text || 'SOLNA');
@@ -88,7 +90,7 @@ function TechnicianForm() {
                                 />
                             </FormControl>
                             <FormDescription>
-                                Your username will be set to username@{branding.text || 'solna'}.
+                                {usernameValue ? `Your full username will be: ${usernameValue}@${branding.text || 'solna'}` : 'Your username will be set to username@company.'}
                             </FormDescription>
                             <FormMessage />
                             </FormItem>
