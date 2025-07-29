@@ -4,10 +4,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Client } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-
-const CLIENTS_STORAGE_KEY = 'solna-clients';
-const STORAGE_EVENT_KEY = 'solna-storage-changed';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { useSyncStatus } from './sync-status-context';
 
 interface ClientContextType {
   clients: Client[];
@@ -20,82 +19,102 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
-};
-
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const loadClientsFromStorage = useCallback(() => {
+  const fetchClients = useCallback(async () => {
     setLoading(true);
     try {
-      const storedClients = localStorage.getItem(CLIENTS_STORAGE_KEY);
-      if (storedClients) {
-        setClients(JSON.parse(storedClients));
-      }
+      const querySnapshot = await getDocs(collection(db, "clients"));
+      const clientsData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
+          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+        } as Client;
+      });
+      setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
     } catch (error) {
-      console.error("Failed to load clients from localStorage", error);
-      toast({ title: "Error", description: "Could not load client data.", variant: "destructive" });
+      console.error("Error fetching clients: ", error);
+      toast({ title: "Error", description: "Could not load client data from Firestore.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   }, [toast]);
-  
+
   useEffect(() => {
-    loadClientsFromStorage();
-    
-    const handleStorageChange = () => {
-      loadClientsFromStorage();
-    };
-
-    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    };
-  }, [loadClientsFromStorage]);
-
-
-  const saveClientsToStorage = useCallback((updatedClients: Client[]) => {
-    try {
-      localStorage.setItem(CLIENTS_STORAGE_KEY, JSON.stringify(updatedClients));
-      setClients(updatedClients);
-      triggerStorageUpdate();
-    } catch (error) {
-      console.error("Failed to save clients to localStorage", error);
-      toast({ title: "Error", description: "Could not save client data.", variant: "destructive" });
-    }
-  }, [toast]);
+    fetchClients();
+  }, [fetchClients]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const newClient: Client = {
-      ...clientData,
-      id: uuidv4(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    const updatedClients = [...clients, newClient].sort((a,b) => a.name.localeCompare(b.name));
-    saveClientsToStorage(updatedClients);
-  }, [clients, saveClientsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await addDoc(collection(db, "clients"), {
+        ...clientData,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      fetchClients();
+    } catch (error) {
+      console.error("Error adding client: ", error);
+      toast({ title: "Error", description: "Could not add new client.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
-    const updatedClients = clients.map(client => 
-      client.id === clientId ? { ...client, ...clientData, updatedAt: new Date() } : client
-    );
-    saveClientsToStorage(updatedClients);
-  }, [clients, saveClientsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      const clientRef = doc(db, "clients", clientId);
+      await updateDoc(clientRef, {
+        ...clientData,
+        updatedAt: serverTimestamp(),
+      });
+      fetchClients();
+    } catch (error) {
+      console.error("Error updating client: ", error);
+      toast({ title: "Error", description: "Could not update client.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteClient = useCallback(async (clientId: string) => {
-    const updatedClients = clients.filter(c => c.id !== clientId);
-    saveClientsToStorage(updatedClients);
-  }, [clients, saveClientsToStorage]);
-
+    setPendingWrites(prev => prev + 1);
+    try {
+      await deleteDoc(doc(db, "clients", clientId));
+      fetchClients();
+    } catch (error) {
+      console.error("Error deleting client: ", error);
+      toast({ title: "Error", description: "Could not delete client.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
+  
   const deleteClients = useCallback(async (clientIds: string[]) => {
-    const updatedClients = clients.filter(c => !clientIds.includes(c.id));
-    saveClientsToStorage(updatedClients);
-  }, [clients, saveClientsToStorage]);
+    setPendingWrites(prev => prev + clientIds.length);
+    const batch = writeBatch(db);
+    try {
+      clientIds.forEach(id => {
+        const docRef = doc(db, "clients", id);
+        batch.delete(docRef);
+      });
+      await batch.commit();
+      fetchClients();
+    } catch (error) {
+      console.error("Error deleting clients: ", error);
+      toast({ title: "Error", description: "Could not delete selected clients.", variant: "destructive" });
+    } finally {
+      clientIds.forEach(() => decrementPendingWrites());
+    }
+  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
 
   return (
     <ClientContext.Provider value={{ clients, loading, addClient, updateClient, deleteClient, deleteClients }}>

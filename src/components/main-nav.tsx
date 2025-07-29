@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from './ui/button';
 import { Menu, UserCircle } from 'lucide-react';
+import { SyncStatusIndicator } from './sync-status-indicator';
 
 
 export function MainNav() {
@@ -105,6 +106,7 @@ export function MainNav() {
       </div>
       
       <div className="flex items-center gap-2">
+         <SyncStatusIndicator />
          <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden">

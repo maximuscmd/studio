@@ -4,10 +4,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Folder } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-
-const FOLDERS_STORAGE_KEY = 'solna-folders';
-const STORAGE_EVENT_KEY = 'solna-storage-changed';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc, doc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
+import { useSyncStatus } from './sync-status-context';
 
 interface FolderContextType {
   folders: Folder[];
@@ -20,82 +19,86 @@ interface FolderContextType {
 
 const FolderContext = createContext<FolderContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
-};
-
 export function FolderProvider({ children }: { children: ReactNode }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  
-  const loadFoldersFromStorage = useCallback(() => {
+  const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+
+  const fetchFolders = useCallback(async () => {
     setLoading(true);
     try {
-      const storedFolders = localStorage.getItem(FOLDERS_STORAGE_KEY);
-      if (storedFolders) {
-        setFolders(JSON.parse(storedFolders).map((f: any) => ({ ...f, createdAt: new Date(f.createdAt) })));
-      }
+      const querySnapshot = await getDocs(collection(db, "folders"));
+      const foldersData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
+        } as Folder;
+      });
+      setFolders(foldersData.sort((a,b) => a.name.localeCompare(b.name)));
     } catch (error) {
-      console.error("Failed to load folders from localStorage", error);
+      console.error("Error fetching folders: ", error);
+      toast({ title: "Error", description: "Could not load folder data from Firestore.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    loadFoldersFromStorage();
+    fetchFolders();
+  }, [fetchFolders]);
 
-    const handleStorageChange = () => {
-      loadFoldersFromStorage();
-    };
-
-    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    };
-  }, [loadFoldersFromStorage]);
-
-  const saveFoldersToStorage = useCallback((updatedFolders: Folder[]) => {
-    try {
-      localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(updatedFolders));
-      setFolders(updatedFolders);
-      triggerStorageUpdate();
-    } catch (error) {
-      console.error("Failed to save folders to localStorage", error);
-      toast({ title: "Error", description: "Could not save folder data.", variant: "destructive" });
-    }
-  }, [toast]);
-  
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
-    const newFolder: Folder = {
-      id: uuidv4(),
-      name,
-      parentId,
-      createdAt: new Date(),
-    };
-    const updatedFolders = [...folders, newFolder].sort((a,b) => a.name.localeCompare(b.name));
-    saveFoldersToStorage(updatedFolders);
-    return newFolder;
-  }, [folders, saveFoldersToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      const docRef = await addDoc(collection(db, "folders"), {
+        name,
+        parentId,
+        createdAt: serverTimestamp(),
+      });
+      fetchFolders();
+      return { id: docRef.id, name, parentId, createdAt: new Date() };
+    } catch (error) {
+      console.error("Error adding folder: ", error);
+      toast({ title: "Error", description: "Could not add new folder.", variant: "destructive" });
+      throw error;
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchFolders, toast, setPendingWrites, decrementPendingWrites]);
 
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
-    const existingFolder = folders.find(f => f.name === name && f.parentId === parentId);
-    if (existingFolder) {
-      return existingFolder.id;
+    const q = query(
+      collection(db, "folders"),
+      where("name", "==", name),
+      where("parentId", "==", parentId)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+      return querySnapshot.docs[0].id;
+    } else {
+      const newFolder = await addFolder(name, parentId);
+      toast({ title: 'Folder Created', description: `New archive folder "${name}" was created automatically.` });
+      return newFolder.id;
     }
-    const newFolder = await addFolder(name, parentId);
-    toast({ title: 'Folder Created', description: `New archive folder "${name}" was created automatically.` });
-    return newFolder.id;
-  }, [folders, addFolder, toast]);
+  }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
-    // This action now only needs to delete the folder itself.
-    // Logic to un-file reports needs to be handled where reports are managed.
-    const updatedFolders = folders.filter(f => f.id !== folderId);
-    saveFoldersToStorage(updatedFolders);
-    toast({ title: 'Folder Deleted', description: 'The folder has been deleted.' });
-  }, [folders, saveFoldersToStorage, toast]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await deleteDoc(doc(db, "folders", folderId));
+      fetchFolders();
+      toast({ title: 'Folder Deleted', description: 'The folder has been deleted.' });
+    } catch (error) {
+      console.error("Error deleting folder: ", error);
+      toast({ title: "Error", description: "Could not delete folder.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchFolders, toast, setPendingWrites, decrementPendingWrites]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);

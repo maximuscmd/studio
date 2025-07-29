@@ -4,11 +4,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { format } from 'date-fns';
-
-const EXPENSE_REPORTS_STORAGE_KEY = 'solna-expense-reports';
-const STORAGE_EVENT_KEY = 'solna-storage-changed';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { useSyncStatus } from './sync-status-context';
 
 interface ExpenseReportContextType {
   reports: ExpenseReport[];
@@ -23,111 +21,109 @@ interface ExpenseReportContextType {
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
-};
-
 export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<ExpenseReport[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  
-  const loadReportsFromStorage = useCallback(() => {
+  const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+
+  const fetchReports = useCallback(async () => {
     setLoading(true);
     try {
-      const storedReports = localStorage.getItem(EXPENSE_REPORTS_STORAGE_KEY);
-      if (storedReports) {
-        const parsedReports = JSON.parse(storedReports).map((r: any) => ({
-          ...r,
-          createdAt: new Date(r.createdAt),
-          updatedAt: new Date(r.updatedAt),
-          transactions: r.transactions?.map((t: any) => ({ ...t, date: new Date(t.date) })) || [],
-        }));
-        setReports(parsedReports);
-      }
+      const querySnapshot = await getDocs(collection(db, "expenseReports"));
+      const reportsData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
+          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+          transactions: data.transactions?.map((t: any) => ({ ...t, date: (t.date as Timestamp)?.toDate() })) || [],
+        } as ExpenseReport;
+      });
+      setReports(reportsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
     } catch (error) {
-      console.error("Failed to load expense reports from localStorage", error);
-      toast({ title: "Error", description: "Could not load expense report data.", variant: "destructive" });
+      console.error("Error fetching expense reports: ", error);
+      toast({ title: "Error", description: "Could not load expense report data from Firestore.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   }, [toast]);
 
   useEffect(() => {
-    loadReportsFromStorage();
-    
-    const handleStorageChange = () => {
-      loadReportsFromStorage();
-    };
-
-    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    };
-  }, [loadReportsFromStorage]);
-
-  const saveReportsToStorage = useCallback((updatedReports: ExpenseReport[]) => {
-    try {
-      localStorage.setItem(EXPENSE_REPORTS_STORAGE_KEY, JSON.stringify(updatedReports));
-      setReports(updatedReports);
-      triggerStorageUpdate();
-    } catch (error) {
-      console.error("Failed to save expense reports to localStorage", error);
-      toast({ title: "Error", description: "Could not save expense report data.", variant: "destructive" });
-    }
-  }, [toast]);
+    fetchReports();
+  }, [fetchReports]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
-    const reportDate = reportData.transactions[0]?.date || new Date();
-    const dateString = format(reportDate, 'yyyyMMdd');
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const titleSlug = reportData.title.substring(0, 10).replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'REPORT';
-    
-    const newReport: ExpenseReport = {
-      ...reportData,
-      id: uuidv4(),
-      reportId: reportData.reportId || `${titleSlug}-${dateString}-${randomSuffix}`,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isArchived: false,
-    };
-    const updatedReports = [...reports, newReport].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-    saveReportsToStorage(updatedReports);
-  }, [reports, saveReportsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await addDoc(collection(db, "expenseReports"), {
+        ...reportData,
+        isArchived: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      fetchReports();
+    } catch (error) {
+      console.error("Error adding expense report: ", error);
+      toast({ title: "Error", description: "Could not add new expense report.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
-    const updatedReports = reports.map(report => 
-      report.id === reportId ? { ...report, ...reportData, updatedAt: new Date() } : report
-    );
-    saveReportsToStorage(updatedReports);
-  }, [reports, saveReportsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      const reportRef = doc(db, "expenseReports", reportId);
+      await updateDoc(reportRef, {
+        ...reportData,
+        updatedAt: serverTimestamp(),
+      });
+      fetchReports();
+    } catch (error) {
+      console.error("Error updating expense report: ", error);
+      toast({ title: "Error", description: "Could not update expense report.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReport = useCallback(async (reportId: string) => {
-    const updatedReports = reports.filter(r => r.id !== reportId);
-    saveReportsToStorage(updatedReports);
-  }, [reports, saveReportsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await deleteDoc(doc(db, "expenseReports", reportId));
+      fetchReports();
+    } catch (error) {
+      console.error("Error deleting expense report: ", error);
+      toast({ title: "Error", description: "Could not delete expense report.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
-    const updatedReports = reports.filter(r => !reportIds.includes(r.id));
-    saveReportsToStorage(updatedReports);
-  }, [reports, saveReportsToStorage]);
+    setPendingWrites(prev => prev + reportIds.length);
+    const batch = writeBatch(db);
+    try {
+      reportIds.forEach(id => {
+        const docRef = doc(db, "expenseReports", id);
+        batch.delete(docRef);
+      });
+      await batch.commit();
+      fetchReports();
+    } catch (error) {
+      console.error("Error deleting expense reports: ", error);
+      toast({ title: "Error", description: "Could not delete selected expense reports.", variant: "destructive" });
+    } finally {
+      reportIds.forEach(() => decrementPendingWrites());
+    }
+  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
   
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
-     const updatedReports = reports.map(report => {
-      if (report.id === reportId) {
-        const updatedReport = { ...report, isArchived, updatedAt: new Date() };
-        if (folderId !== undefined) {
-          updatedReport.folderId = folderId;
-        }
-        if (!isArchived) {
-          updatedReport.folderId = null;
-        }
-        return updatedReport;
-      }
-      return report;
-    });
-    saveReportsToStorage(updatedReports);
-  }, [reports, saveReportsToStorage]);
+    const updateData: Partial<ExpenseReport> = { isArchived, folderId: isArchived ? folderId : null };
+    await updateReport(reportId, updateData);
+  }, [updateReport]);
   
   const getReportById = useCallback((reportId: string) => {
     return reports.find(r => r.id === reportId);

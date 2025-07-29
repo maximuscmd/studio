@@ -3,7 +3,9 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { useSyncStatus } from './sync-status-context';
 
 export type TechnicianRequestData = {
   type: 'technician';
@@ -43,78 +45,68 @@ interface RegistrationRequestContextType {
 
 const RegistrationRequestContext = createContext<RegistrationRequestContextType | undefined>(undefined);
 
-const REQUESTS_STORAGE_KEY = 'solna-registration-requests';
-const STORAGE_EVENT_KEY = 'solna-storage-changed';
-
-const triggerStorageUpdate = () => {
-  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
-};
-
 export function RegistrationRequestProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  
-  const loadRequestsFromStorage = useCallback(() => {
+  const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
-      const storedRequests = localStorage.getItem(REQUESTS_STORAGE_KEY);
-      if (storedRequests) {
-        setRequests(JSON.parse(storedRequests).map((r: any) => ({ ...r, createdAt: new Date(r.createdAt) })));
-      }
+      const querySnapshot = await getDocs(collection(db, "registrationRequests"));
+      const requestsData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
+        } as RegistrationRequest;
+      });
+      setRequests(requestsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
     } catch (error) {
-      console.error("Failed to load requests from localStorage", error);
+      console.error("Error fetching requests: ", error);
+      toast({ title: "Error", description: "Could not load registration requests from Firestore.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    loadRequestsFromStorage();
-
-    const handleStorageChange = () => {
-      loadRequestsFromStorage();
-    };
-
-    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    };
-  }, [loadRequestsFromStorage]);
-  
-  const saveRequestsToStorage = useCallback((updatedRequests: RegistrationRequest[]) => {
-    try {
-      localStorage.setItem(REQUESTS_STORAGE_KEY, JSON.stringify(updatedRequests));
-      setRequests(updatedRequests);
-      triggerStorageUpdate();
-    } catch (error) {
-      console.error("Failed to save requests to localStorage", error);
-      toast({ title: "Error", description: "Could not save requests.", variant: "destructive" });
-    }
   }, [toast]);
+  
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
-    const newRequest: RegistrationRequest = {
-      ...requestData,
-      id: uuidv4(),
-      createdAt: new Date(),
-    };
-    const updatedRequests = [...requests, newRequest].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-    saveRequestsToStorage(updatedRequests);
-  }, [requests, saveRequestsToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await addDoc(collection(db, "registrationRequests"), {
+        ...requestData,
+        createdAt: serverTimestamp(),
+      });
+      fetchRequests();
+    } catch (error) {
+      console.error("Error adding request: ", error);
+      toast({ title: "Error", description: "Could not submit registration request.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchRequests, toast, setPendingWrites, decrementPendingWrites]);
 
-  const approveRequest = useCallback(async (requestId: string) => {
-    const updatedRequests = requests.filter(r => r.id !== requestId);
-    saveRequestsToStorage(updatedRequests);
-  }, [requests, saveRequestsToStorage]);
-
-  const rejectRequest = useCallback(async (requestId: string) => {
-    const updatedRequests = requests.filter(r => r.id !== requestId);
-    saveRequestsToStorage(updatedRequests);
-  }, [requests, saveRequestsToStorage]);
-
+  const processRequest = useCallback(async (requestId: string) => {
+    setPendingWrites(prev => prev + 1);
+    try {
+      await deleteDoc(doc(db, "registrationRequests", requestId));
+      fetchRequests();
+    } catch (error) {
+      console.error("Error processing request: ", error);
+      toast({ title: "Error", description: "Could not process request.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchRequests, toast, setPendingWrites, decrementPendingWrites]);
+  
   return (
-    <RegistrationRequestContext.Provider value={{ requests, loading, addRequest, approveRequest, rejectRequest }}>
+    <RegistrationRequestContext.Provider value={{ requests, loading, addRequest, approveRequest: processRequest, rejectRequest: processRequest }}>
       {children}
     </RegistrationRequestContext.Provider>
   );

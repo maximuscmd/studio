@@ -4,10 +4,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
-
-const ENGINEERS_STORAGE_KEY = 'solna-engineers';
-const STORAGE_EVENT_KEY = 'solna-storage-changed';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { useSyncStatus } from './sync-status-context';
 
 interface EngineerContextType {
   engineers: Engineer[];
@@ -20,91 +19,125 @@ interface EngineerContextType {
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-  window.dispatchEvent(new Event(STORAGE_EVENT_KEY));
-};
-
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const loadEngineersFromStorage = useCallback(() => {
+  const fetchEngineers = useCallback(async () => {
     setLoading(true);
     try {
-      const storedEngineers = localStorage.getItem(ENGINEERS_STORAGE_KEY);
-      if (storedEngineers) {
-        setEngineers(JSON.parse(storedEngineers));
-      }
+      const querySnapshot = await getDocs(collection(db, "engineers"));
+      const engineersData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          ...data,
+          id: doc.id,
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
+          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+        } as Engineer;
+      });
+      setEngineers(engineersData.sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
     } catch (error) {
-      console.error("Failed to load engineers from localStorage", error);
-      toast({ title: "Error", description: "Could not load engineer data.", variant: "destructive" });
+      console.error("Error fetching engineers: ", error);
+      toast({ title: "Error", description: "Could not load engineer data from Firestore.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   }, [toast]);
 
   useEffect(() => {
-    loadEngineersFromStorage();
-    
-    const handleStorageChange = () => {
-        loadEngineersFromStorage();
-    };
-
-    window.addEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    return () => {
-      window.removeEventListener(STORAGE_EVENT_KEY, handleStorageChange);
-    };
-  }, [loadEngineersFromStorage]);
-
-  const saveEngineersToStorage = useCallback((updatedEngineers: Engineer[]) => {
-    try {
-      localStorage.setItem(ENGINEERS_STORAGE_KEY, JSON.stringify(updatedEngineers));
-      setEngineers(updatedEngineers);
-      triggerStorageUpdate();
-    } catch (error) {
-      console.error("Failed to save engineers to localStorage", error);
-      toast({ title: "Error", description: "Could not save engineer data.", variant: "destructive" });
-    }
-  }, [toast]);
+    fetchEngineers();
+  }, [fetchEngineers]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
-    if (engineerData.username && engineers.some(e => e.username && e.username.toLowerCase() === engineerData.username.toLowerCase())) {
-      toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
-      throw new Error("Username already taken");
+    setPendingWrites(prev => prev + 1);
+    try {
+      const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
+      const querySnapshot = await getDocs(q);
+      if (!querySnapshot.empty) {
+        toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
+        throw new Error("Username already taken");
+      }
+
+      const docRef = await addDoc(collection(db, "engineers"), {
+        ...engineerData,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      fetchEngineers();
+      return { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() };
+    } catch (error: any) {
+      console.error("Error adding engineer: ", error);
+      if (error.message !== "Username already taken") {
+          toast({ title: "Error", description: "Could not add new engineer.", variant: "destructive" });
+      }
+      throw error;
+    } finally {
+      decrementPendingWrites();
     }
-    
-    const newEngineer: Engineer = {
-      ...engineerData,
-      id: uuidv4(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    const updatedEngineers = [...engineers, newEngineer].sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName));
-    saveEngineersToStorage(updatedEngineers);
-    return newEngineer;
-  }, [engineers, saveEngineersToStorage, toast]);
+  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
-    if (engineerData.username && engineers.some(e => e.id !== engineerId && e.username && e.username.toLowerCase() === engineerData.username!.toLowerCase())) {
-        toast({ title: "Error", description: "This username is already taken by another engineer.", variant: "destructive" });
-        throw new Error("Username already taken");
+    setPendingWrites(prev => prev + 1);
+    try {
+      if (engineerData.username) {
+          const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
+          const querySnapshot = await getDocs(q);
+          const isUsernameTaken = querySnapshot.docs.some(doc => doc.id !== engineerId);
+          if (isUsernameTaken) {
+              toast({ title: "Error", description: "This username is already taken by another engineer.", variant: "destructive" });
+              throw new Error("Username already taken");
+          }
+      }
+      const engineerRef = doc(db, "engineers", engineerId);
+      await updateDoc(engineerRef, {
+        ...engineerData,
+        updatedAt: serverTimestamp(),
+      });
+      fetchEngineers();
+    } catch (error: any) {
+        if (error.message !== "Username already taken") {
+            console.error("Error updating engineer: ", error);
+            toast({ title: "Error", description: "Could not update engineer.", variant: "destructive" });
+        }
+        throw error;
+    } finally {
+        decrementPendingWrites();
     }
-    const updatedEngineers = engineers.map(engineer => 
-      engineer.id === engineerId ? { ...engineer, ...engineerData, updatedAt: new Date() } : engineer
-    );
-    saveEngineersToStorage(updatedEngineers);
-  }, [engineers, saveEngineersToStorage, toast]);
+  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
-    const updatedEngineers = engineers.filter(e => e.id !== engineerId);
-    saveEngineersToStorage(updatedEngineers);
-  }, [engineers, saveEngineersToStorage]);
+    setPendingWrites(prev => prev + 1);
+    try {
+      await deleteDoc(doc(db, "engineers", engineerId));
+      fetchEngineers();
+    } catch (error) {
+      console.error("Error deleting engineer: ", error);
+      toast({ title: "Error", description: "Could not delete engineer.", variant: "destructive" });
+    } finally {
+      decrementPendingWrites();
+    }
+  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
-    const updatedEngineers = engineers.filter(e => !engineerIds.includes(e.id));
-    saveEngineersToStorage(updatedEngineers);
-  }, [engineers, saveEngineersToStorage]);
+    setPendingWrites(prev => prev + engineerIds.length);
+    const batch = writeBatch(db);
+    try {
+      engineerIds.forEach(id => {
+        const docRef = doc(db, "engineers", id);
+        batch.delete(docRef);
+      });
+      await batch.commit();
+      fetchEngineers();
+    } catch (error) {
+      console.error("Error deleting engineers: ", error);
+      toast({ title: "Error", description: "Could not delete selected engineers.", variant: "destructive" });
+    } finally {
+      engineerIds.forEach(() => decrementPendingWrites());
+    }
+  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
 
   return (
     <EngineerContext.Provider value={{ engineers, loading, addEngineer, updateEngineer, deleteEngineer, deleteEngineers }}>
