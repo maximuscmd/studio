@@ -21,6 +21,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatWhatsAppLink } from '@/lib/utils';
 import type { ContactPerson } from '@/lib/schema';
@@ -33,6 +34,13 @@ type ApprovedUserDetails = {
     email: string;
 };
 
+type RejectedUserDetails = {
+    firstName: string;
+    username: string;
+    phone: string;
+    email: string;
+};
+
 const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { approveRequest, rejectRequest } = useRegistrationRequests();
     const { addEngineer } = useEngineers();
@@ -40,6 +48,8 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { toast } = useToast();
     const [isProcessing, setIsProcessing] = useState(false);
     const [approvedUser, setApprovedUser] = useState<ApprovedUserDetails | null>(null);
+    const [rejectedUser, setRejectedUser] = useState<RejectedUserDetails | null>(null);
+    const [isRejectConfirmOpen, setIsRejectConfirmOpen] = useState(false);
 
     const handleApprove = async () => {
         setIsProcessing(true);
@@ -93,21 +103,32 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
         }
     };
 
-    const handleReject = async () => {
-        if (confirm(`Are you sure you want to reject the registration for ${request.username}?`)) {
-            setIsProcessing(true);
-            try {
-                await rejectRequest(request.id);
-                toast({ title: 'Request Rejected', description: `The registration request for ${request.username} has been rejected.` });
-            } catch (error: any) {
-                 toast({ title: 'Rejection Failed', description: error.message || 'Could not reject request.', variant: 'destructive' });
-            } finally {
-                setIsProcessing(false);
-            }
+    const handleConfirmReject = () => {
+        setIsRejectConfirmOpen(false);
+        setRejectedUser({
+            firstName: request.firstName,
+            username: request.username,
+            phone: request.phone,
+            email: request.email,
+        });
+    };
+
+    const processRejection = async () => {
+        setIsProcessing(true);
+        try {
+            await rejectRequest(request.id);
+            toast({ title: 'Request Rejected', description: `The registration request for ${request.username} has been rejected.` });
+            setRejectedUser(null);
+        } catch (error: any) {
+             toast({ title: 'Rejection Failed', description: error.message || 'Could not reject request.', variant: 'destructive' });
+        } finally {
+            setIsProcessing(false);
         }
     };
     
     const credentialMessage = `Hello ${approvedUser?.firstName},\n\nYour registration has been approved. You can now log in with the following credentials:\n\nUsername: ${approvedUser?.username}\nSecurity Code: ${approvedUser?.securityCode}\n\nPlease change your security code upon first login.`;
+    const rejectionMessage = `Hello ${rejectedUser?.firstName},\n\nWe regret to inform you that your registration request has been rejected at this time. Please contact support if you have any questions.\n\nThank you for your understanding.`;
+
 
     return (
         <>
@@ -136,7 +157,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                     )}
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
-                    <Button variant="outline" size="icon" onClick={handleReject} disabled={isProcessing}>
+                    <Button variant="outline" size="icon" onClick={() => setIsRejectConfirmOpen(true)} disabled={isProcessing}>
                         <X className="h-4 w-4" />
                     </Button>
                     <Button onClick={handleApprove} disabled={isProcessing}>
@@ -146,6 +167,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                 </CardFooter>
             </Card>
 
+            {/* Approval Dialog */}
             {approvedUser && (
                  <AlertDialog open={!!approvedUser} onOpenChange={() => setApprovedUser(null)}>
                     <AlertDialogContent>
@@ -165,6 +187,48 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                                 <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
                             </a>
                             <a href={`mailto:${approvedUser.email}?subject=Your%20Account%20is%20Ready&body=${encodeURIComponent(credentialMessage)}`}>
+                                <Button className="w-full"><Mail className="mr-2 h-4 w-4" /> Send to Email</Button>
+                            </a>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            )}
+
+             {/* Reject Confirmation Dialog */}
+             <AlertDialog open={isRejectConfirmOpen} onOpenChange={setIsRejectConfirmOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                           This will permanently reject the registration request for @{request.username}.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmReject}>Reject</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            
+            {/* Rejection Notification Dialog */}
+            {rejectedUser && (
+                 <AlertDialog open={!!rejectedUser} onOpenChange={() => { setRejectedUser(null); processRejection(); }}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Notify User of Rejection</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                The request for {rejectedUser.firstName} (@{rejectedUser.username}) has been marked for rejection. You can optionally send a notification.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                         <div className="my-4 p-4 bg-muted rounded-md text-sm">
+                           <p className="italic">{rejectionMessage}</p>
+                        </div>
+                        <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                            <AlertDialogCancel onClick={() => { setRejectedUser(null); processRejection(); }}>Skip & Reject</AlertDialogCancel>
+                            <a href={formatWhatsAppLink(rejectedUser.phone, rejectionMessage)} target="_blank" rel="noopener noreferrer">
+                                <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
+                            </a>
+                            <a href={`mailto:${rejectedUser.email}?subject=Registration%20Request%20Update&body=${encodeURIComponent(rejectionMessage)}`}>
                                 <Button className="w-full"><Mail className="mr-2 h-4 w-4" /> Send to Email</Button>
                             </a>
                         </AlertDialogFooter>
