@@ -106,10 +106,10 @@ export default function DashboardPage() {
       icon: <History className="w-8 h-8 text-primary" />,
     },
      {
-      title: "Registration Portal",
-      description: "A portal for new users to request an account.",
-      href: "/portal",
-      icon: <UserPlus className="w-8 h-8 text-primary" />,
+      title: "Welcome Portal",
+      description: "Login page for all users.",
+      href: "/auth/technician",
+      icon: <UserCircle className="w-8 h-8 text-primary" />,
     },
      {
       title: "System",
