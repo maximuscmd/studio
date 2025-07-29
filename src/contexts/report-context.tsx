@@ -63,7 +63,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      fetchReports();
+      await fetchReports();
       return docRef.id;
     } catch (error) {
         console.error("Error adding report: ", error);
@@ -82,10 +82,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         ...reportData,
         updatedAt: serverTimestamp(),
       });
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error updating report: ", error);
       toast({ title: "Error", description: "Could not update report.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -95,10 +96,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "reports", reportId));
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error deleting report: ", error);
       toast({ title: "Error", description: "Could not delete report.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -113,10 +115,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Could not delete selected reports.", variant: "destructive" });
+      throw error;
     } finally {
       reportIds.forEach(() => decrementPendingWrites());
     }

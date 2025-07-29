@@ -63,10 +63,11 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error adding expense report: ", error);
       toast({ title: "Error", description: "Could not add new expense report.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -80,10 +81,11 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         ...reportData,
         updatedAt: serverTimestamp(),
       });
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error updating expense report: ", error);
       toast({ title: "Error", description: "Could not update expense report.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -93,10 +95,11 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "expenseReports", reportId));
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error deleting expense report: ", error);
       toast({ title: "Error", description: "Could not delete expense report.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -111,10 +114,11 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error("Error deleting expense reports: ", error);
       toast({ title: "Error", description: "Could not delete selected expense reports.", variant: "destructive" });
+      throw error;
     } finally {
       reportIds.forEach(() => decrementPendingWrites());
     }

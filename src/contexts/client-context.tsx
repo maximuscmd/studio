@@ -59,10 +59,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      fetchClients();
+      await fetchClients();
     } catch (error) {
       console.error("Error adding client: ", error);
       toast({ title: "Error", description: "Could not add new client.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -76,10 +77,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         ...clientData,
         updatedAt: serverTimestamp(),
       });
-      fetchClients();
+      await fetchClients();
     } catch (error) {
       console.error("Error updating client: ", error);
       toast({ title: "Error", description: "Could not update client.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -89,10 +91,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "clients", clientId));
-      fetchClients();
+      await fetchClients();
     } catch (error) {
       console.error("Error deleting client: ", error);
       toast({ title: "Error", description: "Could not delete client.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -107,10 +110,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      fetchClients();
+      await fetchClients();
     } catch (error) {
       console.error("Error deleting clients: ", error);
       toast({ title: "Error", description: "Could not delete selected clients.", variant: "destructive" });
+      throw error;
     } finally {
       clientIds.forEach(() => decrementPendingWrites());
     }

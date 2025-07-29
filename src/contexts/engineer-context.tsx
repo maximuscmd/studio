@@ -66,7 +66,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      fetchEngineers();
+      await fetchEngineers();
       return { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() };
     } catch (error: any) {
       console.error("Error adding engineer: ", error);
@@ -96,7 +96,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         ...engineerData,
         updatedAt: serverTimestamp(),
       });
-      fetchEngineers();
+      await fetchEngineers();
     } catch (error: any) {
         if (error.message !== "Username already taken") {
             console.error("Error updating engineer: ", error);
@@ -112,10 +112,11 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "engineers", engineerId));
-      fetchEngineers();
+      await fetchEngineers();
     } catch (error) {
       console.error("Error deleting engineer: ", error);
       toast({ title: "Error", description: "Could not delete engineer.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -130,10 +131,11 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      fetchEngineers();
+      await fetchEngineers();
     } catch (error) {
       console.error("Error deleting engineers: ", error);
       toast({ title: "Error", description: "Could not delete selected engineers.", variant: "destructive" });
+      throw error;
     } finally {
       engineerIds.forEach(() => decrementPendingWrites());
     }

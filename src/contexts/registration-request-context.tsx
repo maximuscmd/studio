@@ -83,10 +83,11 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
         ...requestData,
         createdAt: serverTimestamp(),
       });
-      fetchRequests();
+      await fetchRequests();
     } catch (error) {
       console.error("Error adding request: ", error);
       toast({ title: "Error", description: "Could not submit registration request.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
@@ -96,10 +97,11 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "registrationRequests", requestId));
-      fetchRequests();
+      await fetchRequests();
     } catch (error) {
       console.error("Error processing request: ", error);
       toast({ title: "Error", description: "Could not process request.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }

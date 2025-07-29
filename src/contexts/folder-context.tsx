@@ -58,7 +58,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
         parentId,
         createdAt: serverTimestamp(),
       });
-      fetchFolders();
+      await fetchFolders();
       return { id: docRef.id, name, parentId, createdAt: new Date() };
     } catch (error) {
       console.error("Error adding folder: ", error);
@@ -90,11 +90,11 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "folders", folderId));
-      fetchFolders();
-      toast({ title: 'Folder Deleted', description: 'The folder has been deleted.' });
+      await fetchFolders();
     } catch (error) {
       console.error("Error deleting folder: ", error);
       toast({ title: "Error", description: "Could not delete folder.", variant: "destructive" });
+      throw error;
     } finally {
       decrementPendingWrites();
     }
