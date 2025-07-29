@@ -72,9 +72,17 @@ function TechnicianForm() {
         }
     };
 
+    const onInvalid = () => {
+        toast({
+            title: "Submission failed",
+            description: "Please check the form for errors and try again.",
+            variant: "destructive"
+        })
+    }
+
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -153,10 +161,18 @@ function ClientContactForm() {
             setIsSubmitting(false);
         }
     };
+    
+    const onInvalid = () => {
+        toast({
+            title: "Submission failed",
+            description: "Please check the form for errors and try again.",
+            variant: "destructive"
+        })
+    }
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
                  <FormField
                     control={form.control}
                     name="clientId"
