@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 export type TechnicianRequestData = {
@@ -51,30 +51,30 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchRequests = useCallback(async () => {
+  useEffect(() => {
     setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "registrationRequests"));
-      const requestsData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as RegistrationRequest;
-      });
-      setRequests(requestsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
-    } catch (error) {
-      console.error("Error fetching requests: ", error);
-      toast({ title: "Error", description: "Could not load registration requests from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
+    const unsubscribe = onSnapshot(collection(db, "registrationRequests"),
+      (querySnapshot) => {
+        const requestsData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+          } as RegistrationRequest;
+        });
+        setRequests(requestsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching requests: ", error);
+        toast({ title: "Error", description: "Could not load registration requests from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+    return () => unsubscribe();
   }, [toast]);
   
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
     setPendingWrites(prev => prev + 1);
@@ -83,7 +83,6 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
         ...requestData,
         createdAt: serverTimestamp(),
       });
-      await fetchRequests();
     } catch (error) {
       console.error("Error adding request: ", error);
       toast({ title: "Error", description: "Could not submit registration request.", variant: "destructive" });
@@ -91,13 +90,12 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchRequests, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const processRequest = useCallback(async (requestId: string) => {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "registrationRequests", requestId));
-      await fetchRequests();
     } catch (error) {
       console.error("Error processing request: ", error);
       toast({ title: "Error", description: "Could not process request.", variant: "destructive" });
@@ -105,7 +103,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchRequests, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
   
   return (
     <RegistrationRequestContext.Provider value={{ requests, loading, addRequest, approveRequest: processRequest, rejectRequest: processRequest }}>

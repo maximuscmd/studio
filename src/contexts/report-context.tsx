@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Report, ReportFormData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 interface ReportContextType {
@@ -26,33 +26,33 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchReports = useCallback(async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "reports"));
-      const reportsData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          date: (data.date as Timestamp)?.toDate(),
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-          works: data.works?.map((w: any) => ({ ...w, date: (w.date as Timestamp)?.toDate() })) || [],
-        } as Report;
-      });
-      setReports(reportsData.sort((a,b) => b.date.getTime() - a.date.getTime()));
-    } catch (error) {
-      console.error("Error fetching reports: ", error);
-      toast({ title: "Error", description: "Could not load report data from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    fetchReports();
-  }, [fetchReports]);
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "reports"),
+      (querySnapshot) => {
+        const reportsData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            date: (data.date as Timestamp)?.toDate(),
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+            works: data.works?.map((w: any) => ({ ...w, date: (w.date as Timestamp)?.toDate() })) || [],
+          } as Report;
+        });
+        setReports(reportsData.sort((a,b) => b.date.getTime() - a.date.getTime()));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching reports: ", error);
+        toast({ title: "Error", description: "Could not load report data from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const addReport = useCallback(async (reportData: ReportFormData): Promise<string> => {
     setPendingWrites(prev => prev + 1);
@@ -63,7 +63,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await fetchReports();
       return docRef.id;
     } catch (error) {
         console.error("Error adding report: ", error);
@@ -72,7 +71,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     } finally {
         decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ReportFormData>) => {
     setPendingWrites(prev => prev + 1);
@@ -82,7 +81,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         ...reportData,
         updatedAt: serverTimestamp(),
       });
-      await fetchReports();
     } catch (error) {
       console.error("Error updating report: ", error);
       toast({ title: "Error", description: "Could not update report.", variant: "destructive" });
@@ -90,13 +88,12 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReport = useCallback(async (reportId: string) => {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "reports", reportId));
-      await fetchReports();
     } catch (error) {
       console.error("Error deleting report: ", error);
       toast({ title: "Error", description: "Could not delete report.", variant: "destructive" });
@@ -104,7 +101,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
     setPendingWrites(prev => prev + reportIds.length);
@@ -115,7 +112,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      await fetchReports();
     } catch (error) {
       console.error("Error deleting reports: ", error);
       toast({ title: "Error", description: "Could not delete selected reports.", variant: "destructive" });
@@ -123,7 +119,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     } finally {
       reportIds.forEach(() => decrementPendingWrites());
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
   
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
     const updateData: Partial<Report> = { isArchived, folderId: isArchived ? folderId ?? undefined : undefined };

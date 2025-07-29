@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Client } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 interface ClientContextType {
@@ -25,31 +25,31 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchClients = useCallback(async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "clients"));
-      const clientsData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-        } as Client;
-      });
-      setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
-    } catch (error) {
-      console.error("Error fetching clients: ", error);
-      toast({ title: "Error", description: "Could not load client data from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    fetchClients();
-  }, [fetchClients]);
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "clients"), 
+      (querySnapshot) => {
+        const clientsData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+          } as Client;
+        });
+        setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching clients: ", error);
+        toast({ title: "Error", description: "Could not load client data from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
     setPendingWrites(prev => prev + 1);
@@ -59,7 +59,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await fetchClients();
     } catch (error) {
       console.error("Error adding client: ", error);
       toast({ title: "Error", description: "Could not add new client.", variant: "destructive" });
@@ -67,7 +66,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
     setPendingWrites(prev => prev + 1);
@@ -77,7 +76,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         ...clientData,
         updatedAt: serverTimestamp(),
       });
-      await fetchClients();
     } catch (error) {
       console.error("Error updating client: ", error);
       toast({ title: "Error", description: "Could not update client.", variant: "destructive" });
@@ -85,13 +83,12 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteClient = useCallback(async (clientId: string) => {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "clients", clientId));
-      await fetchClients();
     } catch (error) {
       console.error("Error deleting client: ", error);
       toast({ title: "Error", description: "Could not delete client.", variant: "destructive" });
@@ -99,7 +96,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
   
   const deleteClients = useCallback(async (clientIds: string[]) => {
     setPendingWrites(prev => prev + clientIds.length);
@@ -110,7 +107,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      await fetchClients();
     } catch (error) {
       console.error("Error deleting clients: ", error);
       toast({ title: "Error", description: "Could not delete selected clients.", variant: "destructive" });
@@ -118,7 +114,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } finally {
       clientIds.forEach(() => decrementPendingWrites());
     }
-  }, [fetchClients, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   return (
     <ClientContext.Provider value={{ clients, loading, addClient, updateClient, deleteClient, deleteClients }}>

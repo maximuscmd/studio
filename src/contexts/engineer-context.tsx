@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Engineer } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, Timestamp, getDocs } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 interface EngineerContextType {
@@ -25,44 +25,41 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchEngineers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "engineers"));
-      const engineersData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-        } as Engineer;
-      });
-      setEngineers(engineersData.sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
-    } catch (error) {
-      console.error("Error fetching engineers: ", error);
-      toast({ title: "Error", description: "Could not load engineer data from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    fetchEngineers();
-  }, [fetchEngineers]);
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "engineers"), 
+      (querySnapshot) => {
+        const engineersData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+          } as Engineer;
+        });
+        setEngineers(engineersData.sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+        setLoading(false);
+      }, 
+      (error) => {
+        console.error("Error fetching engineers: ", error);
+        toast({ title: "Error", description: "Could not load engineer data from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+    
+    return () => unsubscribe();
+  }, [toast]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     setPendingWrites(prev => prev + 1);
     try {
-      // Username duplication check is now handled in the form/page logic where it's more context-aware.
-      // This function now focuses only on adding the data.
       const docRef = await addDoc(collection(db, "engineers"), {
         ...engineerData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       const newEngineer = { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() };
-      setEngineers(prev => [...prev, newEngineer].sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
       return newEngineer;
     } catch (error: any) {
       console.error("Error adding engineer: ", error);
@@ -91,7 +88,6 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         ...engineerData,
         updatedAt: serverTimestamp(),
       });
-      await fetchEngineers();
     } catch (error: any) {
         if (error.message !== "Username already taken") {
             console.error("Error updating engineer: ", error);
@@ -101,13 +97,12 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     } finally {
         decrementPendingWrites();
     }
-  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "engineers", engineerId));
-      await fetchEngineers();
     } catch (error) {
       console.error("Error deleting engineer: ", error);
       toast({ title: "Error", description: "Could not delete engineer.", variant: "destructive" });
@@ -115,7 +110,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
     setPendingWrites(prev => prev + engineerIds.length);
@@ -126,7 +121,6 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      await fetchEngineers();
     } catch (error) {
       console.error("Error deleting engineers: ", error);
       toast({ title: "Error", description: "Could not delete selected engineers.", variant: "destructive" });
@@ -134,7 +128,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     } finally {
       engineerIds.forEach(() => decrementPendingWrites());
     }
-  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   return (
     <EngineerContext.Provider value={{ engineers, loading, addEngineer, updateEngineer, deleteEngineer, deleteEngineers }}>

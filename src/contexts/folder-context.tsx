@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Folder } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp, Timestamp, query, where, getDocs } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 interface FolderContextType {
@@ -25,30 +25,30 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchFolders = useCallback(async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "folders"));
-      const foldersData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as Folder;
-      });
-      setFolders(foldersData.sort((a,b) => a.name.localeCompare(b.name)));
-    } catch (error) {
-      console.error("Error fetching folders: ", error);
-      toast({ title: "Error", description: "Could not load folder data from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    fetchFolders();
-  }, [fetchFolders]);
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "folders"),
+      (querySnapshot) => {
+        const foldersData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+          } as Folder;
+        });
+        setFolders(foldersData.sort((a,b) => a.name.localeCompare(b.name)));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching folders: ", error);
+        toast({ title: "Error", description: "Could not load folder data from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+    
+    return () => unsubscribe();
+  }, [toast]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
     setPendingWrites(prev => prev + 1);
@@ -58,7 +58,6 @@ export function FolderProvider({ children }: { children: ReactNode }) {
         parentId,
         createdAt: serverTimestamp(),
       });
-      await fetchFolders();
       return { id: docRef.id, name, parentId, createdAt: new Date() };
     } catch (error) {
       console.error("Error adding folder: ", error);
@@ -67,7 +66,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchFolders, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
     const q = query(
@@ -90,7 +89,6 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "folders", folderId));
-      await fetchFolders();
     } catch (error) {
       console.error("Error deleting folder: ", error);
       toast({ title: "Error", description: "Could not delete folder.", variant: "destructive" });
@@ -98,7 +96,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchFolders, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
   
   const getFolderById = useCallback((folderId: string) => {
     return folders.find(f => f.id === folderId);

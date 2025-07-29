@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 
 interface ExpenseReportContextType {
@@ -27,32 +27,32 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
-  const fetchReports = useCallback(async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "expenseReports"));
-      const reportsData = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          ...data,
-          id: doc.id,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-          updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-          transactions: data.transactions?.map((t: any) => ({ ...t, date: (t.date as Timestamp)?.toDate() })) || [],
-        } as ExpenseReport;
-      });
-      setReports(reportsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
-    } catch (error) {
-      console.error("Error fetching expense reports: ", error);
-      toast({ title: "Error", description: "Could not load expense report data from Firestore.", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
   useEffect(() => {
-    fetchReports();
-  }, [fetchReports]);
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "expenseReports"),
+      (querySnapshot) => {
+        const reportsData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            ...data,
+            id: doc.id,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+            transactions: data.transactions?.map((t: any) => ({ ...t, date: (t.date as Timestamp)?.toDate() })) || [],
+          } as ExpenseReport;
+        });
+        setReports(reportsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching expense reports: ", error);
+        toast({ title: "Error", description: "Could not load expense report data from Firestore.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
     setPendingWrites(prev => prev + 1);
@@ -63,7 +63,6 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await fetchReports();
     } catch (error) {
       console.error("Error adding expense report: ", error);
       toast({ title: "Error", description: "Could not add new expense report.", variant: "destructive" });
@@ -71,7 +70,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
     setPendingWrites(prev => prev + 1);
@@ -81,7 +80,6 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         ...reportData,
         updatedAt: serverTimestamp(),
       });
-      await fetchReports();
     } catch (error) {
       console.error("Error updating expense report: ", error);
       toast({ title: "Error", description: "Could not update expense report.", variant: "destructive" });
@@ -89,13 +87,12 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReport = useCallback(async (reportId: string) => {
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "expenseReports", reportId));
-      await fetchReports();
     } catch (error) {
       console.error("Error deleting expense report: ", error);
       toast({ title: "Error", description: "Could not delete expense report.", variant: "destructive" });
@@ -103,7 +100,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
     setPendingWrites(prev => prev + reportIds.length);
@@ -114,7 +111,6 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
         batch.delete(docRef);
       });
       await batch.commit();
-      await fetchReports();
     } catch (error) {
       console.error("Error deleting expense reports: ", error);
       toast({ title: "Error", description: "Could not delete selected expense reports.", variant: "destructive" });
@@ -122,7 +118,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     } finally {
       reportIds.forEach(() => decrementPendingWrites());
     }
-  }, [fetchReports, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
   
   const setReportArchived = useCallback(async (reportId: string, isArchived: boolean, folderId?: string | null) => {
     const updateData: Partial<ExpenseReport> = { isArchived, folderId: isArchived ? folderId ?? undefined : undefined };
