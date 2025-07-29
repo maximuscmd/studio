@@ -43,7 +43,7 @@ type RejectedUserDetails = {
 
 const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { approveRequest, rejectRequest } = useRegistrationRequests();
-    const { addEngineer } = useEngineers();
+    const { engineers, addEngineer } = useEngineers();
     const { clients, updateClient } = useClients();
     const { toast } = useToast();
     const [isProcessing, setIsProcessing] = useState(false);
@@ -57,6 +57,11 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
         setIsProcessing(true);
         try {
             if (request.type === 'technician') {
+                const existingEngineer = engineers.find(e => e.username.toLowerCase() === request.username.toLowerCase());
+                if (existingEngineer) {
+                    throw new Error(`Username "${request.username}" is already taken by another engineer.`);
+                }
+                
                 const { type, ...engineerData } = request;
                 const newEngineer = await addEngineer({
                     ...engineerData,
@@ -315,3 +320,5 @@ export default function RegistrationApprovalsPage() {
         </main>
     );
 }
+
+    

@@ -54,30 +54,25 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     setPendingWrites(prev => prev + 1);
     try {
-      const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
-      const querySnapshot = await getDocs(q);
-      if (!querySnapshot.empty) {
-        toast({ title: "Error", description: "This username is already taken.", variant: "destructive" });
-        throw new Error("Username already taken");
-      }
-
+      // Username duplication check is now handled in the form/page logic where it's more context-aware.
+      // This function now focuses only on adding the data.
       const docRef = await addDoc(collection(db, "engineers"), {
         ...engineerData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await fetchEngineers();
-      return { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() };
+      const newEngineer = { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() };
+      setEngineers(prev => [...prev, newEngineer].sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
+      return newEngineer;
     } catch (error: any) {
       console.error("Error adding engineer: ", error);
-      if (error.message !== "Username already taken") {
-          toast({ title: "Error", description: "Could not add new engineer.", variant: "destructive" });
-      }
+      toast({ title: "Error", description: "Could not add new engineer.", variant: "destructive" });
       throw error;
     } finally {
       decrementPendingWrites();
     }
-  }, [fetchEngineers, toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
+
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
     setPendingWrites(prev => prev + 1);
@@ -155,3 +150,5 @@ export function useEngineers() {
   }
   return context;
 }
+
+    
