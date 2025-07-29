@@ -88,7 +88,7 @@ function TechnicianForm() {
                                 />
                             </FormControl>
                             <FormDescription>
-                                This will be your login username.
+                                Your username will be set to username@{branding.text || 'solna'}.
                             </FormDescription>
                             <FormMessage />
                             </FormItem>
