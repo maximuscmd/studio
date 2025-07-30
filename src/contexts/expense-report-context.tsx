@@ -28,8 +28,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
-    // Prevent Firestore operations if db is not initialized
-    if (!db || !db.app) {
+    if (!db) {
         console.warn("Firestore is not initialized. Skipping expense report data fetching.");
         setLoading(false);
         return;
@@ -62,6 +61,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "expenseReports"), {
@@ -80,6 +80,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       const reportRef = doc(db, "expenseReports", reportId);
@@ -97,6 +98,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReport = useCallback(async (reportId: string) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "expenseReports", reportId));
@@ -110,6 +112,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteReports = useCallback(async (reportIds: string[]) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + reportIds.length);
     const batch = writeBatch(db);
     try {

@@ -26,8 +26,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
-    // Prevent Firestore operations if db is not initialized
-    if (!db || !db.app) {
+    if (!db) {
         console.warn("Firestore is not initialized. Skipping folder data fetching.");
         setLoading(false);
         return;
@@ -58,6 +57,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       const docRef = await addDoc(collection(db, "folders"), {
@@ -76,6 +76,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
+    if (!db) throw new Error("Firestore is not initialized.");
     const q = query(
       collection(db, "folders"),
       where("name", "==", name),
@@ -93,6 +94,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "folders", folderId));

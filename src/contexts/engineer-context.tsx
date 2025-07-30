@@ -26,8 +26,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
-    // Prevent Firestore operations if db is not initialized
-    if (!db || !db.app) {
+    if (!db) {
         console.warn("Firestore is not initialized. Skipping engineer data fetching.");
         setLoading(false);
         return;
@@ -59,6 +58,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       const docRef = await addDoc(collection(db, "engineers"), {
@@ -79,6 +79,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       if (engineerData.username) {
@@ -107,6 +108,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "engineers", engineerId));
@@ -120,6 +122,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineers = useCallback(async (engineerIds: string[]) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + engineerIds.length);
     const batch = writeBatch(db);
     try {

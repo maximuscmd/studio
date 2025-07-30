@@ -26,8 +26,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
-    // Prevent Firestore operations if db is not initialized
-    if (!db || !db.app) {
+    if (!db) {
         console.warn("Firestore is not initialized. Skipping client data fetching.");
         setLoading(false);
         return;
@@ -59,6 +58,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "clients"), {
@@ -76,6 +76,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       const clientRef = doc(db, "clients", clientId);
@@ -93,6 +94,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteClient = useCallback(async (clientId: string) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "clients", clientId));
@@ -106,6 +108,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   }, [toast, setPendingWrites, decrementPendingWrites]);
   
   const deleteClients = useCallback(async (clientIds: string[]) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + clientIds.length);
     const batch = writeBatch(db);
     try {

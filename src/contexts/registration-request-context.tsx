@@ -52,8 +52,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
-    // Prevent Firestore operations if db is not initialized
-    if (!db || !db.app) {
+    if (!db) {
         console.warn("Firestore is not initialized. Skipping registration request data fetching.");
         setLoading(false);
         return;
@@ -84,6 +83,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "registrationRequests"), {
@@ -100,6 +100,7 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const processRequest = useCallback(async (requestId: string) => {
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await deleteDoc(doc(db, "registrationRequests", requestId));
