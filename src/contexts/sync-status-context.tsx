@@ -24,11 +24,17 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined' && 'onLine' in navigator) {
         setStatus(navigator.onLine ? 'pending' : 'offline');
 
-        const handleOnline = () => setStatus('pending');
+        const handleOnline = () => setStatus(db ? 'pending' : 'offline');
         const handleOffline = () => setStatus('offline');
 
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
+        
+        // If db is not initialized, don't attempt to connect.
+        if (!db) {
+            setStatus('offline');
+            return;
+        }
         
         // This snapshot listener acts as a heartbeat to confirm connection to Firestore.
         // We listen to a non-existent collection to minimize data transfer.
