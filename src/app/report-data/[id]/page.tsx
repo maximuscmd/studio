@@ -29,6 +29,7 @@ export default function ReportPreviewPage() {
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
   const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
   const [signatureState, setSignatureState] = useState<{ open: boolean, approvalIndex: number | null, type: 'engineer' | 'client' }>({ open: false, approvalIndex: null, type: 'engineer' });
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -131,11 +132,10 @@ export default function ReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
-
-    const { dismiss } = toast({
+    setIsSavingSignature(true);
+    toast({
       title: 'Saving Signature...',
       description: 'Please wait while we save your signature.',
-      duration: 999999, // Long duration, will be dismissed manually
     });
 
     try {
@@ -151,11 +151,12 @@ export default function ReportPreviewPage() {
         } else {
             throw new Error("Invalid signature state.");
         }
-        dismiss();
         toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+        setSignatureState({ ...signatureState, open: false });
     } catch (error) {
-      dismiss();
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+    } finally {
+        setIsSavingSignature(false);
     }
   };
 
@@ -336,7 +337,7 @@ export default function ReportPreviewPage() {
                         <h4 className="font-semibold mb-2">Engineer</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                            {report.signature ? (
-                                <div className="relative w-full h-full">
+                                <div className="relative w-full h-full flex items-center justify-center">
                                     <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                     {canEngineerSign && !isSignedByClient && (
                                         <Button 
@@ -376,7 +377,7 @@ export default function ReportPreviewPage() {
                         <h4 className="font-semibold mb-2">Client</h4>
                         <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                             {approval.signature ? (
-                                 <div className="relative w-full h-full">
+                                 <div className="relative w-full h-full flex items-center justify-center">
                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
                                 </div>
                             ) : canClientSign ? (
@@ -453,6 +454,7 @@ export default function ReportPreviewPage() {
     <SignatureDialog
         isOpen={signatureState.open}
         onClose={() => setSignatureState({ open: false, approvalIndex: null, type: 'engineer' })}
+        isSaving={isSavingSignature}
         value={
           signatureState.type === 'engineer'
             ? report?.signature || ''

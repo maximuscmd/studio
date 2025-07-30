@@ -38,6 +38,7 @@ export default function ExpenseReportPreviewPage() {
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -219,18 +220,19 @@ export default function ExpenseReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
-    const { dismiss } = toast({
+    setIsSavingSignature(true);
+    toast({
       title: 'Saving Signature...',
       description: 'Please wait while we save your signature.',
-      duration: 999999, // Long duration, will be dismissed manually
     });
     try {
       await updateReport(report.id, { engineerSignature: signature, updatedAt: new Date() });
-      dismiss();
       toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+      setIsSignatureDialogOpen(false);
     } catch (error) {
-      dismiss();
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+    } finally {
+      setIsSavingSignature(false);
     }
   };
   
@@ -417,7 +419,7 @@ export default function ExpenseReportPreviewPage() {
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
                                 <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
                                     {report.engineerSignature ? (
-                                    <div className="relative w-full h-full">
+                                    <div className="relative w-full h-full flex items-center justify-center">
                                         <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                         {canEngineerSign && (
                                             <Button 
@@ -590,6 +592,7 @@ export default function ExpenseReportPreviewPage() {
     <SignatureDialog
         isOpen={isSignatureDialogOpen}
         onClose={() => setIsSignatureDialogOpen(false)}
+        isSaving={isSavingSignature}
         value={report.engineerSignature || ''}
         onSave={handleSignatureSave}
     />
