@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useRef, useEffect } from 'react';
@@ -33,7 +32,7 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = fal
   const handleSave = () => {
     if (sigPadRef.current && !isSaving) {
       if (sigPadRef.current.isEmpty()) {
-        onSave('');
+        onSave(''); // Pass empty string if cleared
       } else {
         const dataUrl = sigPadRef.current.toDataURL('image/png');
         onSave(dataUrl);
@@ -42,18 +41,19 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = fal
   };
 
   useEffect(() => {
-    if (isOpen && value && sigPadRef.current) {
+    // Delay rendering of signature to ensure canvas is ready
+    if (isOpen && sigPadRef.current) {
       setTimeout(() => {
         if (sigPadRef.current) {
+           sigPadRef.current.clear(); // Clear first
+           if(value) {
             sigPadRef.current.fromDataURL(value);
+           }
         }
       }, 100);
-    } else if (isOpen && !value && sigPadRef.current) {
-        setTimeout(() => {
-           sigPadRef.current?.clear();
-        }, 100);
     }
   }, [isOpen, value]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
