@@ -60,6 +60,17 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     if (!db) throw new Error("Firestore is not initialized.");
+    
+    // Check for username uniqueness before adding
+    if (engineerData.username) {
+        const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use.`, variant: "destructive" });
+            throw new Error("Username already taken");
+        }
+    }
+
     setPendingWrites(prev => prev + 1);
     try {
       const docRef = await addDoc(collection(db, "engineers"), {
@@ -81,17 +92,20 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
     if (!db) throw new Error("Firestore is not initialized.");
+    
+    // Check for username uniqueness before updating
+    if (engineerData.username) {
+        const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
+        const querySnapshot = await getDocs(q);
+        const isUsernameTaken = querySnapshot.docs.some(doc => doc.id !== engineerId);
+        if (isUsernameTaken) {
+            toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use.`, variant: "destructive" });
+            throw new Error("Username already taken");
+        }
+    }
+
     setPendingWrites(prev => prev + 1);
     try {
-      if (engineerData.username) {
-          const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
-          const querySnapshot = await getDocs(q);
-          const isUsernameTaken = querySnapshot.docs.some(doc => doc.id !== engineerId);
-          if (isUsernameTaken) {
-              toast({ title: "Error", description: "This username is already taken by another engineer.", variant: "destructive" });
-              throw new Error("Username already taken");
-          }
-      }
       const engineerRef = doc(db, "engineers", engineerId);
       await updateDoc(engineerRef, {
         ...engineerData,
