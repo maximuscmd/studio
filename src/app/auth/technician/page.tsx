@@ -123,7 +123,12 @@ export default function UnifiedLoginPage() {
                     <FormItem>
                       <FormLabel>Username</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter your username" {...field} />
+                        <div className="relative">
+                            <Input placeholder="Enter your username" {...field} className="pr-24" />
+                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                @{branding.text || 'solna'}
+                            </div>
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
