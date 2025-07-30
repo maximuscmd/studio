@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useForm, Controller, useFormContext, FormProvider } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -19,14 +19,8 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CameraDialog } from '@/components/camera-dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { format, parse, isValid } from 'date-fns';
+import type { Engineer, ContactPerson } from '@/lib/schema';
 
 const fileToDataUri = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -45,8 +39,6 @@ const profileSchemaBase = z.object({
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
   dateOfBirth: z.date().optional().nullable(),
-  ktpPhoto: z.string().optional(),
-  profilePhoto: z.string().optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
   confirmPassword: z.string().optional(),
@@ -71,7 +63,6 @@ const technicianProfileSchema = profileSchemaBase.extend({
     message: "New password must be at least 4 characters.",
     path: ["newPassword"],
 });
-
 
 const clientProfileSchema = profileSchemaBase.extend({
   occupation: z.string().optional(),
@@ -110,6 +101,9 @@ export default function EditProfilePage() {
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
   const [isCameraDialogOpen, setIsCameraDialogOpen] = useState(false);
 
+  const [ktpPhotoPreview, setKtpPhotoPreview] = useState<string | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
+
   const isTechnician = !!authenticatedTechnician;
   const isClient = !!authenticatedClient;
 
@@ -119,46 +113,73 @@ export default function EditProfilePage() {
       firstName: '', lastName: '', email: '', phone: '',
       specialization: '', occupation: '',
       domicile: '', placeOfBirth: '', dateOfBirth: null,
-      ktpPhoto: '', profilePhoto: '',
       currentPassword: '', newPassword: '', confirmPassword: '',
     },
   });
+  
+  const { control, setValue, getValues, watch } = form;
 
-  const { control, watch, setValue, getValues } = form;
-  const watchedKtpPhoto = watch('ktpPhoto');
-  const watchedProfilePhoto = watch('profilePhoto');
+  const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
 
   useEffect(() => {
-    if (authLoading) return; // Wait until auth state is confirmed
-
-    const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
+    if (authLoading) return;
 
     if (user) {
       form.reset({
         ...user,
         dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
       });
+      setProfilePhotoPreview(user.profilePhoto || null);
+      setKtpPhotoPreview(user.ktpPhoto || null);
     }
-  }, [isTechnician, authenticatedTechnician, authenticatedClient, authLoading, form]);
-  
+  }, [user, authLoading, form]);
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'ktpPhoto' | 'profilePhoto') => {
       const file = e.target.files?.[0];
       if (file) {
           try {
               const dataUri = await fileToDataUri(file);
-              setValue(fieldName, dataUri, { shouldValidate: true, shouldDirty: true });
-              toast({ title: `${fieldName === 'ktpPhoto' ? 'KTP Photo' : 'Profile Photo'} Uploaded` });
+              const updateData = { [fieldName]: dataUri };
+              
+              if (fieldName === 'profilePhoto') setProfilePhotoPreview(dataUri);
+              if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
+
+              if (isTechnician) {
+                  await updateEngineer(authenticatedTechnician!.id, updateData as Partial<Engineer>);
+              } else if (isClient) {
+                  const { client, contact } = authenticatedClient!;
+                  const updatedContact = { ...contact, ...updateData };
+                  const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
+                  await updateClient(client.id, { contactPersons: updatedContactPersons });
+              }
+
+              toast({ title: `${fieldName === 'ktpPhoto' ? 'KTP Photo' : 'Profile Photo'} Updated`, description: "Your new photo has been saved." });
           } catch (error) {
-              toast({ title: "Upload Failed", description: "Could not read the file.", variant: "destructive" });
+              toast({ title: "Upload Failed", description: "Could not read or save the file.", variant: "destructive" });
           }
       }
   };
   
-  const handlePhotoFromCamera = (dataUri: string) => {
-    setValue('profilePhoto', dataUri, { shouldValidate: true, shouldDirty: true });
-    toast({ title: 'Profile Photo Captured', description: 'Your new profile photo has been set.' });
-  };
+  const handlePhotoFromCamera = async (dataUri: string) => {
+    try {
+        setProfilePhotoPreview(dataUri);
+        const updateData = { profilePhoto: dataUri };
 
+        if (isTechnician) {
+            await updateEngineer(authenticatedTechnician!.id, updateData);
+        } else if (isClient) {
+            const { client, contact } = authenticatedClient!;
+            const updatedContact = { ...contact, ...updateData };
+            const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
+            await updateClient(client.id, { contactPersons: updatedContactPersons });
+        }
+        toast({ title: 'Profile Photo Captured', description: 'Your new profile photo has been saved.' });
+    } catch (error) {
+        toast({ title: 'Save Failed', description: 'Could not save the captured photo.', variant: 'destructive' });
+    } finally {
+        setIsCameraDialogOpen(false);
+    }
+  };
 
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
@@ -166,7 +187,6 @@ export default function EditProfilePage() {
 
     try {
         if (data.newPassword) {
-            const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
             if (user?.securityCode !== data.currentPassword) {
                 throw new Error("Current password does not match.");
             }
@@ -174,10 +194,8 @@ export default function EditProfilePage() {
         }
 
         const cleanData: Partial<ProfileFormValues> = {};
-        // Explicitly map fields to avoid sending unwanted data like 'confirmPassword'
         const fieldsToUpdate: (keyof ProfileFormValues)[] = [
-            'firstName', 'lastName', 'email', 'phone', 'domicile', 
-            'placeOfBirth', 'dateOfBirth', 'ktpPhoto', 'profilePhoto'
+            'firstName', 'lastName', 'email', 'phone', 'domicile', 'placeOfBirth', 'dateOfBirth'
         ];
         
         if (isTechnician) fieldsToUpdate.push('specialization');
@@ -185,7 +203,7 @@ export default function EditProfilePage() {
 
         fieldsToUpdate.forEach(key => {
             const formValue = getValues(key);
-            if (formValue !== undefined) {
+            if (formValue !== undefined && formValue !== (user as any)?.[key]) {
                  (cleanData as any)[key] = formValue;
             }
         });
@@ -198,30 +216,26 @@ export default function EditProfilePage() {
             cleanData.securityCode = data.newPassword;
         }
 
-        if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, {
-                ...authenticatedTechnician,
-                ...cleanData
-            });
-        } else if (isClient && authenticatedClient) {
-            const { client, contact } = authenticatedClient;
-            const updatedContact = {
-                ...contact,
-                ...cleanData,
-            };
-            
-            const updatedContactPersons = client.contactPersons?.map(cp => 
-                cp.username === contact.username ? updatedContact : cp
-            ) || [updatedContact];
-            
-            await updateClient(client.id, { contactPersons: updatedContactPersons });
+        if (Object.keys(cleanData).length > 0) {
+            if (isTechnician && authenticatedTechnician) {
+                await updateEngineer(authenticatedTechnician.id, cleanData as Partial<Engineer>);
+            } else if (isClient && authenticatedClient) {
+                const { client, contact } = authenticatedClient;
+                const updatedContact = { ...contact, ...cleanData };
+                
+                const updatedContactPersons = client.contactPersons?.map(cp => 
+                    cp.username === contact.username ? updatedContact : cp
+                ) || [updatedContact];
+                
+                await updateClient(client.id, { contactPersons: updatedContactPersons });
+            }
         }
         
         toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
 
         if (passwordChanged) {
             toast({ title: 'Password Changed', description: 'Please log in again with your new password.' });
-            logout(true); // Prevent navigation loop
+            logout(true); 
         } else {
             router.push('/');
         }
@@ -232,7 +246,6 @@ export default function EditProfilePage() {
     }
   };
 
-  const user = authenticatedTechnician || authenticatedClient?.contact;
   const isDefaultPassword = user?.securityCode === 'solna1234';
 
   if (authLoading || (!isTechnician && !isClient)) {
@@ -254,8 +267,7 @@ export default function EditProfilePage() {
           </Button>
           <h1 className="font-headline text-3xl font-semibold tracking-tight text-primary">Edit Profile</h1>
         </div>
-        <FormProvider {...form}>
-          <Form {...form}>
+        <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-4xl mx-auto">
               <Card>
                 <CardHeader>
@@ -273,13 +285,11 @@ export default function EditProfilePage() {
                     <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     
-                    <FormField
+                     <Controller
                         control={control}
                         name="dateOfBirth"
-                        render={({ field }) => {
-                            const { onChange, value, ...rest } = field;
+                        render={({ field: { onChange, value, ...rest } }) => {
                             const dateValue = value && isValid(new Date(value)) ? format(new Date(value), 'yyyy-MM-dd') : '';
-
                             return (
                                 <FormItem>
                                     <FormLabel>Date of Birth (Optional)</FormLabel>
@@ -311,7 +321,7 @@ export default function EditProfilePage() {
                           <FormLabel>Profile Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
-                                  {watchedProfilePhoto ? <Image src={watchedProfilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
+                                  {profilePhotoPreview ? <Image src={profilePhotoPreview} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
                               </div>
                               <div className="flex flex-col gap-2">
                                   <Button type="button" variant="outline" onClick={() => setIsCameraDialogOpen(true)}>
@@ -328,7 +338,7 @@ export default function EditProfilePage() {
                           <FormLabel>KTP Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden">
-                                  {watchedKtpPhoto ? <Image src={watchedKtpPhoto} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
+                                  {ktpPhotoPreview ? <Image src={ktpPhotoPreview} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
                               </div>
                               <Button type="button" variant="outline" onClick={() => ktpInputRef.current?.click()}>
                                   <Upload className="mr-2 h-4 w-4" /> Upload
@@ -418,7 +428,6 @@ export default function EditProfilePage() {
               </Card>
             </form>
           </Form>
-        </FormProvider>
       </main>
        <CameraDialog
         isOpen={isCameraDialogOpen}
@@ -428,3 +437,5 @@ export default function EditProfilePage() {
     </>
   );
 }
+
+    
