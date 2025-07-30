@@ -14,40 +14,49 @@ const firebaseConfig = {
 let app: FirebaseApp;
 let db: Firestore;
 
-if (getApps().length) {
-  app = getApp();
-} else {
-  app = initializeApp(firebaseConfig);
-}
+// Check if all firebase config values are provided
+const isConfigValid = firebaseConfig.apiKey && firebaseConfig.projectId;
 
-// Initialize Firestore with a check to prevent re-initialization
-// This is a more robust way to handle HMR in Next.js
-// @ts-ignore
-if (!global._firestoreInstance) {
-  db = initializeFirestore(app, {
-    cacheSizeBytes: CACHE_SIZE_UNLIMITED,
-  });
-  if (typeof window !== 'undefined') {
-    enableIndexedDbPersistence(db).catch((err) => {
-      if (err.code == 'failed-precondition') {
-        console.warn(
-          'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
-        );
-      } else if (err.code == 'unimplemented') {
-        console.warn(
-          'Firestore: The current browser does not support all of the features required to enable persistence.'
-        );
-      } else {
-        console.error("Firestore: Failed to enable persistence", err);
-      }
-    });
+if (isConfigValid) {
+  if (getApps().length) {
+    app = getApp();
+  } else {
+    app = initializeApp(firebaseConfig);
   }
+
   // @ts-ignore
-  global._firestoreInstance = db;
-} else {
+  if (!global._firestoreInstance) {
+    db = initializeFirestore(app, {
+      cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+    });
+    if (typeof window !== 'undefined') {
+      enableIndexedDbPersistence(db).catch((err) => {
+        if (err.code == 'failed-precondition') {
+          console.warn(
+            'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
+          );
+        } else if (err.code == 'unimplemented') {
+          console.warn(
+            'Firestore: The current browser does not support all of the features required to enable persistence.'
+          );
+        } else {
+          console.error("Firestore: Failed to enable persistence", err);
+        }
+      });
+    }
     // @ts-ignore
-    db = global._firestoreInstance;
+    global._firestoreInstance = db;
+  } else {
+      // @ts-ignore
+      db = global._firestoreInstance;
+  }
+} else {
+  console.warn("Firebase configuration is missing. Please check your .env file.");
+  // Provide dummy exports to prevent the app from crashing if config is missing
+  // @ts-ignore
+  app = {};
+  // @ts-ignore
+  db = {};
 }
 
-
-export { app, db };
+export { db };
