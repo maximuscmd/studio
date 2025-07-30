@@ -56,7 +56,7 @@ export function MainNav() {
 
 
   // Don't render the nav on auth pages
-  const hideNav = ['/auth/register', '/auth/technician', '/auth/admin', '/auth/forgot-password', '/auth/change-password', '/auth/request-register', '/portal'].includes(pathname);
+  const hideNav = ['/auth/register', '/auth/technician', '/auth/forgot-password', '/auth/change-password', '/auth/request-register', '/portal'].includes(pathname);
   if (hideNav) {
       return null;
   }
