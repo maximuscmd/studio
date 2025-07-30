@@ -30,6 +30,7 @@ export default function ReportPreviewPage() {
   const { branding, loading: brandingLoading, logo } = useBranding();
   const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
   const [signatureState, setSignatureState] = useState<{ open: boolean, approvalIndex: number | null, type: 'engineer' | 'client' }>({ open: false, approvalIndex: null, type: 'engineer' });
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const fromEngineerId = searchParams.get('fromEngineer');
@@ -55,7 +56,6 @@ export default function ReportPreviewPage() {
     setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait, this may take a moment.' });
     
-    // Ensure all images are loaded before capturing
     const images = Array.from(document.querySelectorAll('.pdf-page-render img'));
     const imagePromises = images.map(img => {
         if (img.complete) return Promise.resolve();
@@ -90,7 +90,6 @@ export default function ReportPreviewPage() {
             pdf.addImage(imgData, 'PNG', MARGIN_MM, MARGIN_MM, CONTENT_WIDTH_MM, pageHeight, undefined, 'FAST');
         }
 
-        // Add page numbers to all pages
         for (let i = 1; i <= pagesToPrint.length; i++) {
             pdf.setPage(i);
             pdf.setFontSize(8);
@@ -133,31 +132,35 @@ export default function ReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
+    setIsSavingSignature(true);
+    let updatePromise: Promise<void>;
 
     if (signatureState.type === 'engineer') {
-      try {
-        await updateReport(report.id, { signature, updatedAt: new Date() });
-        toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-      } catch (error) {
-        toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
-      }
+      updatePromise = updateReport(report.id, { signature, updatedAt: new Date() });
     } else if (signatureState.type === 'client' && signatureState.approvalIndex !== null) {
       const newApprovals = [...(report.approvals || [])];
       newApprovals[signatureState.approvalIndex] = {
         ...newApprovals[signatureState.approvalIndex],
         signature,
       };
-
-      try {
-        await updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
-        toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-      } catch (error) {
-        toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
-      }
+      updatePromise = updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
+    } else {
+      setIsSavingSignature(false);
+      return;
     }
 
-    setSignatureState({ open: false, approvalIndex: null, type: 'engineer' });
+    try {
+      await updatePromise;
+      toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+    } finally {
+      setIsSavingSignature(false);
+      setSignatureState({ open: false, approvalIndex: null, type: 'engineer' });
+      // The onSnapshot listener in the context will handle reloading the data.
+    }
   };
+
 
   const renderLoadingSkeleton = () => (
       <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40">
@@ -368,7 +371,7 @@ export default function ReportPreviewPage() {
                 )}
                 {allApprovals.map((approval, index) => {
                   const isClientPermittedToSign = !!loggedInContactName && !!approval.name && approval.name.trim().toLowerCase() === loggedInContactName;
-                  const canClientSign = isClientPermittedToSign || !!authenticatedTechnician || isAdmin;
+                  const canClientSign = isClientPermittedToSign;
 
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
@@ -387,7 +390,7 @@ export default function ReportPreviewPage() {
                                   Sign Here
                                 </Button>
                             ) : (
-                              <div className="text-xs text-muted-foreground italic">Signature required</div>
+                              <div className="text-xs text-muted-foreground italic">Signature required by {approval.name || 'client'}</div>
                             )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
@@ -460,6 +463,7 @@ export default function ReportPreviewPage() {
             : ''
         }
         onSave={handleSignatureSave}
+        isSaving={isSavingSignature}
     />
     </>
   );

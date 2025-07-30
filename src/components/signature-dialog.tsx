@@ -1,10 +1,11 @@
 
+
 'use client';
 
 import React, { useRef, useEffect } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
 import { Button } from './ui/button';
-import { Eraser } from 'lucide-react';
+import { Eraser, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -19,9 +20,10 @@ interface SignatureDialogProps {
   onClose: () => void;
   onSave: (signature: string) => void;
   value?: string;
+  isSaving?: boolean;
 }
 
-export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDialogProps) {
+export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = false }: SignatureDialogProps) {
   const sigPadRef = useRef<SignatureCanvas>(null);
 
   const handleClear = () => {
@@ -29,7 +31,7 @@ export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDia
   };
 
   const handleSave = () => {
-    if (sigPadRef.current) {
+    if (sigPadRef.current && !isSaving) {
       if (sigPadRef.current.isEmpty()) {
         onSave('');
       } else {
@@ -40,8 +42,6 @@ export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDia
   };
 
   useEffect(() => {
-    // When the dialog opens, and there is an initial value, load it.
-    // A small timeout ensures the canvas is ready.
     if (isOpen && value && sigPadRef.current) {
       setTimeout(() => {
         if (sigPadRef.current) {
@@ -49,7 +49,6 @@ export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDia
         }
       }, 100);
     } else if (isOpen && !value && sigPadRef.current) {
-        // Clear if opening with no value
         setTimeout(() => {
            sigPadRef.current?.clear();
         }, 100);
@@ -75,17 +74,21 @@ export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDia
               variant="outline"
               onClick={handleClear}
               className="w-full sm:w-auto"
+              disabled={isSaving}
             >
               <Eraser className="mr-2 h-4 w-4" />
               Clear
             </Button>
           <div className="flex gap-2 w-full sm:w-auto">
             <DialogClose asChild>
-                <Button type="button" variant="secondary" className="flex-1 sm:flex-initial">
+                <Button type="button" variant="secondary" className="flex-1 sm:flex-initial" disabled={isSaving}>
                 Cancel
                 </Button>
             </DialogClose>
-            <Button onClick={handleSave} className="flex-1 sm:flex-initial">Save Signature</Button>
+            <Button onClick={handleSave} className="flex-1 sm:flex-initial" disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving ? 'Saving...' : 'Save Signature'}
+            </Button>
           </div>
         </DialogFooter>
       </DialogContent>
