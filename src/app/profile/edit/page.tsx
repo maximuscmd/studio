@@ -165,7 +165,6 @@ export default function EditProfilePage() {
     try {
         setProfilePhotoPreview(dataUri);
 
-        // Directly save to Firestore
         if (isTechnician && authenticatedTechnician) {
             await updateEngineer(authenticatedTechnician.id, { profilePhoto: dataUri });
         } else if (isClient && authenticatedClient) {
@@ -197,13 +196,12 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
         
-        const updateData: Partial<ProfileFormValues> = { ...data };
+        const updateData: Partial<ProfileFormValues & {securityCode?: string}> = { ...data };
 
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
         }
 
-        // Remove password fields from the final update object if they are not being changed
         delete updateData.currentPassword;
         delete updateData.newPassword;
         delete updateData.confirmPassword;
@@ -216,7 +214,7 @@ export default function EditProfilePage() {
             const updatedContact: ContactPerson = {
                  ...contact,
                  ...updateData,
-                 profilePhoto: profilePhotoPreview, // Ensure existing photos are preserved
+                 profilePhoto: profilePhotoPreview,
                  ktpPhoto: ktpPhotoPreview,
             };
             
@@ -300,6 +298,8 @@ export default function EditProfilePage() {
                                                     onChange(null);
                                                     return;
                                                 }
+                                                // The value is already in 'yyyy-MM-dd', which JS Date constructor can parse correctly
+                                                // Adding T00:00:00 avoids timezone issues.
                                                 const date = new Date(dateString + 'T00:00:00');
                                                 if (isValid(date)) {
                                                     onChange(date);
