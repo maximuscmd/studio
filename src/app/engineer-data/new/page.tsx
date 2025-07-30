@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import { useBranding } from '@/contexts/branding-context';
 
 type EngineerFormValues = z.infer<typeof engineerFormSchema>;
 
@@ -33,6 +34,7 @@ export default function NewEngineerPage() {
   const { toast } = useToast();
   const { addEngineer } = useEngineers();
   const { isAdmin } = useAuth();
+  const { branding } = useBranding();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isRolePopoverOpen, setIsRolePopoverOpen] = useState(false);
@@ -126,7 +128,12 @@ export default function NewEngineerPage() {
                     <FormItem>
                       <FormLabel>Username</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. johndoe" {...field} />
+                        <div className="relative">
+                            <Input placeholder="e.g. johndoe" {...field} className="pr-24" />
+                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                @{branding.text || 'solna'}
+                            </div>
+                        </div>
                       </FormControl>
                       <FormDescription>The username used for login.</FormDescription>
                       <FormMessage />
