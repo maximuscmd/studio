@@ -302,10 +302,7 @@ export default function EditProfilePage() {
                                     <FormLabel>Date of Birth (Optional)</FormLabel>
                                     <FormControl>
                                         <Input
-                                            type="text"
-                                            placeholder="e.g. 1990-12-31"
-                                            onFocus={(e) => e.target.type = 'date'}
-                                            onBlur={(e) => e.target.type = 'text'}
+                                            type="date"
                                             {...rest}
                                             value={dateValue}
                                             onChange={(e) => {
