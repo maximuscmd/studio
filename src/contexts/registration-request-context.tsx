@@ -52,6 +52,13 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
 
   useEffect(() => {
+    // Prevent Firestore operations if db is not initialized
+    if (!db || !db.app) {
+        console.warn("Firestore is not initialized. Skipping registration request data fetching.");
+        setLoading(false);
+        return;
+    }
+
     setLoading(true);
     const unsubscribe = onSnapshot(collection(db, "registrationRequests"),
       (querySnapshot) => {
