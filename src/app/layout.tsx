@@ -36,10 +36,10 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <SyncStatusProvider>
-          <BrandingProvider>
-            <EngineerProvider>
-              <ClientProvider>
-                <AuthProvider>
+          <AuthProvider>
+            <BrandingProvider>
+              <EngineerProvider>
+                <ClientProvider>
                   <RegistrationRequestProvider>
                     <ReportProvider>
                       <ExpenseReportProvider>
@@ -57,10 +57,10 @@ export default function RootLayout({
                       </ExpenseReportProvider>
                     </ReportProvider>
                   </RegistrationRequestProvider>
-                </AuthProvider>
-              </ClientProvider>
-            </EngineerProvider>
-          </BrandingProvider>
+                </ClientProvider>
+              </EngineerProvider>
+            </BrandingProvider>
+          </AuthProvider>
         </SyncStatusProvider>
       </body>
     </html>
