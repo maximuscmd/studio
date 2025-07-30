@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye, Edit } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -22,19 +22,24 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import { format } from 'date-fns';
+import { useAuth } from '@/contexts/auth-context';
+import { SignatureDialog } from '@/components/signature-dialog';
 
 export default function ExpenseReportPreviewPage() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const { reports: expenseReports, loading: expenseLoading } = useExpenseReports();
+  const { reports: expenseReports, loading: expenseLoading, updateReport } = useExpenseReports();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
+  const { authenticatedTechnician } = useAuth();
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
-  
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
+  const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
+
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -195,7 +200,7 @@ export default function ExpenseReportPreviewPage() {
 
 
   const handleSaveAndDownload = async () => {
-    setIsSaving(true);
+    setIsSavingPdf(true);
     toast({ title: 'Generating PDF...', description: 'Please wait while the PDF is being created for download.' });
     try {
         const result = await generatePdfData();
@@ -208,7 +213,21 @@ export default function ExpenseReportPreviewPage() {
         console.error("Error generating PDF:", error);
         toast({ title: 'Error', description: 'Failed to generate PDF for download.', variant: 'destructive' });
     } finally {
-        setIsSaving(false);
+        setIsSavingPdf(false);
+    }
+  };
+
+  const handleSignatureSave = async (signature: string) => {
+    if (!report) return;
+    setIsSavingSignature(true);
+    try {
+      await updateReport(report.id, { engineerSignature: signature, updatedAt: new Date() });
+      toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+    } finally {
+      setIsSavingSignature(false);
+      setIsSignatureDialogOpen(false);
     }
   };
   
@@ -254,6 +273,8 @@ export default function ExpenseReportPreviewPage() {
     );
   }
 
+  const canEngineerSign = authenticatedTechnician?.id === report.ownerId;
+
   return (
     <>
     <main className="flex-1 flex flex-col font-sans">
@@ -268,8 +289,8 @@ export default function ExpenseReportPreviewPage() {
                 <h1 className="font-headline text-xl sm:text-3xl font-semibold tracking-tight text-primary">Expense Report Preview</h1>
              </div>
              <div className="flex gap-2">
-                <Button onClick={handleSaveAndDownload} disabled={isSaving}>
-                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                <Button onClick={handleSaveAndDownload} disabled={isSavingPdf}>
+                    {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     Save as PDF
                 </Button>
                 <Button asChild>
@@ -392,9 +413,33 @@ export default function ExpenseReportPreviewPage() {
                             </div>
                             <div className="flex flex-row justify-start mt-8">
                                 <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                    <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
-                                        <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                    </div>
+                                   <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                     {report.engineerSignature ? (
+                                        <div className="relative w-full h-full">
+                                            <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                            {canEngineerSign && (
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="sm" 
+                                                    className="absolute -top-4 right-0"
+                                                    onClick={() => setIsSignatureDialogOpen(true)}
+                                                >
+                                                    Edit Signature
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ) : canEngineerSign ? (
+                                        <Button
+                                          variant="secondary"
+                                          onClick={() => setIsSignatureDialogOpen(true)}
+                                        >
+                                          <Edit className="mr-2 h-4 w-4" />
+                                          Sign Here
+                                        </Button>
+                                    ) : (
+                                      <div className="text-xs text-muted-foreground italic">Signature required</div>
+                                    )}
+                                  </div>
                                     {engineer && (
                                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                                             <p className="font-medium leading-none text-gray-900 pt-2">{engineer.firstName} {engineer.lastName || ''}</p>
@@ -541,8 +586,14 @@ export default function ExpenseReportPreviewPage() {
                 )}
             </div>
         </div>
-
     </main>
+    <SignatureDialog
+        isOpen={isSignatureDialogOpen}
+        onClose={() => setIsSignatureDialogOpen(false)}
+        value={report.engineerSignature || ''}
+        onSave={handleSignatureSave}
+        isSaving={isSavingSignature}
+    />
     </>
   );
 }
