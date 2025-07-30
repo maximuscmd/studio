@@ -1,6 +1,6 @@
 
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, enableIndexedDbPersistence, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getFirestore, enableIndexedDbPersistence, initializeFirestore, CACHE_SIZE_UNLIMITED, Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -11,28 +11,42 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+let app: FirebaseApp;
+let db: Firestore;
 
-// Initialize Firestore with offline persistence.
-// This approach is more robust and prevents re-initialization errors.
-const db = initializeFirestore(app, {
-  cacheSizeBytes: CACHE_SIZE_UNLIMITED,
-});
+if (getApps().length) {
+  app = getApp();
+} else {
+  app = initializeApp(firebaseConfig);
+}
 
-if (typeof window !== 'undefined') {
+// Initialize Firestore with a check to prevent re-initialization
+// This is a more robust way to handle HMR in Next.js
+// @ts-ignore
+if (!global._firestoreInstance) {
+  db = initializeFirestore(app, {
+    cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+  });
+  if (typeof window !== 'undefined') {
     enableIndexedDbPersistence(db).catch((err) => {
-        if (err.code == 'failed-precondition') {
-            console.warn(
-                'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
-            );
-        } else if (err.code == 'unimplemented') {
-            console.warn(
-                'Firestore: The current browser does not support all of the features required to enable persistence.'
-            );
-        } else {
-            console.error("Firestore: Failed to enable persistence", err);
-        }
+      if (err.code == 'failed-precondition') {
+        console.warn(
+          'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
+        );
+      } else if (err.code == 'unimplemented') {
+        console.warn(
+          'Firestore: The current browser does not support all of the features required to enable persistence.'
+        );
+      } else {
+        console.error("Firestore: Failed to enable persistence", err);
+      }
     });
+  }
+  // @ts-ignore
+  global._firestoreInstance = db;
+} else {
+    // @ts-ignore
+    db = global._firestoreInstance;
 }
 
 
