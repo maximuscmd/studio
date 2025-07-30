@@ -3,16 +3,19 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { db } from '@/lib/firebase';
+import { collection, doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { useAuth } from './auth-context';
 
-const BRANDING_STORAGE_KEY = 'companyBranding';
-const LOGO_STORAGE_KEY = 'company-logo';
-const BRANDING_STORAGE_EVENT = 'branding-storage-changed';
+const BRANDING_DOC_ID = 'app_branding_settings';
+const BRANDING_COLLECTION_NAME = 'settings';
 
 export interface BrandingSettings {
   text: string;
   color: string;
   fontSize: number;
   fontFamily: string;
+  logo: string | null;
 }
 
 const defaultBranding: BrandingSettings = {
@@ -20,6 +23,7 @@ const defaultBranding: BrandingSettings = {
   color: '#2563eb', // Equivalent to primary color
   fontSize: 36,
   fontFamily: 'Space Grotesk',
+  logo: null,
 };
 
 interface BrandingContextType {
@@ -33,95 +37,80 @@ interface BrandingContextType {
 
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined);
 
-const triggerStorageUpdate = () => {
-    window.dispatchEvent(new Event(BRANDING_STORAGE_EVENT));
-};
-
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const [branding, setBranding] = useState<BrandingSettings>(defaultBranding);
   const [logo, setLogo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { isAdmin, loading: authLoading } = useAuth();
 
-  const loadData = useCallback(() => {
-    setLoading(true);
+
+  const updateBranding = useCallback(async (newBranding: Partial<BrandingSettings>) => {
+    if (!db) return;
+    const docRef = doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID);
     try {
-      const storedBranding = localStorage.getItem(BRANDING_STORAGE_KEY);
-      if (storedBranding) {
-        const parsedBranding = JSON.parse(storedBranding);
-        setBranding({ ...defaultBranding, ...parsedBranding });
-      } else {
-        setBranding(defaultBranding);
-      }
-      
-      const storedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-      if (storedLogo) {
-        setLogo(storedLogo);
-      }
+        const currentData = { ...branding, ...newBranding };
+        await setDoc(docRef, currentData, { merge: true });
+        // The onSnapshot listener will update the state automatically.
     } catch (error) {
-      console.error("Failed to load branding from localStorage", error);
-      setBranding(defaultBranding);
-    } finally {
-      setLoading(false);
+        console.error("Error updating branding:", error);
+        toast({ title: 'Error', description: 'Could not save branding settings.', variant: 'destructive' });
     }
-  }, []);
+  }, [branding, toast]);
+
+  const setLogoCallback = useCallback((newLogo: string | null) => {
+    updateBranding({ logo: newLogo });
+  }, [updateBranding]);
+
 
   useEffect(() => {
-    loadData();
-
-    const handleStorageChange = () => {
-        loadData();
-    };
-
-    window.addEventListener(BRANDING_STORAGE_EVENT, handleStorageChange);
-    // Also listen to the standard storage event for cross-tab sync
-    window.addEventListener('storage', (e) => {
-      if (e.key === BRANDING_STORAGE_KEY || e.key === LOGO_STORAGE_KEY) {
-        handleStorageChange();
-      }
-    });
-
-    return () => {
-      window.removeEventListener(BRANDING_STORAGE_EVENT, handleStorageChange);
-       window.removeEventListener('storage', (e) => {
-        if (e.key === BRANDING_STORAGE_KEY || e.key === LOGO_STORAGE_KEY) {
-          handleStorageChange();
-        }
-      });
-    };
-  }, [loadData]);
-
-  const updateBranding = useCallback((newBranding: Partial<BrandingSettings>) => {
-    setBranding(prev => {
-      const updated = { ...prev, ...newBranding };
-      localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(updated));
-      triggerStorageUpdate(); // Notify other components/tabs
-      return updated;
-    });
-  }, []);
-
-  const resetBranding = useCallback(() => {
-    localStorage.removeItem(BRANDING_STORAGE_KEY);
-    setBranding(defaultBranding);
-    triggerStorageUpdate();
-    toast({
-        title: "Branding Reset",
-        description: "Branding settings have been reset to their default values."
-    })
-  }, [toast]);
-  
-  const handleSetLogo = useCallback((newLogo: string | null) => {
-    if (newLogo) {
-      localStorage.setItem(LOGO_STORAGE_KEY, newLogo);
-    } else {
-      localStorage.removeItem(LOGO_STORAGE_KEY);
+    if (authLoading || !db) {
+        setLoading(false);
+        return;
     }
-    setLogo(newLogo);
-    triggerStorageUpdate();
-  }, []);
+    
+    setLoading(true);
+    const docRef = doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID);
+
+    const unsubscribe = onSnapshot(docRef, 
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data() as BrandingSettings;
+          setBranding(data);
+          setLogo(data.logo || null);
+        } else {
+          // If no settings exist in Firestore, initialize with defaults
+          setBranding(defaultBranding);
+          setLogo(null);
+          if(isAdmin) { // Only admin can create the initial doc
+             setDoc(docRef, defaultBranding).catch(e => console.error("Could not init branding", e));
+          }
+        }
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching branding settings:", error);
+        toast({ title: "Error", description: "Could not load branding data.", variant: "destructive" });
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [isAdmin, authLoading, toast]);
+
+
+  const resetBranding = useCallback(async () => {
+    if (!db) return;
+    try {
+        await setDoc(doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID), defaultBranding);
+        toast({ title: "Branding Reset", description: "Branding settings have been reset." });
+    } catch(e) {
+        toast({ title: 'Error', description: 'Could not reset branding.', variant: 'destructive' });
+    }
+  }, [toast]);
 
   return (
-    <BrandingContext.Provider value={{ branding, logo, loading, updateBranding, resetBranding, setLogo: handleSetLogo }}>
+    <BrandingContext.Provider value={{ branding, logo, loading, updateBranding, resetBranding, setLogo: setLogoCallback }}>
       {children}
     </BrandingContext.Provider>
   );
