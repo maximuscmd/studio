@@ -19,9 +19,8 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CameraDialog } from '@/components/camera-dialog';
-import { format, isValid } from 'date-fns';
 import type { Engineer, ContactPerson } from '@/lib/schema';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const fileToDataUri = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -118,7 +117,7 @@ export default function EditProfilePage() {
     },
   });
   
-  const { control, reset } = form;
+  const { control, reset, setValue } = form;
 
   const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
 
@@ -126,7 +125,7 @@ export default function EditProfilePage() {
     if (user) {
       reset({
         ...user,
-        dateOfBirth: user.dateOfBirth || null
+        dateOfBirth: user.dateOfBirth,
       });
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
@@ -197,6 +196,8 @@ export default function EditProfilePage() {
         }
         
         const updateData: Partial<Engineer | ContactPerson> = { ...data };
+        updateData.profilePhoto = profilePhotoPreview;
+        updateData.ktpPhoto = ktpPhotoPreview;
 
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
@@ -209,9 +210,7 @@ export default function EditProfilePage() {
             
             const updatedContact: ContactPerson = {
                  ...contact,
-                 ...updateData,
-                 profilePhoto: profilePhotoPreview,
-                 ktpPhoto: ktpPhotoPreview,
+                 ...updateData
             };
             
             const updatedContactPersons = client.contactPersons?.map(cp => 
@@ -304,7 +303,10 @@ export default function EditProfilePage() {
                                 </DialogTrigger>
                                 {profilePhotoPreview && (
                                 <DialogContent className="max-w-md">
-                                    <Image src={profilePhotoPreview} alt="Profile" width={400} height={400} className="rounded-md object-contain mx-auto"/>
+                                  <DialogHeader>
+                                    <DialogTitle>Profile Photo Preview</DialogTitle>
+                                  </DialogHeader>
+                                  <Image src={profilePhotoPreview} alt="Profile" width={400} height={400} className="rounded-md object-contain mx-auto"/>
                                 </DialogContent>
                                 )}
                               </Dialog>
@@ -330,6 +332,9 @@ export default function EditProfilePage() {
                                 </DialogTrigger>
                                 {ktpPhotoPreview && (
                                 <DialogContent className="max-w-xl">
+                                    <DialogHeader>
+                                      <DialogTitle>KTP Photo Preview</DialogTitle>
+                                    </DialogHeader>
                                     <Image src={ktpPhotoPreview} alt="KTP Preview" width={800} height={500} className="rounded-md object-contain mx-auto" />
                                 </DialogContent>
                                 )}
