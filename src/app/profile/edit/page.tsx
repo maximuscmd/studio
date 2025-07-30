@@ -220,7 +220,13 @@ export default function EditProfilePage() {
             await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
-            const updatedContact = { ...contact, ...updateData };
+            
+            // Critical Fix: Merge ALL existing contact data with the updateData
+            // This preserves fields not in the form, like profilePhoto and ktpPhoto
+            const updatedContact: ContactPerson = {
+                 ...contact,
+                 ...updateData
+            };
             
             const updatedContactPersons = client.contactPersons?.map(cp => 
                 cp.username === contact.username ? updatedContact : cp
@@ -283,7 +289,7 @@ export default function EditProfilePage() {
                     <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     
-                     <Controller
+                    <Controller
                         control={control}
                         name="dateOfBirth"
                         render={({ field: { onChange, value, ...rest } }) => {
