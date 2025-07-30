@@ -21,32 +21,23 @@ interface SignatureDialogProps {
   onClose: () => void;
   onSave: (signature: string) => Promise<void>;
   value?: string;
+  isSaving: boolean;
 }
 
-export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDialogProps) {
+export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving }: SignatureDialogProps) {
   const sigPadRef = useRef<SignatureCanvas>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const { toast } = useToast();
-
+  
   const handleClear = () => {
     sigPadRef.current?.clear();
   };
 
   const handleSave = async () => {
     if (sigPadRef.current && !isSaving) {
-      setIsSaving(true);
-      try {
-        const dataUrl = sigPadRef.current.isEmpty()
-          ? ''
-          : sigPadRef.current.toDataURL('image/png');
-        await onSave(dataUrl);
-        onClose(); // Close dialog only after successful save
-      } catch (error) {
-        toast({ title: "Save Failed", description: "Could not save the signature.", variant: "destructive"});
-        // Don't close the dialog on error, so user can retry.
-      } finally {
-        setIsSaving(false);
-      }
+      const dataUrl = sigPadRef.current.isEmpty()
+        ? ''
+        : sigPadRef.current.toDataURL('image/png');
+      await onSave(dataUrl);
+      // Let the parent component handle closing on success
     }
   };
 
@@ -102,3 +93,5 @@ export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDia
     </Dialog>
   );
 }
+
+    

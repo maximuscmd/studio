@@ -30,6 +30,7 @@ export default function ReportPreviewPage() {
   const { branding, loading: brandingLoading, logo } = useBranding();
   const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
   const [signatureState, setSignatureState] = useState<{ open: boolean, approvalIndex: number | null, type: 'engineer' | 'client' }>({ open: false, approvalIndex: null, type: 'engineer' });
+  const [isSaving, setIsSaving] = useState(false);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const fromEngineerId = searchParams.get('fromEngineer');
@@ -132,6 +133,8 @@ export default function ReportPreviewPage() {
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
     
+    setIsSaving(true);
+    
     const updateData: Partial<ReportFormData> = {};
     if (signatureState.type === 'engineer') {
       updateData.signature = signature;
@@ -144,10 +147,9 @@ export default function ReportPreviewPage() {
       updateData.approvals = newApprovals;
     } else {
       toast({ title: "Error", description: "Invalid signature state.", variant: "destructive" });
+      setIsSaving(false);
       return;
     }
-    
-    toast({ title: "Saving Signature...", description: "Please wait while we save your signature." });
     
     try {
       await updateReport(report.id, { ...updateData, updatedAt: new Date() });
@@ -155,6 +157,7 @@ export default function ReportPreviewPage() {
     } catch (error) {
       toast({ title: "Error", description: "Failed to save signature.", variant: "destructive" });
     } finally {
+      setIsSaving(false);
       setSignatureState({ ...signatureState, open: false });
     }
   };
@@ -322,7 +325,7 @@ export default function ReportPreviewPage() {
 
         return (
           <div className="pt-16">
-            <h3 className="font-semibold text-xl text-gray-800 mb-4">Signature Authorization</h3>
+            <h3 className="font-semibold text-xl text-gray-800 mb-4">Authorization</h3>
             <div className="text-sm mt-1 mb-2 text-gray-500 leading-tight">
                 <div>Report Code: {reportCodeText}</div>
                 <div>Date: {report.date ? format(safeDate(report.date), 'PPP') : 'N/A'}</div>
@@ -332,19 +335,21 @@ export default function ReportPreviewPage() {
             </p>
              <div className="flex flex-row justify-around items-start mt-16">
                 {firstEngineer && (
-                    <div className="flex flex-col items-center text-center text-sm w-1/3">
-                        <div className="flex flex-col items-center justify-center gap-2 mb-2">
-                             <h4 className="font-semibold text-black">Engineer Signature</h4>
-                            <div 
-                                className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative border-2 border-dashed rounded-md"
-                                onClick={() => canEngineerSign && !isSignedByClient && setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
-                            >
-                                {report.signature ? (
-                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                ) : (
-                                  <div className="text-xs text-muted-foreground italic">Signature required</div>
-                                )}
-                            </div>
+                    <div className="flex flex-col items-center text-center text-sm w-1/3 gap-2">
+                        <div className="flex items-center justify-center flex-col gap-2">
+                            <h4 className="font-semibold text-black">Engineer Signature</h4>
+                        </div>
+                        <div 
+                            className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative border-2 border-dashed rounded-md cursor-pointer"
+                            onClick={() => canEngineerSign && !isSignedByClient && setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
+                        >
+                            {report.signature ? (
+                                <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                            ) : (
+                              <div className="text-xs text-muted-foreground italic h-full w-full flex items-center justify-center border-2 border-dashed rounded-md">
+                                {canEngineerSign && !isSignedByClient ? 'Click to Sign' : 'Signature required'}
+                              </div>
+                            )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                             <p className="font-medium leading-none text-gray-900 pt-2">{(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}</p>
@@ -357,19 +362,19 @@ export default function ReportPreviewPage() {
                   const canClientSign = isClientPermittedToSign;
 
                   return (
-                    <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
-                         <div className="flex flex-col items-center justify-center gap-2 mb-2">
-                            <h4 className="font-semibold">Client</h4>
-                            <div 
-                                className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative border-2 border-dashed rounded-md"
-                                onClick={() => canClientSign && setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
-                            >
-                                {approval.signature ? (
-                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
-                                ) : (
-                                   <div className="text-xs text-muted-foreground italic text-center">Signature required by<br/>{approval.name || 'client'}</div>
-                                )}
-                            </div>
+                    <div key={index} className="flex flex-col items-center text-center text-sm w-1/3 gap-2">
+                        <h4 className="font-semibold">Client</h4>
+                        <div 
+                            className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative border-2 border-dashed rounded-md cursor-pointer"
+                            onClick={() => canClientSign && setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
+                        >
+                            {approval.signature ? (
+                                 <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                            ) : (
+                               <div className="text-xs text-muted-foreground italic h-full w-full flex items-center justify-center border-2 border-dashed rounded-md text-center">
+                                   {canClientSign ? 'Click to Sign' : `Signature required by ${approval.name || 'client'}`}
+                               </div>
+                            )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                             <p className="font-medium leading-none text-gray-900 pt-2">{approval.name || ' '}</p>
@@ -434,6 +439,7 @@ export default function ReportPreviewPage() {
         isOpen={signatureState.open}
         onClose={() => setSignatureState({ open: false, approvalIndex: null, type: 'engineer' })}
         onSave={handleSignatureSave}
+        isSaving={isSaving}
         value={
           signatureState.type === 'engineer'
             ? report?.signature
@@ -443,3 +449,5 @@ export default function ReportPreviewPage() {
     </>
   );
 }
+
+    
