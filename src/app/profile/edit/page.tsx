@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CameraDialog } from '@/components/camera-dialog';
 import { format, isValid } from 'date-fns';
 import type { Engineer, ContactPerson } from '@/lib/schema';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 const fileToDataUri = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -123,7 +124,10 @@ export default function EditProfilePage() {
 
   useEffect(() => {
     if (user) {
-      reset(user);
+      reset({
+        ...user,
+        dateOfBirth: user.dateOfBirth || null
+      });
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
     }
@@ -197,15 +201,6 @@ export default function EditProfilePage() {
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
         }
-
-        // Make sure dateOfBirth is null if empty string
-        if (updateData.dateOfBirth === '') {
-            updateData.dateOfBirth = null;
-        }
-
-        delete (updateData as any).currentPassword;
-        delete (updateData as any).newPassword;
-        delete (updateData as any).confirmPassword;
 
         if (isTechnician && authenticatedTechnician) {
             await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
@@ -301,9 +296,18 @@ export default function EditProfilePage() {
                        <div className="space-y-2">
                           <FormLabel>Profile Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
-                              <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
-                                  {profilePhotoPreview ? <Image src={profilePhotoPreview} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
-                              </div>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden cursor-pointer">
+                                      {profilePhotoPreview ? <Image src={profilePhotoPreview} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
+                                  </div>
+                                </DialogTrigger>
+                                {profilePhotoPreview && (
+                                <DialogContent className="max-w-md">
+                                    <Image src={profilePhotoPreview} alt="Profile" width={400} height={400} className="rounded-md object-contain mx-auto"/>
+                                </DialogContent>
+                                )}
+                              </Dialog>
                               <div className="flex flex-col gap-2">
                                   <Button type="button" variant="outline" onClick={() => setIsCameraDialogOpen(true)}>
                                       <Camera className="mr-2 h-4 w-4" /> Take Photo
@@ -318,9 +322,18 @@ export default function EditProfilePage() {
                        <div className="space-y-2">
                           <FormLabel>KTP Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
-                              <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden">
-                                  {ktpPhotoPreview ? <Image src={ktpPhotoPreview} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
-                              </div>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                    <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden cursor-pointer">
+                                        {ktpPhotoPreview ? <Image src={ktpPhotoPreview} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
+                                    </div>
+                                </DialogTrigger>
+                                {ktpPhotoPreview && (
+                                <DialogContent className="max-w-xl">
+                                    <Image src={ktpPhotoPreview} alt="KTP Preview" width={800} height={500} className="rounded-md object-contain mx-auto" />
+                                </DialogContent>
+                                )}
+                              </Dialog>
                               <Button type="button" variant="outline" onClick={() => ktpInputRef.current?.click()}>
                                   <Upload className="mr-2 h-4 w-4" /> Upload
                               </Button>
