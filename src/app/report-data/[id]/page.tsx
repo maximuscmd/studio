@@ -337,22 +337,24 @@ export default function ReportPreviewPage() {
                 {firstEngineer && (
                     <div className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Engineer</h4>
-                        <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
-                           {report.signature ? (
-                                <Image src={report.signature} alt="Engineer Signature" width={180} height={90} style={{objectFit: 'contain'}} />
-                            ) : (
-                              <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center">Signature required</div>
-                            )}
+                        <div className="flex flex-col items-center justify-center gap-2">
                             {canEngineerSign && !isSignedByClient && (
                                 <Button 
                                     variant="link" 
                                     size="sm"
-                                    className="h-auto p-0"
+                                    className="h-auto p-0 mb-1"
                                     onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
                                 >
                                   {report.signature ? 'Edit Signature' : 'Sign Here'}
                                 </Button>
                             )}
+                             <div className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative">
+                               {report.signature ? (
+                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                ) : (
+                                  <div className="text-xs text-muted-foreground italic h-full w-full flex items-center justify-center border-2 border-dashed rounded-md">Signature required</div>
+                                )}
+                            </div>
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                             <p className="font-medium leading-none text-gray-900 pt-2">{(firstEngineer.firstName + ' ' + (firstEngineer.lastName || '')).trim()}</p>
@@ -367,22 +369,24 @@ export default function ReportPreviewPage() {
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Client</h4>
-                        <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
-                            {approval.signature ? (
-                                 <Image src={approval.signature} alt={`Client Signature ${index + 1}`} width={180} height={90} style={{objectFit: 'contain'}} />
-                            ) : (
-                               <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center text-center">Signature required by<br/>{approval.name || 'client'}</div>
-                            )}
-                            {canClientSign && (
+                        <div className="flex flex-col items-center justify-center gap-2">
+                             {canClientSign && (
                                 <Button
                                   variant="link"
                                   size="sm"
-                                  className="h-auto p-0"
+                                  className="h-auto p-0 mb-1"
                                   onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
                                 >
                                   {approval.signature ? 'Edit Signature' : 'Sign Here'}
                                 </Button>
                             )}
+                            <div className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative">
+                                {approval.signature ? (
+                                     <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
+                                ) : (
+                                   <div className="text-xs text-muted-foreground italic h-full w-full flex items-center justify-center border-2 border-dashed rounded-md text-center">Signature required by<br/>{approval.name || 'client'}</div>
+                                )}
+                            </div>
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                             <p className="font-medium leading-none text-gray-900 pt-2">{approval.name || ' '}</p>

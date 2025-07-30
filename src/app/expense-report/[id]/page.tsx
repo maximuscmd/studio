@@ -420,23 +420,26 @@ export default function ExpenseReportPreviewPage() {
                         </div>
                         <div className="flex flex-row justify-start mt-8">
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
-                                    {report.engineerSignature ? (
-                                        <Image src={report.engineerSignature} alt="Engineer Signature" width={180} height={90} style={{objectFit: 'contain'}} />
-                                    ) : (
-                                        <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center">Signature required</div>
-                                    )}
-                                    {canEngineerSign && (
+                                 <h4 className="font-semibold mb-2">Engineer</h4>
+                                 <div className="flex flex-col items-center justify-center gap-2">
+                                     {canEngineerSign && (
                                         <Button 
                                             variant="link" 
                                             size="sm"
-                                            className="h-auto p-0"
+                                            className="h-auto p-0 mb-1"
                                             onClick={() => setIsSignatureDialogOpen(true)}
                                         >
                                             {report.engineerSignature ? 'Edit Signature' : 'Sign Here'}
                                         </Button>
                                     )}
-                                </div>
+                                    <div className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative">
+                                        {report.engineerSignature ? (
+                                            <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
+                                        ) : (
+                                            <div className="text-xs text-muted-foreground italic h-full w-full flex items-center justify-center border-2 border-dashed rounded-md">Signature required</div>
+                                        )}
+                                    </div>
+                                 </div>
                                 {engineer && (
                                     <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
                                         <p className="font-medium leading-none text-gray-900 pt-2">{engineer.firstName} {engineer.lastName || ''}</p>
