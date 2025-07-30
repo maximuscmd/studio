@@ -132,31 +132,33 @@ export default function ReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
-    setIsSavingSignature(true);
-    toast({
-      title: 'Saving Signature...',
-      description: 'Please wait while we save your signature.',
-    });
+    
+    const updateData: Partial<ReportFormData> = {};
+    if (signatureState.type === 'engineer') {
+      updateData.signature = signature;
+    } else if (signatureState.type === 'client' && signatureState.approvalIndex !== null) {
+      const newApprovals = [...(report.approvals || [])];
+      newApprovals[signatureState.approvalIndex] = {
+        ...newApprovals[signatureState.approvalIndex],
+        signature,
+      };
+      updateData.approvals = newApprovals;
+    } else {
+      toast({ title: "Error", description: "Invalid signature state.", variant: "destructive" });
+      return;
+    }
 
+    setIsSavingSignature(true);
+    toast({ title: "Saving Signature...", description: "Please wait while we save your signature." });
+    
     try {
-        if (signatureState.type === 'engineer') {
-            await updateReport(report.id, { signature, updatedAt: new Date() });
-        } else if (signatureState.type === 'client' && signatureState.approvalIndex !== null) {
-            const newApprovals = [...(report.approvals || [])];
-            newApprovals[signatureState.approvalIndex] = {
-                ...newApprovals[signatureState.approvalIndex],
-                signature,
-            };
-            await updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
-        } else {
-            throw new Error("Invalid signature state.");
-        }
-        toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-        setSignatureState({ ...signatureState, open: false });
+      await updateReport(report.id, { ...updateData, updatedAt: new Date() });
+      toast({ title: "Signature Saved", description: "Your signature has been successfully added to the report." });
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
+      toast({ title: "Error", description: "Failed to save signature.", variant: "destructive" });
     } finally {
-        setIsSavingSignature(false);
+      setIsSavingSignature(false);
+      setSignatureState({ ...signatureState, open: false });
     }
   };
 
@@ -335,31 +337,21 @@ export default function ReportPreviewPage() {
                 {firstEngineer && (
                     <div className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Engineer</h4>
-                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                        <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
                            {report.signature ? (
-                                <div className="relative w-full h-full flex items-center justify-center">
-                                    <Image src={report.signature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                    {canEngineerSign && !isSignedByClient && (
-                                        <Button 
-                                            variant="ghost" 
-                                            size="sm" 
-                                            className="absolute -top-4 right-0"
-                                            onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
-                                        >
-                                            Edit Signature
-                                        </Button>
-                                    )}
-                                </div>
-                            ) : canEngineerSign ? (
-                                <Button
-                                  variant="secondary"
-                                  onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
-                                >
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Sign Here
-                                </Button>
+                                <Image src={report.signature} alt="Engineer Signature" width={180} height={90} style={{objectFit: 'contain'}} />
                             ) : (
-                              <div className="text-xs text-muted-foreground italic">Signature required</div>
+                              <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center">Signature required</div>
+                            )}
+                            {canEngineerSign && !isSignedByClient && (
+                                <Button 
+                                    variant="link" 
+                                    size="sm"
+                                    className="h-auto p-0"
+                                    onClick={() => setSignatureState({ open: true, approvalIndex: null, type: 'engineer' })}
+                                >
+                                  {report.signature ? 'Edit Signature' : 'Sign Here'}
+                                </Button>
                             )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
@@ -375,21 +367,21 @@ export default function ReportPreviewPage() {
                   return (
                     <div key={index} className="flex flex-col items-center text-center text-sm w-1/3">
                         <h4 className="font-semibold mb-2">Client</h4>
-                        <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                        <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
                             {approval.signature ? (
-                                 <div className="relative w-full h-full flex items-center justify-center">
-                                    <Image src={approval.signature} alt={`Client Signature ${index + 1}`} fill style={{objectFit: 'contain'}} />
-                                </div>
-                            ) : canClientSign ? (
+                                 <Image src={approval.signature} alt={`Client Signature ${index + 1}`} width={180} height={90} style={{objectFit: 'contain'}} />
+                            ) : (
+                               <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center text-center">Signature required by<br/>{approval.name || 'client'}</div>
+                            )}
+                            {canClientSign && (
                                 <Button
-                                  variant="secondary"
+                                  variant="link"
+                                  size="sm"
+                                  className="h-auto p-0"
                                   onClick={() => setSignatureState({ open: true, approvalIndex: index, type: 'client' })}
                                 >
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Sign Here
+                                  {approval.signature ? 'Edit Signature' : 'Sign Here'}
                                 </Button>
-                            ) : (
-                              <div className="text-xs text-muted-foreground italic">Signature required by {approval.name || 'client'}</div>
                             )}
                         </div>
                         <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
@@ -455,14 +447,12 @@ export default function ReportPreviewPage() {
         isOpen={signatureState.open}
         onClose={() => setSignatureState({ open: false, approvalIndex: null, type: 'engineer' })}
         isSaving={isSavingSignature}
+        onSave={handleSignatureSave}
         value={
           signatureState.type === 'engineer'
-            ? report?.signature || ''
-            : signatureState.approvalIndex !== null
-            ? report?.approvals?.[signatureState.approvalIndex]?.signature || ''
-            : ''
+            ? report?.signature
+            : (signatureState.approvalIndex !== null ? report?.approvals?.[signatureState.approvalIndex]?.signature : undefined)
         }
-        onSave={handleSignatureSave}
     />
     </>
   );

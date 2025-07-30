@@ -6,7 +6,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { type ExpenseReport, type Transaction } from '@/lib/schema';
+import { type ExpenseReport, type Transaction, type ReportFormData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye, Edit } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -32,7 +32,7 @@ export default function ExpenseReportPreviewPage() {
   const { reports: expenseReports, loading: expenseLoading, updateReport } = useExpenseReports();
   const { clients, loading: clientsLoading } = useClients();
   const { engineers, loading: engineersLoading } = useEngineers();
-  const { authenticatedTechnician } = useAuth();
+  const { authenticatedTechnician, isAdmin } = useAuth();
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
@@ -220,19 +220,18 @@ export default function ExpenseReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
+
     setIsSavingSignature(true);
-    toast({
-      title: 'Saving Signature...',
-      description: 'Please wait while we save your signature.',
-    });
+    toast({ title: 'Saving Signature...', description: 'Please wait while we save your signature.' });
+    
     try {
       await updateReport(report.id, { engineerSignature: signature, updatedAt: new Date() });
       toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-      setIsSignatureDialogOpen(false);
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
     } finally {
       setIsSavingSignature(false);
+      setIsSignatureDialogOpen(false);
     }
   };
   
@@ -278,7 +277,9 @@ export default function ExpenseReportPreviewPage() {
     );
   }
 
-  const canEngineerSign = authenticatedTechnician?.id === report.ownerId;
+  const canEngineerSign = authenticatedTechnician?.id === report.ownerId || isAdmin;
+  const canEdit = isAdmin || authenticatedTechnician?.id === report.ownerId;
+
 
   return (
     <>
@@ -298,12 +299,14 @@ export default function ExpenseReportPreviewPage() {
                     {isSavingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     Save as PDF
                 </Button>
-                <Button asChild>
-                    <Link href={`/expense-report/${report.id}/edit`}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Edit
-                    </Link>
-                </Button>
+                {canEdit && (
+                    <Button asChild>
+                        <Link href={`/expense-report/${report.id}/edit`}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Edit
+                        </Link>
+                    </Button>
+                )}
             </div>
         </header>
 
@@ -417,32 +420,22 @@ export default function ExpenseReportPreviewPage() {
                         </div>
                         <div className="flex flex-row justify-start mt-8">
                             <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                <div className="relative w-48 h-24 mx-auto flex items-center justify-center p-2">
+                                <div className="w-48 h-24 mx-auto flex flex-col items-center justify-center p-2 gap-2">
                                     {report.engineerSignature ? (
-                                    <div className="relative w-full h-full flex items-center justify-center">
-                                        <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
-                                        {canEngineerSign && (
-                                            <Button 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                className="absolute -top-4 right-0"
-                                                onClick={() => setIsSignatureDialogOpen(true)}
-                                            >
-                                                Edit Signature
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : canEngineerSign ? (
-                                    <Button
-                                        variant="secondary"
-                                        onClick={() => setIsSignatureDialogOpen(true)}
-                                    >
-                                        <Edit className="mr-2 h-4 w-4" />
-                                        Sign Here
-                                    </Button>
-                                ) : (
-                                    <div className="text-xs text-muted-foreground italic">Signature required</div>
-                                )}
+                                        <Image src={report.engineerSignature} alt="Engineer Signature" width={180} height={90} style={{objectFit: 'contain'}} />
+                                    ) : (
+                                        <div className="text-xs text-muted-foreground italic h-full flex items-center justify-center">Signature required</div>
+                                    )}
+                                    {canEngineerSign && (
+                                        <Button 
+                                            variant="link" 
+                                            size="sm"
+                                            className="h-auto p-0"
+                                            onClick={() => setIsSignatureDialogOpen(true)}
+                                        >
+                                            {report.engineerSignature ? 'Edit Signature' : 'Sign Here'}
+                                        </Button>
+                                    )}
                                 </div>
                                 {engineer && (
                                     <div className="pt-2 text-center mt-2 border-t border-gray-400 w-full">
@@ -593,8 +586,8 @@ export default function ExpenseReportPreviewPage() {
         isOpen={isSignatureDialogOpen}
         onClose={() => setIsSignatureDialogOpen(false)}
         isSaving={isSavingSignature}
-        value={report.engineerSignature || ''}
         onSave={handleSignatureSave}
+        value={report.engineerSignature}
     />
     </>
   );
