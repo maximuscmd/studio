@@ -178,32 +178,39 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
 
-        const cleanData: any = {};
-        for (const key in data) {
-            const typedKey = key as keyof ProfileFormValues;
-            if (data[typedKey] !== undefined) {
-                cleanData[typedKey] = data[typedKey];
-            }
-        }
+        const cleanData: Partial<ProfileFormValues> = {};
+        // Explicitly map fields to avoid sending unwanted data like 'confirmPassword'
+        const fieldsToUpdate: (keyof ProfileFormValues)[] = [
+            'firstName', 'lastName', 'email', 'phone', 'domicile', 
+            'placeOfBirth', 'dateOfBirth', 'ktpPhoto', 'profilePhoto'
+        ];
         
-        if (!isValid(cleanData.dateOfBirth)) {
+        if (isTechnician) fieldsToUpdate.push('specialization');
+        if (isClient) fieldsToUpdate.push('occupation');
+
+        fieldsToUpdate.forEach(key => {
+            if (data[key] !== undefined) {
+                (cleanData as any)[key] = data[key];
+            }
+        });
+        
+        if (cleanData.dateOfBirth && !isValid(new Date(cleanData.dateOfBirth))) {
             cleanData.dateOfBirth = null;
         }
 
+        if (passwordChanged && data.newPassword) {
+            cleanData.securityCode = data.newPassword;
+        }
 
         if (isTechnician && authenticatedTechnician) {
-            const updateData: any = { ...cleanData };
-            if (!passwordChanged) delete updateData.securityCode;
-            else updateData.securityCode = data.newPassword;
-
-            await updateEngineer(authenticatedTechnician.id, updateData);
+            await updateEngineer(authenticatedTechnician.id, cleanData);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
             const updatedContact = {
                 ...contact,
                 ...cleanData,
-                securityCode: passwordChanged ? data.newPassword : contact.securityCode,
             };
+            
             const updatedContactPersons = client.contactPersons?.map(cp => 
                 cp.username === contact.username ? updatedContact : cp
             ) || [updatedContact];
