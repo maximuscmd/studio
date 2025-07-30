@@ -22,6 +22,16 @@ interface ExpenseReportContextType {
 
 const ExpenseReportContext = createContext<ExpenseReportContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
 export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<ExpenseReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,12 +53,12 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
           return {
             ...data,
             id: doc.id,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-            transactions: data.transactions?.map((t: any) => ({ ...t, date: (t.date as Timestamp)?.toDate() })) || [],
+            createdAt: safeToDate(data.createdAt),
+            updatedAt: safeToDate(data.updatedAt),
+            transactions: data.transactions?.map((t: any) => ({ ...t, date: safeToDate(t.date) })) || [],
           } as ExpenseReport;
         });
-        setReports(reportsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setReports(reportsData.sort((a,b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)));
         setLoading(false);
       },
       (error) => {

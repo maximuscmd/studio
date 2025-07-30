@@ -20,6 +20,16 @@ interface EngineerContextType {
 
 const EngineerContext = createContext<EngineerContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,8 +51,8 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
           return {
             ...data,
             id: doc.id,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+            createdAt: safeToDate(data.createdAt),
+            updatedAt: safeToDate(data.updatedAt),
           } as Engineer;
         });
         setEngineers(engineersData.sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));

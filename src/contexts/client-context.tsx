@@ -20,6 +20,17 @@ interface ClientContextType {
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
+
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,8 +53,8 @@ export function ClientProvider({ children }: { children: ReactNode }) {
           return {
             ...data,
             id: doc.id,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
+            createdAt: safeToDate(data.createdAt),
+            updatedAt: safeToDate(data.updatedAt),
           } as Client;
         });
         setClients(clientsData.sort((a, b) => a.name.localeCompare(b.name)));

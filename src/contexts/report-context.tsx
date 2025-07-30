@@ -21,6 +21,16 @@ interface ReportContextType {
 
 const ReportContext = createContext<ReportContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,13 +52,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
           return {
             ...data,
             id: doc.id,
-            date: (data.date as Timestamp)?.toDate(),
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-            updatedAt: (data.updatedAt as Timestamp)?.toDate(),
-            works: data.works?.map((w: any) => ({ ...w, date: (w.date as Timestamp)?.toDate() })) || [],
+            date: safeToDate(data.date),
+            createdAt: safeToDate(data.createdAt),
+            updatedAt: safeToDate(data.updatedAt),
+            works: data.works?.map((w: any) => ({ ...w, date: safeToDate(w.date) })) || [],
           } as Report;
         });
-        setReports(reportsData.sort((a,b) => b.date.getTime() - a.date.getTime()));
+        setReports(reportsData.sort((a,b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0)));
         setLoading(false);
       },
       (error) => {

@@ -20,6 +20,16 @@ interface FolderContextType {
 
 const FolderContext = createContext<FolderContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
 export function FolderProvider({ children }: { children: ReactNode }) {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +51,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
           return {
             ...data,
             id: doc.id,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            createdAt: safeToDate(data.createdAt),
           } as Folder;
         });
         setFolders(foldersData.sort((a,b) => a.name.localeCompare(b.name)));

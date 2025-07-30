@@ -46,6 +46,16 @@ interface RegistrationRequestContextType {
 
 const RegistrationRequestContext = createContext<RegistrationRequestContextType | undefined>(undefined);
 
+const safeToDate = (timestamp: any): Date | undefined => {
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
+  }
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  return undefined;
+};
+
 export function RegistrationRequestProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,10 +77,10 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
           return {
             ...data,
             id: doc.id,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            createdAt: safeToDate(data.createdAt),
           } as RegistrationRequest;
         });
-        setRequests(requestsData.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
+        setRequests(requestsData.sort((a,b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)));
         setLoading(false);
       },
       (error) => {
