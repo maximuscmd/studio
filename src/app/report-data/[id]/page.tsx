@@ -30,7 +30,6 @@ export default function ReportPreviewPage() {
   const { branding, loading: brandingLoading, logo } = useBranding();
   const { authenticatedClient, isAdmin, authenticatedTechnician } = useAuth();
   const [signatureState, setSignatureState] = useState<{ open: boolean, approvalIndex: number | null, type: 'engineer' | 'client' }>({ open: false, approvalIndex: null, type: 'engineer' });
-  const [isSavingSignature, setIsSavingSignature] = useState(false);
 
   const reportId = Array.isArray(params.id) ? params.id[0] : params.id;
   const fromEngineerId = searchParams.get('fromEngineer');
@@ -132,8 +131,12 @@ export default function ReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
-    setIsSavingSignature(true);
-    let updatePromise: Promise<void>;
+
+    const { dismiss } = toast({
+      title: 'Saving Signature...',
+      description: 'Please wait while we save your signature.',
+      duration: 999999, // Long duration, will be dismissed manually
+    });
 
     try {
         if (signatureState.type === 'engineer') {
@@ -148,12 +151,11 @@ export default function ReportPreviewPage() {
         } else {
             throw new Error("Invalid signature state.");
         }
+        dismiss();
         toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-        setSignatureState({ open: false, approvalIndex: null, type: 'engineer' });
     } catch (error) {
+      dismiss();
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
-    } finally {
-      setIsSavingSignature(false);
     }
   };
 
@@ -459,7 +461,6 @@ export default function ReportPreviewPage() {
             : ''
         }
         onSave={handleSignatureSave}
-        isSaving={isSavingSignature}
     />
     </>
   );

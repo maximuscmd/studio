@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
 import { Button } from './ui/button';
 import { Eraser, Loader2 } from 'lucide-react';
@@ -13,17 +14,19 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
 
 interface SignatureDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (signature: string) => Promise<void>;
   value?: string;
-  isSaving?: boolean;
 }
 
-export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = false }: SignatureDialogProps) {
+export function SignatureDialog({ isOpen, onClose, onSave, value }: SignatureDialogProps) {
   const sigPadRef = useRef<SignatureCanvas>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
   const handleClear = () => {
     sigPadRef.current?.clear();
@@ -31,11 +34,18 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = fal
 
   const handleSave = async () => {
     if (sigPadRef.current && !isSaving) {
-      if (sigPadRef.current.isEmpty()) {
-        await onSave('');
-      } else {
-        const dataUrl = sigPadRef.current.toDataURL('image/png');
+      setIsSaving(true);
+      try {
+        const dataUrl = sigPadRef.current.isEmpty()
+          ? ''
+          : sigPadRef.current.toDataURL('image/png');
         await onSave(dataUrl);
+        onClose(); // Close dialog only after successful save
+      } catch (error) {
+        toast({ title: "Save Failed", description: "Could not save the signature.", variant: "destructive"});
+        // Don't close the dialog on error, so user can retry.
+      } finally {
+        setIsSaving(false);
       }
     }
   };
@@ -79,11 +89,9 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = fal
               Clear
             </Button>
           <div className="flex gap-2 w-full sm:w-auto">
-            <DialogClose asChild>
-                <Button type="button" variant="secondary" className="flex-1 sm:flex-initial" disabled={isSaving}>
-                Cancel
-                </Button>
-            </DialogClose>
+            <Button type="button" variant="secondary" className="flex-1 sm:flex-initial" onClick={onClose} disabled={isSaving}>
+              Cancel
+            </Button>
             <Button onClick={handleSave} className="flex-1 sm:flex-initial" disabled={isSaving}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isSaving ? 'Saving...' : 'Save Signature'}

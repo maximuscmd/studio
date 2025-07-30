@@ -38,7 +38,6 @@ export default function ExpenseReportPreviewPage() {
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
-  const [isSavingSignature, setIsSavingSignature] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -220,15 +219,18 @@ export default function ExpenseReportPreviewPage() {
 
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
-    setIsSavingSignature(true);
+    const { dismiss } = toast({
+      title: 'Saving Signature...',
+      description: 'Please wait while we save your signature.',
+      duration: 999999, // Long duration, will be dismissed manually
+    });
     try {
       await updateReport(report.id, { engineerSignature: signature, updatedAt: new Date() });
+      dismiss();
       toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
-      setIsSignatureDialogOpen(false);
     } catch (error) {
+      dismiss();
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
-    } finally {
-      setIsSavingSignature(false);
     }
   };
   
@@ -590,7 +592,6 @@ export default function ExpenseReportPreviewPage() {
         onClose={() => setIsSignatureDialogOpen(false)}
         value={report.engineerSignature || ''}
         onSave={handleSignatureSave}
-        isSaving={isSavingSignature}
     />
     </>
   );
