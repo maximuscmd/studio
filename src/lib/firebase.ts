@@ -58,4 +58,5 @@ if (isConfigValid) {
   console.warn("Firebase configuration is missing. Please check your .env file. Firestore-related features will be disabled.");
 }
 
+// @ts-ignore
 export { db };
