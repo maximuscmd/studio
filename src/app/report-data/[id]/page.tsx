@@ -135,29 +135,25 @@ export default function ReportPreviewPage() {
     setIsSavingSignature(true);
     let updatePromise: Promise<void>;
 
-    if (signatureState.type === 'engineer') {
-      updatePromise = updateReport(report.id, { signature, updatedAt: new Date() });
-    } else if (signatureState.type === 'client' && signatureState.approvalIndex !== null) {
-      const newApprovals = [...(report.approvals || [])];
-      newApprovals[signatureState.approvalIndex] = {
-        ...newApprovals[signatureState.approvalIndex],
-        signature,
-      };
-      updatePromise = updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
-    } else {
-      setIsSavingSignature(false);
-      return;
-    }
-
     try {
-      await updatePromise;
-      toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+        if (signatureState.type === 'engineer') {
+            await updateReport(report.id, { signature, updatedAt: new Date() });
+        } else if (signatureState.type === 'client' && signatureState.approvalIndex !== null) {
+            const newApprovals = [...(report.approvals || [])];
+            newApprovals[signatureState.approvalIndex] = {
+                ...newApprovals[signatureState.approvalIndex],
+                signature,
+            };
+            await updateReport(report.id, { approvals: newApprovals, updatedAt: new Date() });
+        } else {
+            throw new Error("Invalid signature state.");
+        }
+        toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+        setSignatureState({ open: false, approvalIndex: null, type: 'engineer' });
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
     } finally {
       setIsSavingSignature(false);
-      setSignatureState({ open: false, approvalIndex: null, type: 'engineer' });
-      // The onSnapshot listener in the context will handle reloading the data.
     }
   };
 

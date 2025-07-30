@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -223,11 +224,11 @@ export default function ExpenseReportPreviewPage() {
     try {
       await updateReport(report.id, { engineerSignature: signature, updatedAt: new Date() });
       toast({ title: 'Signature Saved', description: 'Your signature has been successfully added to the report.' });
+      setIsSignatureDialogOpen(false);
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
     } finally {
       setIsSavingSignature(false);
-      setIsSignatureDialogOpen(false);
     }
   };
   

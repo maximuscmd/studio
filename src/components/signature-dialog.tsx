@@ -17,7 +17,7 @@ import {
 interface SignatureDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (signature: string) => void;
+  onSave: (signature: string) => Promise<void>;
   value?: string;
   isSaving?: boolean;
 }
@@ -29,23 +29,22 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = fal
     sigPadRef.current?.clear();
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (sigPadRef.current && !isSaving) {
       if (sigPadRef.current.isEmpty()) {
-        onSave(''); // Pass empty string if cleared
+        await onSave('');
       } else {
         const dataUrl = sigPadRef.current.toDataURL('image/png');
-        onSave(dataUrl);
+        await onSave(dataUrl);
       }
     }
   };
 
   useEffect(() => {
-    // Delay rendering of signature to ensure canvas is ready
     if (isOpen && sigPadRef.current) {
       setTimeout(() => {
         if (sigPadRef.current) {
-           sigPadRef.current.clear(); // Clear first
+           sigPadRef.current.clear();
            if(value) {
             sigPadRef.current.fromDataURL(value);
            }
