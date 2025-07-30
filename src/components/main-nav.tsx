@@ -18,6 +18,7 @@ import {
 import { Button } from './ui/button';
 import { Menu, UserCircle } from 'lucide-react';
 import { SyncStatusIndicator } from './sync-status-indicator';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 
 export function MainNav() {
@@ -62,13 +63,13 @@ export function MainNav() {
   }
 
   const getWelcomeInfo = () => {
-      if(isAdmin) return { name: "Admin", role: "Administrator" };
-      if(authenticatedTechnician) return { name: authenticatedTechnician.firstName, role: "Technician" };
-      if(authenticatedClient) return { name: authenticatedClient.contact.firstName, role: `Client - ${authenticatedClient.client.name}` };
-      return { name: 'Guest', role: ''};
+      if(isAdmin) return { name: "Admin", role: "Administrator", profilePhoto: null, initials: 'A' };
+      if(authenticatedTechnician) return { name: authenticatedTechnician.firstName, role: "Technician", profilePhoto: authenticatedTechnician.profilePhoto, initials: authenticatedTechnician.firstName?.[0] };
+      if(authenticatedClient) return { name: authenticatedClient.contact.firstName, role: `Client - ${authenticatedClient.client.name}`, profilePhoto: authenticatedClient.contact.profilePhoto, initials: authenticatedClient.contact.firstName?.[0] };
+      return { name: 'Guest', role: '', profilePhoto: null, initials: 'G'};
   }
 
-  const { name, role } = getWelcomeInfo();
+  const { name, role, profilePhoto, initials } = getWelcomeInfo();
 
   return (
     <div className="flex w-full items-center justify-between">
@@ -128,7 +129,10 @@ export function MainNav() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <UserCircle className="h-8 w-8" />
+                    <Avatar className="h-8 w-8">
+                       <AvatarImage src={profilePhoto || undefined} alt={name || 'User'} />
+                       <AvatarFallback>{initials?.toUpperCase()}</AvatarFallback>
+                    </Avatar>
                  </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
