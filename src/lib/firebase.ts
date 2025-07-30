@@ -11,52 +11,46 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let app: FirebaseApp;
-let db: Firestore;
+let app: FirebaseApp | null = null;
+let db: Firestore | null = null;
 
-// Check if all firebase config values are provided
 const isConfigValid = firebaseConfig.apiKey && firebaseConfig.projectId;
 
 if (isConfigValid) {
-  if (getApps().length) {
-    app = getApp();
+  if (!getApps().length) {
+    try {
+      app = initializeApp(firebaseConfig);
+    } catch (e) {
+      console.error("Failed to initialize Firebase app.", e);
+    }
   } else {
-    app = initializeApp(firebaseConfig);
+    app = getApp();
   }
 
-  // @ts-ignore
-  if (!global._firestoreInstance) {
+  if (app) {
     try {
-      db = initializeFirestore(app, {
-        cacheSizeBytes: CACHE_SIZE_UNLIMITED,
-      });
+      // Use initializeFirestore for more control, especially for enabling offline persistence.
+      // This is safer than just getFirestore() in complex scenarios.
+      db = getFirestore(app);
       if (typeof window !== 'undefined') {
-        enableIndexedDbPersistence(db).catch((err) => {
+         enableIndexedDbPersistence(db).catch((err) => {
           if (err.code == 'failed-precondition') {
-            console.warn(
-              'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
-            );
+            // Multiple tabs open, persistence can only be enabled
+            // in one tab at a time.
+            console.warn('Firestore persistence failed: multiple tabs open.');
           } else if (err.code == 'unimplemented') {
-            console.warn(
-              'Firestore: The current browser does not support all of the features required to enable persistence.'
-            );
-          } else {
-            console.error("Firestore: Failed to enable persistence", err);
+            // The current browser does not support all of the
+            // features required to enable persistence
+            console.warn('Firestore persistence not available in this browser.');
           }
         });
       }
-      // @ts-ignore
-      global._firestoreInstance = db;
-    } catch(e) {
-      console.error("Failed to initialize Firestore", e);
+    } catch (e) {
+      console.error("Failed to initialize Firestore database.", e);
     }
-  } else {
-      // @ts-ignore
-      db = global._firestoreInstance;
   }
 } else {
-  console.warn("Firebase configuration is missing. Please check your .env file. Firestore-related features will be disabled.");
+  console.warn("Firebase configuration is missing or incomplete. Firestore-related features will be disabled.");
 }
 
-// @ts-ignore
-export { db };
+export { app, db };

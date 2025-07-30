@@ -2,7 +2,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { onSnapshot, collection, getFirestore } from 'firebase/firestore';
+import { onSnapshot, collection } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 type SyncStatus = 'synced' | 'pending' | 'offline';
@@ -21,34 +21,35 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
   const [pendingWrites, setPendingWrites] = useState(0);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'onLine' in navigator) {
-        setStatus(navigator.onLine ? 'pending' : 'offline');
-
-        const handleOnline = () => setStatus(db ? 'pending' : 'offline');
-        const handleOffline = () => setStatus('offline');
-
-        window.addEventListener('online', handleOnline);
-        window.addEventListener('offline', handleOffline);
-        
-        // If db is not initialized, don't attempt to connect.
-        if (!db) {
-            setStatus('offline');
-            return;
-        }
-        
-        // This snapshot listener acts as a heartbeat to confirm connection to Firestore.
-        // We listen to a non-existent collection to minimize data transfer.
-        const unsubscribe = onSnapshot(collection(db, "__heartbeat__"), {
-            next: () => setStatus(p => (p === 'offline' ? p : 'pending')),
-            error: () => setStatus('offline'),
-        });
-        
-        return () => {
-            window.removeEventListener('online', handleOnline);
-            window.removeEventListener('offline', handleOffline);
-            unsubscribe();
-        };
+    const handleOnline = () => setStatus(db ? 'pending' : 'offline');
+    const handleOffline = () => setStatus('offline');
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    if (!navigator.onLine || !db) {
+      setStatus('offline');
     }
+
+    // If db is not initialized, don't attempt to connect.
+    if (!db) {
+      return () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
+    }
+    
+    // This snapshot listener acts as a heartbeat to confirm connection to Firestore.
+    const unsubscribe = onSnapshot(collection(db, "__heartbeat__"), {
+        next: () => setStatus(p => (p === 'offline' ? p : 'pending')),
+        error: () => setStatus('offline'),
+    });
+    
+    return () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+        unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
