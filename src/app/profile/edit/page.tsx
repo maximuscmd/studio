@@ -38,7 +38,7 @@ const profileSchemaBase = z.object({
   phone: z.string().optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.date().optional().nullable(),
+  dateOfBirth: z.string().optional().nullable(),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
   confirmPassword: z.string().optional(),
@@ -122,18 +122,12 @@ export default function EditProfilePage() {
   const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
 
   useEffect(() => {
-    if (authLoading) return;
-
     if (user) {
-      const userData = {
-        ...user,
-        dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
-      };
-      reset(userData);
+      reset(user);
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
     }
-  }, [user, authLoading, reset]);
+  }, [user, reset]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'ktpPhoto' | 'profilePhoto') => {
       const file = e.target.files?.[0];
@@ -144,11 +138,13 @@ export default function EditProfilePage() {
               if (fieldName === 'profilePhoto') setProfilePhotoPreview(dataUri);
               if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
 
+              const updateData = { [fieldName]: dataUri };
+
               if (isTechnician && authenticatedTechnician) {
-                  await updateEngineer(authenticatedTechnician.id, { [fieldName]: dataUri });
+                  await updateEngineer(authenticatedTechnician.id, updateData);
               } else if (isClient && authenticatedClient) {
                   const { client, contact } = authenticatedClient;
-                  const updatedContact = { ...contact, [fieldName]: dataUri, profilePhoto: fieldName === 'profilePhoto' ? dataUri : profilePhotoPreview, ktpPhoto: fieldName === 'ktpPhoto' ? dataUri : ktpPhotoPreview };
+                  const updatedContact = { ...contact, ...updateData };
                   const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
                   await updateClient(client.id, { contactPersons: updatedContactPersons });
               }
@@ -163,12 +159,13 @@ export default function EditProfilePage() {
   const handlePhotoFromCamera = async (dataUri: string) => {
     try {
         setProfilePhotoPreview(dataUri);
+        const updateData = { profilePhoto: dataUri };
 
         if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, { profilePhoto: dataUri });
+            await updateEngineer(authenticatedTechnician.id, updateData);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
-            const updatedContact = { ...contact, profilePhoto: dataUri, ktpPhoto: ktpPhotoPreview };
+            const updatedContact = { ...contact, ...updateData };
             const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
             await updateClient(client.id, { contactPersons: updatedContactPersons });
         }
@@ -195,10 +192,15 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
         
-        let updateData: Partial<Engineer | ContactPerson> = { ...data };
+        const updateData: Partial<Engineer | ContactPerson> = { ...data };
 
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
+        }
+
+        // Make sure dateOfBirth is null if empty string
+        if (updateData.dateOfBirth === '') {
+            updateData.dateOfBirth = null;
         }
 
         delete (updateData as any).currentPassword;
@@ -233,7 +235,7 @@ export default function EditProfilePage() {
             router.push('/');
         }
     } catch (error: any) {
-        toast({ title: 'Update Failed', description: error.message || 'An error occurred.', variant: 'destructive' });
+        toast({ title: 'Update Failed', description: error.message || 'An error occurred.', variant: "destructive" });
     } finally {
         setIsSubmitting(false);
     }
@@ -278,38 +280,22 @@ export default function EditProfilePage() {
                     <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     
-                    <Controller
-                        control={control}
-                        name="dateOfBirth"
-                        render={({ field: { onChange, value, ...rest } }) => {
-                            const dateValue = value && isValid(new Date(value)) ? format(new Date(value), 'yyyy-MM-dd') : '';
-                            return (
-                                <FormItem>
-                                    <FormLabel>Date of Birth (Optional)</FormLabel>
-                                    <FormControl>
-                                        <Input
-                                            type="date"
-                                            {...rest}
-                                            value={dateValue}
-                                            onChange={(e) => {
-                                                const dateString = e.target.value;
-                                                if (!dateString) {
-                                                    onChange(null);
-                                                    return;
-                                                }
-                                                const date = new Date(dateString + 'T00:00:00');
-                                                if (isValid(date)) {
-                                                    onChange(date);
-                                                } else {
-                                                    onChange(null);
-                                                }
-                                            }}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            );
-                        }}
+                    <FormField
+                      control={form.control}
+                      name="dateOfBirth"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date of Birth (Optional)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="date"
+                              {...field}
+                              value={field.value ?? ''}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
 
                        <div className="space-y-2">

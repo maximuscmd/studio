@@ -93,8 +93,12 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       const clientRef = doc(db, "clients", clientId);
+      const updateData = { ...clientData };
+      delete updateData.createdAt;
+      delete updateData.updatedAt;
+
       await updateDoc(clientRef, {
-        ...clientData,
+        ...updateData,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
