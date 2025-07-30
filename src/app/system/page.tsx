@@ -348,19 +348,21 @@ export default function SystemPage() {
                     <CardContent className="space-y-6">
                         <Alert variant="destructive">
                             <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Getting Permission Errors?</AlertTitle>
+                            <AlertTitle>Penting: Perbaiki Izin Firestore</AlertTitle>
                             <AlertDescription>
-                                If the app is failing to load data, it is likely due to your Firestore Security Rules. Go to your Firebase Console -&gt; Firestore Database -&gt; Rules and replace the content with the following to allow access for logged-in users:
+                                Jika Anda melihat error 'Missing or insufficient permissions', itu berarti Aturan Keamanan Firestore Anda perlu diperbarui. Buka Firebase Console Anda, navigasi ke **Firestore Database → Rules**, dan ganti semua aturan yang ada dengan yang berikut ini:
                                 <pre className="mt-2 p-2 bg-background/50 text-destructive-foreground rounded-md text-xs overflow-x-auto">
                                     {`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Allow read, write for any user that is signed in.
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
   }
 }`}
                                 </pre>
+                                 <p className="mt-2">Ini akan mengizinkan setiap pengguna yang telah login untuk membaca dan menulis data, yang diperlukan agar aplikasi ini berfungsi dengan benar.</p>
                             </AlertDescription>
                         </Alert>
                         <div className="space-y-4 rounded-lg border p-4">
@@ -497,7 +499,7 @@ service cloud.firestore {
                                 const totalCount = items.length;
                                 const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
                                 const isAllSelected = totalCount > 0 && selectedCount === totalCount;
-                                const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < itemCount;
 
                                 return (
                                 <AccordionItem value={categoryLabel} key={categoryLabel}>
@@ -548,5 +550,7 @@ service cloud.firestore {
         </main>
     );
 }
+
+    
 
     
