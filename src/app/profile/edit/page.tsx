@@ -124,10 +124,11 @@ export default function EditProfilePage() {
     if (authLoading) return;
 
     if (user) {
-      reset({
+      const userData = {
         ...user,
         dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
-      });
+      };
+      reset(userData);
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
     }
@@ -194,35 +195,24 @@ export default function EditProfilePage() {
             }
             passwordChanged = true;
         }
-
-        const updateData: Partial<ProfileFormValues> = {
-            firstName: data.firstName,
-            lastName: data.lastName,
-            email: data.email,
-            phone: data.phone,
-            domicile: data.domicile,
-            placeOfBirth: data.placeOfBirth,
-            dateOfBirth: data.dateOfBirth,
-        };
-
-        if (isTechnician) {
-            updateData.specialization = data.specialization;
-        }
-        if (isClient) {
-            updateData.occupation = data.occupation;
-        }
         
+        const updateData: Partial<ProfileFormValues> = { ...data };
+
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
         }
 
+        // Remove password fields from the final update object if they are not being changed
+        delete updateData.currentPassword;
+        delete updateData.newPassword;
+        delete updateData.confirmPassword;
+
+
         if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
+            await updateEngineer(authenticatedTechnician.id, { ...authenticatedTechnician, ...updateData } as Partial<Engineer>);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
             
-            // Critical Fix: Merge ALL existing contact data with the updateData
-            // This preserves fields not in the form, like profilePhoto and ktpPhoto
             const updatedContact: ContactPerson = {
                  ...contact,
                  ...updateData
@@ -281,13 +271,13 @@ export default function EditProfilePage() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    {isTechnician && <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
-                    {isClient && <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Occupation</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />}
-                    <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
+                    {isTechnician && <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem><FormLabel>Specialization</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />}
+                    {isClient && <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Occupation</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />}
+                    <FormField control={form.control} name="domicile" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Domicile (Optional)</FormLabel><FormControl><Input placeholder="e.g. Jakarta, Indonesia" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="placeOfBirth" render={({ field }) => (<FormItem><FormLabel>Place of Birth (Optional)</FormLabel><FormControl><Input placeholder="e.g. Surabaya" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     
                     <Controller
                         control={control}
@@ -303,7 +293,14 @@ export default function EditProfilePage() {
                                             {...rest}
                                             value={dateValue}
                                             onChange={(e) => {
-                                                const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
+                                                const dateString = e.target.value;
+                                                if (!dateString) {
+                                                    onChange(null);
+                                                    return;
+                                                }
+                                                // The input value is GMT, but we parse it as local time.
+                                                // Adding a 'T00:00:00' ensures consistent parsing across browsers.
+                                                const date = new Date(dateString + 'T00:00:00');
                                                 if (isValid(date)) {
                                                     onChange(date);
                                                 } else {
