@@ -166,14 +166,9 @@ export default function EditProfilePage() {
 
     try {
         if (data.newPassword) {
-            if (isTechnician) {
-                if (authenticatedTechnician?.securityCode !== data.currentPassword) {
-                    throw new Error("Current password does not match.");
-                }
-            } else if (isClient) {
-                 if (authenticatedClient?.contact.securityCode !== data.currentPassword) {
-                    throw new Error("Current password does not match.");
-                }
+            const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
+            if (user?.securityCode !== data.currentPassword) {
+                throw new Error("Current password does not match.");
             }
             passwordChanged = true;
         }
@@ -203,7 +198,10 @@ export default function EditProfilePage() {
         }
 
         if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, cleanData);
+            await updateEngineer(authenticatedTechnician.id, {
+                ...authenticatedTechnician,
+                ...cleanData
+            });
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
             const updatedContact = {
