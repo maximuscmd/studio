@@ -8,7 +8,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { type ExpenseReport, type Transaction, type ReportFormData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye, Edit } from 'lucide-react';
+import { ArrowLeft, Pencil, Building, User, Calendar, Save, Loader2, Download, FileText, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useExpenseReports } from '@/contexts/expense-report-context';
@@ -38,7 +38,6 @@ export default function ExpenseReportPreviewPage() {
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const { branding, loading: brandingLoading, logo } = useBranding();
-  const [isSavingSignature, setIsSavingSignature] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
 
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -221,7 +220,6 @@ export default function ExpenseReportPreviewPage() {
   const handleSignatureSave = async (signature: string) => {
     if (!report) return;
 
-    setIsSavingSignature(true);
     toast({ title: 'Saving Signature...', description: 'Please wait while we save your signature.' });
     
     try {
@@ -230,7 +228,6 @@ export default function ExpenseReportPreviewPage() {
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to save signature.', variant: 'destructive' });
     } finally {
-      setIsSavingSignature(false);
       setIsSignatureDialogOpen(false);
     }
   };
@@ -419,20 +416,13 @@ export default function ExpenseReportPreviewPage() {
                             </p>
                         </div>
                         <div className="flex flex-row justify-start mt-8">
-                            <div className="flex flex-col items-center text-center text-sm w-1/3">
-                                 <h4 className="font-semibold mb-2">Engineer</h4>
-                                 <div className="flex flex-col items-center justify-center gap-2">
-                                     {canEngineerSign && (
-                                        <Button 
-                                            variant="link" 
-                                            size="sm"
-                                            className="h-auto p-0 mb-1"
-                                            onClick={() => setIsSignatureDialogOpen(true)}
-                                        >
-                                            {report.engineerSignature ? 'Edit Signature' : 'Sign Here'}
-                                        </Button>
-                                    )}
-                                    <div className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative">
+                             <div className="flex flex-col items-center text-center text-sm w-1/3">
+                                <div className="flex flex-col items-center justify-center gap-2 mb-2">
+                                    <h4 className="font-semibold text-black">Engineer Signature</h4>
+                                    <div 
+                                        className="w-48 h-24 mx-auto flex items-center justify-center p-2 relative border-2 border-dashed rounded-md"
+                                        onClick={() => canEngineerSign && setIsSignatureDialogOpen(true)}
+                                    >
                                         {report.engineerSignature ? (
                                             <Image src={report.engineerSignature} alt="Engineer Signature" fill style={{objectFit: 'contain'}} />
                                         ) : (
@@ -588,7 +578,6 @@ export default function ExpenseReportPreviewPage() {
     <SignatureDialog
         isOpen={isSignatureDialogOpen}
         onClose={() => setIsSignatureDialogOpen(false)}
-        isSaving={isSavingSignature}
         onSave={handleSignatureSave}
         value={report.engineerSignature}
     />
