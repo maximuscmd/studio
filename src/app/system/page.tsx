@@ -35,6 +35,7 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const dataTypes = [
     { id: 'engineers', label: 'Engineers' },
@@ -345,6 +346,23 @@ export default function SystemPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
+                        <Alert variant="destructive">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertTitle>Getting Permission Errors?</AlertTitle>
+                            <AlertDescription>
+                                If the app is failing to load data, it is likely due to your Firestore Security Rules. Go to your Firebase Console -&gt; Firestore Database -&gt; Rules and replace the content with the following to allow access for logged-in users:
+                                <pre className="mt-2 p-2 bg-background/50 text-destructive-foreground rounded-md text-xs overflow-x-auto">
+                                    {`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}`}
+                                </pre>
+                            </AlertDescription>
+                        </Alert>
                         <div className="space-y-4 rounded-lg border p-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="font-semibold">Select data to clear:</h3>
@@ -530,3 +548,5 @@ export default function SystemPage() {
         </main>
     );
 }
+
+    
