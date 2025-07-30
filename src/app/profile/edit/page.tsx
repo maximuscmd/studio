@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -117,7 +116,7 @@ export default function EditProfilePage() {
     },
   });
   
-  const { control, setValue, getValues, watch } = form;
+  const { control, setValue, getValues, watch, reset } = form;
 
   const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
 
@@ -125,14 +124,14 @@ export default function EditProfilePage() {
     if (authLoading) return;
 
     if (user) {
-      form.reset({
+      reset({
         ...user,
         dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
       });
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
     }
-  }, [user, authLoading, form]);
+  }, [user, authLoading, reset]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'ktpPhoto' | 'profilePhoto') => {
       const file = e.target.files?.[0];
@@ -187,55 +186,47 @@ export default function EditProfilePage() {
 
     try {
         if (data.newPassword) {
+            if (!data.currentPassword) {
+                throw new Error("Current password is required to set a new one.");
+            }
             if (user?.securityCode !== data.currentPassword) {
                 throw new Error("Current password does not match.");
             }
             passwordChanged = true;
         }
 
-        const updateData: Partial<ProfileFormValues> = {};
-        
-        // Define which fields to check for updates
-        const fieldsToUpdate: (keyof ProfileFormValues)[] = [
-            'firstName', 'lastName', 'email', 'phone', 'domicile', 'placeOfBirth', 'dateOfBirth'
-        ];
-        if (isTechnician) fieldsToUpdate.push('specialization');
-        if (isClient) fieldsToUpdate.push('occupation');
+        const updateData: Partial<ProfileFormValues> = {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            email: data.email,
+            phone: data.phone,
+            domicile: data.domicile,
+            placeOfBirth: data.placeOfBirth,
+            dateOfBirth: data.dateOfBirth,
+        };
 
-        // Compare form data with original user data to build the update object
-        fieldsToUpdate.forEach(key => {
-            const formValue = getValues(key);
-            const userValue = (user as any)?.[key];
-            
-            // Special handling for dates
-            if (key === 'dateOfBirth') {
-                const formDate = formValue ? format(new Date(formValue), 'yyyy-MM-dd') : null;
-                const userDate = userValue ? format(new Date(userValue), 'yyyy-MM-dd') : null;
-                if (formDate !== userDate) {
-                    (updateData as any)[key] = formValue;
-                }
-            } else if (formValue !== userValue) {
-                (updateData as any)[key] = formValue;
-            }
-        });
+        if (isTechnician) {
+            updateData.specialization = data.specialization;
+        }
+        if (isClient) {
+            updateData.occupation = data.occupation;
+        }
         
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
         }
 
-        if (Object.keys(updateData).length > 0) {
-            if (isTechnician && authenticatedTechnician) {
-                await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
-            } else if (isClient && authenticatedClient) {
-                const { client, contact } = authenticatedClient;
-                const updatedContact = { ...contact, ...updateData };
-                
-                const updatedContactPersons = client.contactPersons?.map(cp => 
-                    cp.username === contact.username ? updatedContact : cp
-                ) || [updatedContact];
-                
-                await updateClient(client.id, { contactPersons: updatedContactPersons });
-            }
+        if (isTechnician && authenticatedTechnician) {
+            await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
+        } else if (isClient && authenticatedClient) {
+            const { client, contact } = authenticatedClient;
+            const updatedContact = { ...contact, ...updateData };
+            
+            const updatedContactPersons = client.contactPersons?.map(cp => 
+                cp.username === contact.username ? updatedContact : cp
+            ) || [updatedContact];
+            
+            await updateClient(client.id, { contactPersons: updatedContactPersons });
         }
         
         toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
