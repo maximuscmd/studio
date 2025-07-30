@@ -61,15 +61,21 @@ export function MainNav() {
   if (hideNav) {
       return null;
   }
+  
+  const isAuthenticated = isAdmin || authenticatedTechnician || authenticatedClient;
 
   const getWelcomeInfo = () => {
       if(isAdmin) return { name: "Admin", role: "Administrator", profilePhoto: null, initials: 'A' };
       if(authenticatedTechnician) return { name: authenticatedTechnician.firstName, role: "Technician", profilePhoto: authenticatedTechnician.profilePhoto, initials: authenticatedTechnician.firstName?.[0] };
       if(authenticatedClient) return { name: authenticatedClient.contact.firstName, role: `Client - ${authenticatedClient.client.name}`, profilePhoto: authenticatedClient.contact.profilePhoto, initials: authenticatedClient.contact.firstName?.[0] };
-      return { name: 'Guest', role: '', profilePhoto: null, initials: 'G'};
+      return { name: '', role: '', profilePhoto: null, initials: ''};
   }
 
   const { name, role, profilePhoto, initials } = getWelcomeInfo();
+  
+  if (!isAuthenticated) {
+    return null; // Don't render anything if no user is logged in
+  }
 
   return (
     <div className="flex w-full items-center justify-between">
