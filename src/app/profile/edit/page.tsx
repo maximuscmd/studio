@@ -19,7 +19,7 @@ import { useEngineers } from '@/contexts/engineer-context';
 import { useClients } from '@/contexts/client-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CameraDialog } from '@/components/camera-dialog';
-import { format, parse, isValid } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import type { Engineer, ContactPerson } from '@/lib/schema';
 
 const fileToDataUri = (file: File): Promise<string> => {
@@ -117,7 +117,7 @@ export default function EditProfilePage() {
     },
   });
   
-  const { control, setValue, getValues, watch, reset } = form;
+  const { control, reset } = form;
 
   const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
 
@@ -144,12 +144,11 @@ export default function EditProfilePage() {
               if (fieldName === 'profilePhoto') setProfilePhotoPreview(dataUri);
               if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
 
-              // Directly save to Firestore
               if (isTechnician && authenticatedTechnician) {
                   await updateEngineer(authenticatedTechnician.id, { [fieldName]: dataUri });
               } else if (isClient && authenticatedClient) {
                   const { client, contact } = authenticatedClient;
-                  const updatedContact = { ...contact, [fieldName]: dataUri };
+                  const updatedContact = { ...contact, [fieldName]: dataUri, profilePhoto: fieldName === 'profilePhoto' ? dataUri : profilePhotoPreview, ktpPhoto: fieldName === 'ktpPhoto' ? dataUri : ktpPhotoPreview };
                   const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
                   await updateClient(client.id, { contactPersons: updatedContactPersons });
               }
@@ -169,7 +168,7 @@ export default function EditProfilePage() {
             await updateEngineer(authenticatedTechnician.id, { profilePhoto: dataUri });
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
-            const updatedContact = { ...contact, profilePhoto: dataUri };
+            const updatedContact = { ...contact, profilePhoto: dataUri, ktpPhoto: ktpPhotoPreview };
             const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
             await updateClient(client.id, { contactPersons: updatedContactPersons });
         }
@@ -196,15 +195,15 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
         
-        const updateData: Partial<ProfileFormValues & {securityCode?: string}> = { ...data };
+        let updateData: Partial<Engineer | ContactPerson> = { ...data };
 
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
         }
 
-        delete updateData.currentPassword;
-        delete updateData.newPassword;
-        delete updateData.confirmPassword;
+        delete (updateData as any).currentPassword;
+        delete (updateData as any).newPassword;
+        delete (updateData as any).confirmPassword;
 
         if (isTechnician && authenticatedTechnician) {
             await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
@@ -298,8 +297,6 @@ export default function EditProfilePage() {
                                                     onChange(null);
                                                     return;
                                                 }
-                                                // The value is already in 'yyyy-MM-dd', which JS Date constructor can parse correctly
-                                                // Adding T00:00:00 avoids timezone issues.
                                                 const date = new Date(dateString + 'T00:00:00');
                                                 if (isValid(date)) {
                                                     onChange(date);
