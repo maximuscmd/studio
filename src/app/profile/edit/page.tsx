@@ -139,16 +139,16 @@ export default function EditProfilePage() {
       if (file) {
           try {
               const dataUri = await fileToDataUri(file);
-              const updateData = { [fieldName]: dataUri };
               
               if (fieldName === 'profilePhoto') setProfilePhotoPreview(dataUri);
               if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
 
+              // Directly save to Firestore
               if (isTechnician) {
-                  await updateEngineer(authenticatedTechnician!.id, updateData as Partial<Engineer>);
+                  await updateEngineer(authenticatedTechnician!.id, { [fieldName]: dataUri });
               } else if (isClient) {
                   const { client, contact } = authenticatedClient!;
-                  const updatedContact = { ...contact, ...updateData };
+                  const updatedContact = { ...contact, [fieldName]: dataUri };
                   const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
                   await updateClient(client.id, { contactPersons: updatedContactPersons });
               }
@@ -163,13 +163,13 @@ export default function EditProfilePage() {
   const handlePhotoFromCamera = async (dataUri: string) => {
     try {
         setProfilePhotoPreview(dataUri);
-        const updateData = { profilePhoto: dataUri };
 
+        // Directly save to Firestore
         if (isTechnician) {
-            await updateEngineer(authenticatedTechnician!.id, updateData);
+            await updateEngineer(authenticatedTechnician!.id, { profilePhoto: dataUri });
         } else if (isClient) {
             const { client, contact } = authenticatedClient!;
-            const updatedContact = { ...contact, ...updateData };
+            const updatedContact = { ...contact, profilePhoto: dataUri };
             const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
             await updateClient(client.id, { contactPersons: updatedContactPersons });
         }
@@ -193,35 +193,42 @@ export default function EditProfilePage() {
             passwordChanged = true;
         }
 
-        const cleanData: Partial<ProfileFormValues> = {};
+        const updateData: Partial<ProfileFormValues> = {};
+        
+        // Define which fields to check for updates
         const fieldsToUpdate: (keyof ProfileFormValues)[] = [
             'firstName', 'lastName', 'email', 'phone', 'domicile', 'placeOfBirth', 'dateOfBirth'
         ];
-        
         if (isTechnician) fieldsToUpdate.push('specialization');
         if (isClient) fieldsToUpdate.push('occupation');
 
+        // Compare form data with original user data to build the update object
         fieldsToUpdate.forEach(key => {
             const formValue = getValues(key);
-            if (formValue !== undefined && formValue !== (user as any)?.[key]) {
-                 (cleanData as any)[key] = formValue;
+            const userValue = (user as any)?.[key];
+            
+            // Special handling for dates
+            if (key === 'dateOfBirth') {
+                const formDate = formValue ? format(new Date(formValue), 'yyyy-MM-dd') : null;
+                const userDate = userValue ? format(new Date(userValue), 'yyyy-MM-dd') : null;
+                if (formDate !== userDate) {
+                    (updateData as any)[key] = formValue;
+                }
+            } else if (formValue !== userValue) {
+                (updateData as any)[key] = formValue;
             }
         });
         
-        if (cleanData.dateOfBirth && !isValid(new Date(cleanData.dateOfBirth))) {
-            cleanData.dateOfBirth = null;
-        }
-
         if (passwordChanged && data.newPassword) {
-            cleanData.securityCode = data.newPassword;
+            updateData.securityCode = data.newPassword;
         }
 
-        if (Object.keys(cleanData).length > 0) {
+        if (Object.keys(updateData).length > 0) {
             if (isTechnician && authenticatedTechnician) {
-                await updateEngineer(authenticatedTechnician.id, cleanData as Partial<Engineer>);
+                await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
             } else if (isClient && authenticatedClient) {
                 const { client, contact } = authenticatedClient;
-                const updatedContact = { ...contact, ...cleanData };
+                const updatedContact = { ...contact, ...updateData };
                 
                 const updatedContactPersons = client.contactPersons?.map(cp => 
                     cp.username === contact.username ? updatedContact : cp
@@ -297,14 +304,14 @@ export default function EditProfilePage() {
                                         <Input
                                             type="text"
                                             placeholder="e.g. 1990-12-31"
+                                            onFocus={(e) => e.target.type = 'date'}
+                                            onBlur={(e) => e.target.type = 'text'}
                                             {...rest}
                                             value={dateValue}
                                             onChange={(e) => {
-                                                if (e.target.value) {
-                                                    const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
-                                                    if (isValid(date)) {
-                                                        onChange(date);
-                                                    }
+                                                const date = parse(e.target.value, 'yyyy-MM-dd', new Date());
+                                                if (isValid(date)) {
+                                                    onChange(date);
                                                 } else {
                                                     onChange(null);
                                                 }
@@ -437,5 +444,3 @@ export default function EditProfilePage() {
     </>
   );
 }
-
-    
