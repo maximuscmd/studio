@@ -117,8 +117,15 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     setPendingWrites(prev => prev + 1);
     try {
       const engineerRef = doc(db, "engineers", engineerId);
+      
+      const updateData = { ...engineerData };
+      // Explicitly remove timestamp fields from the update object
+      // to prevent sending `undefined` to Firestore.
+      delete updateData.createdAt;
+      delete updateData.updatedAt;
+
       await updateDoc(engineerRef, {
-        ...engineerData,
+        ...updateData,
         updatedAt: serverTimestamp(),
       });
     } catch (error: any) {
