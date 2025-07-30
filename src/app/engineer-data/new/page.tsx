@@ -60,7 +60,20 @@ export default function NewEngineerPage() {
     setIsSubmitting(true);
     try {
       const fullUsername = `${data.username}@${branding.text || 'solna'}`;
-      await addEngineer({ ...data, username: fullUsername });
+      
+      const cleanedData = {
+        ...data,
+        username: fullUsername,
+        lastName: data.lastName || '',
+        companyName: data.companyName || '',
+        code: data.code || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        address: data.address || '',
+        specialization: data.specialization || '',
+      };
+
+      await addEngineer(cleanedData);
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,

@@ -81,7 +81,20 @@ export default function EditEngineerPage() {
     setIsSubmitting(true);
     try {
       const fullUsername = `${data.username}@${branding.text || 'solna'}`;
-      await updateEngineer(engineerId, { ...data, username: fullUsername });
+      
+      const cleanedData = {
+        ...data,
+        username: fullUsername,
+        lastName: data.lastName || '',
+        companyName: data.companyName || '',
+        code: data.code || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        address: data.address || '',
+        specialization: data.specialization || '',
+      };
+
+      await updateEngineer(engineerId, cleanedData);
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,

@@ -56,8 +56,13 @@ export default function NewClientPage() {
     setIsSubmitting(true);
     try {
       const filteredContacts = filterEmptyContactPersons(data.contactPersons);
+      
       const newClientData = {
-        ...data,
+        name: data.name,
+        code: data.code || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        address: data.address || '',
         contactPersons: filteredContacts.map(cp => ({
             ...cp,
             securityCode: cp.securityCode || 'solna1234'

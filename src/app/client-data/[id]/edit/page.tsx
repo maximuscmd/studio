@@ -23,6 +23,17 @@ type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '', securityCode: 'solna1234' };
 
+// Function to clean undefined values from an object
+const cleanUndefined = (obj: any) => {
+    const newObj: any = {};
+    for (const key in obj) {
+        if (obj[key] !== undefined) {
+            newObj[key] = obj[key];
+        }
+    }
+    return newObj;
+};
+
 export default function EditClientPage() {
   const router = useRouter();
   const params = useParams();
@@ -88,13 +99,24 @@ export default function EditClientPage() {
     if (!clientId) return;
     setIsSubmitting(true);
     try {
+      // Clean the main client data
+      const cleanedData = {
+        name: data.name,
+        code: data.code || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        address: data.address || '',
+      };
+
+      // Filter and clean contact persons
       const updatedData = { 
-        ...data, 
+        ...cleanedData, 
         contactPersons: filterEmptyContactPersons(data.contactPersons).map(cp => ({
             ...cp,
             securityCode: cp.securityCode || 'solna1234'
         })),
       };
+
       await updateClient(clientId, updatedData);
 
       toast({
