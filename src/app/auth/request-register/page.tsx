@@ -55,7 +55,8 @@ function TechnicianForm() {
     const onSubmit = async (data: TechnicianRequestValues) => {
         setIsSubmitting(true);
         try {
-            await addRequest({ ...data, type: 'technician' });
+            const fullUsername = `${data.username}@${branding.text || 'solna'}`;
+            await addRequest({ ...data, username: fullUsername, type: 'technician' });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',

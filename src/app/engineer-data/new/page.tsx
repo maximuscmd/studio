@@ -59,7 +59,8 @@ export default function NewEngineerPage() {
   const onSubmit = async (data: EngineerFormValues) => {
     setIsSubmitting(true);
     try {
-      await addEngineer(data);
+      const fullUsername = `${data.username}@${branding.text || 'solna'}`;
+      await addEngineer({ ...data, username: fullUsername });
       toast({
         title: 'Engineer Added',
         description: `${data.firstName} ${data.lastName || ''} has been successfully added.`,

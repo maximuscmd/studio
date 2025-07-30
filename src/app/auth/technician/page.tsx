@@ -54,7 +54,14 @@ export default function UnifiedLoginPage() {
         return;
     }
     setIsSubmitting(true);
-    const result = await login(data.username, data.password, engineers, clients);
+    
+    // Check if the input username already contains the '@' symbol.
+    // If not, it's likely a technician login, so we append the company name.
+    const fullUsername = data.username.includes('@') 
+        ? data.username 
+        : `${data.username}@${branding.text || 'solna'}`;
+
+    const result = await login(fullUsername, data.password, engineers, clients);
     
     if (result.success) {
       toast({

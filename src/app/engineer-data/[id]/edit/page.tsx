@@ -67,18 +67,10 @@ export default function EditEngineerPage() {
     }
     const engineer = engineers.find(e => e.id === engineerId);
     if (engineer) {
+      const baseUsername = engineer.username.split('@')[0];
       form.reset({
-        username: engineer.username || '',
-        firstName: engineer.firstName || '',
-        lastName: engineer.lastName || '',
-        companyName: engineer.companyName || '',
-        code: engineer.code || '',
-        email: engineer.email || '',
-        phone: engineer.phone || '',
-        address: engineer.address || '',
-        specialization: engineer.specialization || '',
-        securityCode: engineer.securityCode || '',
-        role: engineer.role || 'engineer',
+        ...engineer,
+        username: baseUsername,
       });
       setLoading(false);
     }
@@ -88,7 +80,8 @@ export default function EditEngineerPage() {
     if (!engineerId) return;
     setIsSubmitting(true);
     try {
-      await updateEngineer(engineerId, data);
+      const fullUsername = `${data.username}@${branding.text || 'solna'}`;
+      await updateEngineer(engineerId, { ...data, username: fullUsername });
       toast({
         title: 'Engineer Updated',
         description: `${data.firstName} ${data.lastName || ''} has been successfully updated.`,
