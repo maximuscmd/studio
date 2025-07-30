@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
+import { useAuth } from './auth-context';
 
 interface ExpenseReportContextType {
   reports: ExpenseReport[];
@@ -26,10 +27,10 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+  const { loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!db) {
-        console.warn("Firestore is not initialized. Skipping expense report data fetching.");
+    if (authLoading || !db) {
         setLoading(false);
         return;
     }
@@ -52,13 +53,13 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
       },
       (error) => {
         console.error("Error fetching expense reports: ", error);
-        toast({ title: "Error", description: "Could not load expense report data from Firestore.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not load expense report data. Check permissions.", variant: "destructive" });
         setLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, authLoading]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
     if (!db) throw new Error("Firestore is not initialized.");

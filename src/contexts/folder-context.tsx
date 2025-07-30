@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp, Timestamp, query, where, getDocs } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
+import { useAuth } from './auth-context';
 
 interface FolderContextType {
   folders: Folder[];
@@ -24,10 +25,10 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+  const { loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!db) {
-        console.warn("Firestore is not initialized. Skipping folder data fetching.");
+    if (authLoading || !db) {
         setLoading(false);
         return;
     }
@@ -48,13 +49,13 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       },
       (error) => {
         console.error("Error fetching folders: ", error);
-        toast({ title: "Error", description: "Could not load folder data from Firestore.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not load folder data. Check permissions.", variant: "destructive" });
         setLoading(false);
       }
     );
     
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, authLoading]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
     if (!db) throw new Error("Firestore is not initialized.");

@@ -3,8 +3,6 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import type { Engineer, Client, ContactPerson } from '@/lib/schema';
-import { useEngineers } from './engineer-context';
-import { useClients } from './client-context';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -30,7 +28,7 @@ interface AuthContextType {
   authenticatedClient: AuthenticatedClient | null;
   isAdmin: boolean;
   loading: boolean;
-  login: (username: string, password_or_code: string) => Promise<LoginResult>;
+  login: (username: string, password_or_code: string, engineers: Engineer[], clients: Client[]) => Promise<LoginResult>;
   logout: (isChangingPassword?: boolean) => void;
 }
 
@@ -41,8 +39,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authenticatedClient, setAuthenticatedClient] = useState<AuthenticatedClient | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { engineers, loading: engineersLoading } = useEngineers();
-  const { clients, loading: clientsLoading } = useClients();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -75,11 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(ADMIN_AUTH_KEY);
   };
   
-  const login = useCallback(async (username: string, passwordOrCode: string): Promise<LoginResult> => {
-    if (engineersLoading || clientsLoading) {
-      return { success: false, message: 'Authentication data is still loading. Please try again in a moment.' };
-    }
-    
+  const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
 
     if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
@@ -122,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return { success: false, message: 'User not found or password incorrect.' };
-  }, [engineers, clients, engineersLoading, clientsLoading]);
+  }, []);
 
   const logout = useCallback((isChangingPassword = false) => {
     clearAllAuth();

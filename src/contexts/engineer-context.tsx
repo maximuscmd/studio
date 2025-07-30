@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, Timestamp, getDocs } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
+import { useAuth } from './auth-context';
 
 interface EngineerContextType {
   engineers: Engineer[];
@@ -24,10 +25,10 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
+  const { loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!db) {
-        console.warn("Firestore is not initialized. Skipping engineer data fetching.");
+    if (authLoading || !db) {
         setLoading(false);
         return;
     }
@@ -49,13 +50,13 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
       }, 
       (error) => {
         console.error("Error fetching engineers: ", error);
-        toast({ title: "Error", description: "Could not load engineer data from Firestore.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not load engineer data. Check permissions.", variant: "destructive" });
         setLoading(false);
       }
     );
     
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, authLoading]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
     if (!db) throw new Error("Firestore is not initialized.");

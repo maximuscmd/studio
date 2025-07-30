@@ -37,29 +37,29 @@ export default function RootLayout({
       <body className="antialiased">
         <SyncStatusProvider>
           <BrandingProvider>
-            <ClientProvider>
-              <EngineerProvider>
+            <EngineerProvider>
+              <ClientProvider>
                 <AuthProvider>
                   <RegistrationRequestProvider>
-                      <ReportProvider>
-                        <ExpenseReportProvider>
-                              <div className="flex flex-col min-h-screen">
-                                <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                                  <div className="container flex h-16 items-center">
-                                    <MainNav />
-                                  </div>
-                                </header>
-                                <main className="flex-1">
-                                  {children}
-                                </main>
-                              </div>
-                              <Toaster />
-                        </ExpenseReportProvider>
-                      </ReportProvider>
+                    <ReportProvider>
+                      <ExpenseReportProvider>
+                        <div className="flex flex-col min-h-screen">
+                          <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                            <div className="container flex h-16 items-center">
+                              <MainNav />
+                            </div>
+                          </header>
+                          <main className="flex-1">
+                            {children}
+                          </main>
+                        </div>
+                        <Toaster />
+                      </ExpenseReportProvider>
+                    </ReportProvider>
                   </RegistrationRequestProvider>
                 </AuthProvider>
-              </EngineerProvider>
-            </ClientProvider>
+              </ClientProvider>
+            </EngineerProvider>
           </BrandingProvider>
         </SyncStatusProvider>
       </body>

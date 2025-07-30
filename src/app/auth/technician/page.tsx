@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useBranding } from '@/contexts/branding-context';
 import Image from 'next/image';
+import { useEngineers } from '@/contexts/engineer-context';
+import { useClients } from '@/contexts/client-context';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Please enter your username.'),
@@ -27,6 +29,8 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function UnifiedLoginPage() {
   const router = useRouter();
   const { login, isAdmin } = useAuth();
+  const { engineers, loading: engineersLoading } = useEngineers();
+  const { clients, loading: clientsLoading } = useClients();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -41,8 +45,16 @@ export default function UnifiedLoginPage() {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
+    if (engineersLoading || clientsLoading) {
+        toast({
+            title: 'Please wait',
+            description: 'Authentication data is still loading. Please try again in a moment.',
+            variant: 'destructive'
+        });
+        return;
+    }
     setIsSubmitting(true);
-    const result = await login(data.username, data.password);
+    const result = await login(data.username, data.password, engineers, clients);
     
     if (result.success) {
       toast({
@@ -149,8 +161,8 @@ export default function UnifiedLoginPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button type="submit" className="w-full" disabled={isSubmitting || engineersLoading || clientsLoading}>
+                  {(isSubmitting || engineersLoading || clientsLoading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {isSubmitting ? 'Logging in...' : 'Login'}
                 </Button>
               </form>
