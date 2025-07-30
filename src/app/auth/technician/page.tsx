@@ -55,11 +55,13 @@ export default function UnifiedLoginPage() {
     }
     setIsSubmitting(true);
     
+    const isSystemAdminLogin = data.username.toLowerCase() === 'admin';
+    
     // Check if the input username already contains the '@' symbol.
     // If not, it's likely a technician login, so we append the company name.
-    const fullUsername = data.username.includes('@') 
-        ? data.username 
-        : `${data.username}@${branding.text || 'solna'}`;
+    const fullUsername = isSystemAdminLogin || data.username.includes('@')
+      ? data.username
+      : `${data.username}@${branding.text || 'solna'}`;
 
     const result = await login(fullUsername, data.password, engineers, clients);
     
