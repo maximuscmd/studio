@@ -124,9 +124,9 @@ export default function EditProfilePage() {
     },
   });
 
-  const { control, watch, setValue } = form;
-  const ktpPhoto = watch('ktpPhoto');
-  const profilePhoto = watch('profilePhoto');
+  const { control, watch, setValue, getValues } = form;
+  const watchedKtpPhoto = watch('ktpPhoto');
+  const watchedProfilePhoto = watch('profilePhoto');
 
   useEffect(() => {
     if (authLoading) return; // Wait until auth state is confirmed
@@ -184,8 +184,9 @@ export default function EditProfilePage() {
         if (isClient) fieldsToUpdate.push('occupation');
 
         fieldsToUpdate.forEach(key => {
-            if (data[key] !== undefined) {
-                (cleanData as any)[key] = data[key];
+            const formValue = getValues(key);
+            if (formValue !== undefined) {
+                 (cleanData as any)[key] = formValue;
             }
         });
         
@@ -310,7 +311,7 @@ export default function EditProfilePage() {
                           <FormLabel>Profile Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center overflow-hidden">
-                                  {profilePhoto ? <Image src={profilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
+                                  {watchedProfilePhoto ? <Image src={watchedProfilePhoto} alt="Profile" width={96} height={96} className="object-cover" /> : <UserCog className="h-12 w-12 text-muted-foreground" />}
                               </div>
                               <div className="flex flex-col gap-2">
                                   <Button type="button" variant="outline" onClick={() => setIsCameraDialogOpen(true)}>
@@ -327,7 +328,7 @@ export default function EditProfilePage() {
                           <FormLabel>KTP Photo (Optional)</FormLabel>
                           <div className="flex items-center gap-4">
                               <div className="w-40 h-24 bg-muted rounded-md flex items-center justify-center overflow-hidden">
-                                  {ktpPhoto ? <Image src={ktpPhoto} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
+                                  {watchedKtpPhoto ? <Image src={watchedKtpPhoto} alt="KTP" width={160} height={96} className="object-contain" /> : <Camera className="h-12 w-12 text-muted-foreground" />}
                               </div>
                               <Button type="button" variant="outline" onClick={() => ktpInputRef.current?.click()}>
                                   <Upload className="mr-2 h-4 w-4" /> Upload
