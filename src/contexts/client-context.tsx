@@ -28,9 +28,16 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const { loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (authLoading || !db) {
-        setLoading(false);
-        return;
+    // Exit early if Firebase isn't configured or auth is still loading.
+    if (authLoading) {
+      setLoading(false);
+      return;
+    }
+    if (!db) {
+      console.warn("Firestore not available, skipping client fetch.");
+      setClients([]);
+      setLoading(false);
+      return;
     }
 
     setLoading(true);
