@@ -1,6 +1,6 @@
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -12,22 +12,28 @@ const firebaseConfig = {
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
 
-// Enable offline persistence
+// Initialize Firestore with offline persistence.
+// This approach is more robust and prevents re-initialization errors.
+const db = initializeFirestore(app, {
+  cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+});
+
 if (typeof window !== 'undefined') {
-  try {
-    enableIndexedDbPersistence(db)
-      .catch((err) => {
+    enableIndexedDbPersistence(db).catch((err) => {
         if (err.code == 'failed-precondition') {
-          console.warn("Multiple tabs open, persistence can only be enabled in one tab at a time.");
+            console.warn(
+                'Firestore: Multiple tabs open, persistence can only be enabled in one tab at a time.'
+            );
         } else if (err.code == 'unimplemented') {
-          console.warn("The current browser does not support all of the features required to enable persistence.");
+            console.warn(
+                'Firestore: The current browser does not support all of the features required to enable persistence.'
+            );
+        } else {
+            console.error("Firestore: Failed to enable persistence", err);
         }
-      });
-  } catch (error) {
-    console.error("Error enabling Firestore persistence:", error);
-  }
+    });
 }
+
 
 export { app, db };
