@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -144,10 +145,10 @@ export default function EditProfilePage() {
               if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
 
               // Directly save to Firestore
-              if (isTechnician) {
-                  await updateEngineer(authenticatedTechnician!.id, { [fieldName]: dataUri });
-              } else if (isClient) {
-                  const { client, contact } = authenticatedClient!;
+              if (isTechnician && authenticatedTechnician) {
+                  await updateEngineer(authenticatedTechnician.id, { [fieldName]: dataUri });
+              } else if (isClient && authenticatedClient) {
+                  const { client, contact } = authenticatedClient;
                   const updatedContact = { ...contact, [fieldName]: dataUri };
                   const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
                   await updateClient(client.id, { contactPersons: updatedContactPersons });
@@ -165,10 +166,10 @@ export default function EditProfilePage() {
         setProfilePhotoPreview(dataUri);
 
         // Directly save to Firestore
-        if (isTechnician) {
-            await updateEngineer(authenticatedTechnician!.id, { profilePhoto: dataUri });
-        } else if (isClient) {
-            const { client, contact } = authenticatedClient!;
+        if (isTechnician && authenticatedTechnician) {
+            await updateEngineer(authenticatedTechnician.id, { profilePhoto: dataUri });
+        } else if (isClient && authenticatedClient) {
+            const { client, contact } = authenticatedClient;
             const updatedContact = { ...contact, profilePhoto: dataUri };
             const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
             await updateClient(client.id, { contactPersons: updatedContactPersons });
@@ -207,15 +208,16 @@ export default function EditProfilePage() {
         delete updateData.newPassword;
         delete updateData.confirmPassword;
 
-
         if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, { ...authenticatedTechnician, ...updateData } as Partial<Engineer>);
+            await updateEngineer(authenticatedTechnician.id, updateData as Partial<Engineer>);
         } else if (isClient && authenticatedClient) {
             const { client, contact } = authenticatedClient;
             
             const updatedContact: ContactPerson = {
                  ...contact,
-                 ...updateData
+                 ...updateData,
+                 profilePhoto: profilePhotoPreview, // Ensure existing photos are preserved
+                 ktpPhoto: ktpPhotoPreview,
             };
             
             const updatedContactPersons = client.contactPersons?.map(cp => 
@@ -298,8 +300,6 @@ export default function EditProfilePage() {
                                                     onChange(null);
                                                     return;
                                                 }
-                                                // The input value is GMT, but we parse it as local time.
-                                                // Adding a 'T00:00:00' ensures consistent parsing across browsers.
                                                 const date = new Date(dateString + 'T00:00:00');
                                                 if (isValid(date)) {
                                                     onChange(date);
