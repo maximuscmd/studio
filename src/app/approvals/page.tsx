@@ -121,6 +121,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     };
 
     const processRejection = async () => {
+        if (!rejectedUser) return;
         setIsProcessing(true);
         try {
             await rejectRequest(request.id);
