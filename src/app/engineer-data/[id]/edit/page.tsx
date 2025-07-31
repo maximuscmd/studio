@@ -79,9 +79,9 @@ export default function EditEngineerPage() {
         address: engineer.address || '',
         specialization: engineer.specialization || '',
       });
-      setLoading(false);
     }
-  }, [engineerId, engineers, form, engineersLoading]);
+    setLoading(false);
+  }, [engineerId, engineers, engineersLoading, form]);
 
   const onSubmit = async (data: EngineerFormValues) => {
     if (!engineerId) return;
