@@ -36,29 +36,29 @@ export default function RootLayout({
         <SyncStatusProvider>
           <AuthProvider>
             <BrandingProvider>
-                <ClientProvider>
-                    <EngineerProvider>
-                        <RegistrationRequestProvider>
-                            <FolderProvider>
-                                <ReportProvider>
-                                    <ExpenseReportProvider>
-                                        <div className="flex flex-col min-h-screen">
-                                        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                                            <div className="container flex h-16 items-center">
-                                            <MainNav />
-                                            </div>
-                                        </header>
-                                        <main className="flex-1">
-                                            {children}
-                                        </main>
-                                        </div>
-                                        <Toaster />
-                                    </ExpenseReportProvider>
-                                </ReportProvider>
-                            </FolderProvider>
-                        </RegistrationRequestProvider>
-                    </EngineerProvider>
-                </ClientProvider>
+              <ClientProvider>
+                <EngineerProvider>
+                  <RegistrationRequestProvider>
+                    <FolderProvider>
+                      <ReportProvider>
+                        <ExpenseReportProvider>
+                          <div className="flex flex-col min-h-screen">
+                            <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                              <div className="container flex h-16 items-center">
+                                <MainNav />
+                              </div>
+                            </header>
+                            <main className="flex-1">
+                              {children}
+                            </main>
+                          </div>
+                          <Toaster />
+                        </ExpenseReportProvider>
+                      </ReportProvider>
+                    </FolderProvider>
+                  </RegistrationRequestProvider>
+                </EngineerProvider>
+              </ClientProvider>
             </BrandingProvider>
           </AuthProvider>
         </SyncStatusProvider>

@@ -5,9 +5,9 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, onSnapshot, collection, query, limit, getDocs } from 'firebase/firestore';
-import { useAuth } from './auth-context';
 
 const BRANDING_COLLECTION_NAME = 'clients'; 
+const TECHNICIAN_AUTH_KEY = 'auth-technician';
 
 export interface BrandingSettings {
   text: string;
@@ -43,9 +43,6 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const { toast } = useToast();
-  const { authenticatedTechnician, loading: authLoading } = useAuth();
-  
-  const loggedInOrganizationId = authenticatedTechnician?.organizationId;
 
   const updateBranding = useCallback(async (newBranding: Partial<BrandingSettings>) => {
     if (!db || !organizationId) return;
@@ -69,7 +66,17 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    let orgIdToFetch: string | null = loggedInOrganizationId;
+    let orgIdToFetch: string | null = null;
+    try {
+        const storedTechnician = sessionStorage.getItem(TECHNICIAN_AUTH_KEY);
+        if(storedTechnician){
+            const parsedTechnician = JSON.parse(storedTechnician);
+            orgIdToFetch = parsedTechnician?.organizationId;
+        }
+    } catch (e) {
+        console.error("Could not parse technician auth data", e);
+    }
+    
 
     const fetchBranding = async (id: string | null) => {
         if (!db || !id) {
@@ -112,33 +119,31 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         return unsubscribe;
     };
     
-    if (!authLoading) {
-      if (loggedInOrganizationId) {
-        fetchBranding(loggedInOrganizationId);
-      } else {
-        // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
-        const fetchFirstOrg = async () => {
-            if (!db) {
+    if (orgIdToFetch) {
+      fetchBranding(orgIdToFetch);
+    } else {
+      // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
+      const fetchFirstOrg = async () => {
+          if (!db) {
+            setLoading(false);
+            return;
+          }
+          const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
+          const querySnapshot = await getDocs(q);
+          if (!querySnapshot.empty) {
+              const firstOrgId = querySnapshot.docs[0].id;
+              fetchBranding(firstOrgId);
+          } else {
+              setBranding(defaultBranding);
+              setLogo(null);
+              setOrganizationId(null);
               setLoading(false);
-              return;
-            }
-            const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
-            const querySnapshot = await getDocs(q);
-            if (!querySnapshot.empty) {
-                const firstOrgId = querySnapshot.docs[0].id;
-                fetchBranding(firstOrgId);
-            } else {
-                setBranding(defaultBranding);
-                setLogo(null);
-                setOrganizationId(null);
-                setLoading(false);
-            }
-        };
-        fetchFirstOrg();
-      }
+          }
+      };
+      fetchFirstOrg();
     }
     
-  }, [loggedInOrganizationId, authLoading, toast]);
+  }, [toast]);
 
 
   const resetBranding = useCallback(async () => {
