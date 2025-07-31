@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X, Edit } from 'lucide-react';
+import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X, Edit, ChevronsUpDown } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -258,7 +258,7 @@ export default function EditExpenseReportPage() {
   const { authenticatedTechnician, isAdmin } = useAuth();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [openClientDialog, setOpenClientDialog] = useState(false);
+  const [openClientPopover, setOpenClientPopover] = useState(false);
   const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [isFormReady, setIsFormReady] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -315,7 +315,7 @@ export default function EditExpenseReportPage() {
         description: `The report "${data.title}" has been successfully updated.`,
         action: (
           <Button variant="outline" size="sm" asChild>
-            <Link href="/expense-report">
+            <Link href="/expense-report/overview">
               <Eye className="mr-2 h-4 w-4" />
               View List
             </Link>
@@ -411,42 +411,55 @@ export default function EditExpenseReportPage() {
                         </FormItem>
                     )}
                     />
-                    <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
-                    <DialogTrigger asChild>
-                            <FormItem>
-                            <FormLabel>Client (Optional)</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal">
-                                {selectedClient ? selectedClient.name : "Select Client"}
-                            </Button>
-                        </FormItem>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Select Client</DialogTitle>
-                        </DialogHeader>
-                        <Command>
-                            <CommandInput placeholder="Search client..." />
-                            <CommandList>
-                                <CommandEmpty>No client found.</CommandEmpty>
-                                <CommandGroup>
+                    <FormField
+                      control={form.control}
+                      name="clientId"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Client (Optional)</FormLabel>
+                           <Popover open={openClientPopover} onOpenChange={setOpenClientPopover}>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  role="combobox"
+                                  className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                >
+                                  {field.value ? clients.find((client) => client.id === field.value)?.name : "Select client"}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                               <Command>
+                                <CommandInput placeholder="Search client..." />
+                                <CommandList>
+                                  <CommandEmpty>No client found.</CommandEmpty>
+                                  <CommandGroup>
                                     {clients.map((client) => (
-                                    <CommandItem
-                                        key={client.id}
+                                      <CommandItem
                                         value={client.name}
+                                        key={client.id}
                                         onSelect={() => {
-                                            setValue('clientId', client.id);
-                                            setOpenClientDialog(false);
+                                          form.setValue("clientId", client.id);
+                                          setOpenClientPopover(false);
                                         }}
-                                    >
-                                        <Check className={cn("mr-2 h-4 w-4", selectedClientId === client.id ? "opacity-100" : "opacity-0")} />
+                                      >
+                                        <Check
+                                          className={cn("mr-2 h-4 w-4", client.id === field.value ? "opacity-100" : "opacity-0")}
+                                        />
                                         {client.name}
-                                    </CommandItem>
+                                      </CommandItem>
                                     ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </DialogContent>
-                    </Dialog>
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
                     <DialogTrigger asChild>
                             <FormItem>
@@ -569,3 +582,5 @@ export default function EditExpenseReportPage() {
     </>
   );
 }
+
+    
