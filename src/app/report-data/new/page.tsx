@@ -162,7 +162,7 @@ const compressImage = (file: File): Promise<string> => {
 const ActivityDialog = ({
   isOpen,
   onClose,
-  workForm,
+  workForm, 
   activityIndex,
 }: {
   isOpen: boolean;
@@ -921,7 +921,7 @@ export default function NewReportPage() {
                     <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                        <FormField
-                          control={control}
+                          control={form.control}
                           name="clientName"
                           render={({ field }) => (
                               <FormItem className="flex flex-col">
@@ -949,9 +949,9 @@ export default function NewReportPage() {
                                                             <CommandItem
                                                                 value={client.name}
                                                                 key={client.id}
-                                                                onSelect={() => {
-                                                                    form.setValue("clientName", client.name)
-                                                                    setIsClientPopoverOpen(false)
+                                                                onSelect={(currentValue) => {
+                                                                    form.setValue("clientName", currentValue === field.value ? "" : client.name);
+                                                                    setIsClientPopoverOpen(false);
                                                                 }}
                                                             >
                                                                 <Check
