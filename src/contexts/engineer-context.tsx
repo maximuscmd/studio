@@ -35,21 +35,15 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { authenticatedTechnician, loading: authLoading } = useAuth();
-
-  const organizationId = authenticatedTechnician?.organizationId;
-
+  const { isAdmin } = useAuth();
+  
   useEffect(() => {
-    if (authLoading || !db || !organizationId) {
-        setEngineers([]);
+    if (!db) {
         setLoading(false);
         return;
     }
     
-    setLoading(true);
-    const q = query(collection(db, "engineers"), where("organizationId", "==", organizationId));
-
-    const unsubscribe = onSnapshot(q, 
+    const unsubscribe = onSnapshot(collection(db, "engineers"), 
       (querySnapshot) => {
         const engineersData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -71,18 +65,15 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     );
     
     return () => unsubscribe();
-  }, [toast, authLoading, organizationId]);
+  }, [toast, isAdmin]);
 
   const addEngineer = useCallback(async (engineerData: Omit<Engineer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Engineer> => {
-    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
+    if (!db) throw new Error("Firestore is not initialized.");
     
-    const q = query(collection(db, "engineers"), 
-      where("username", "==", engineerData.username),
-      where("organizationId", "==", organizationId)
-    );
+    const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
-        toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use within your organization.`, variant: "destructive" });
+        toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use.`, variant: "destructive" });
         throw new Error("Username already taken");
     }
 
@@ -90,11 +81,10 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     try {
       const docRef = await addDoc(collection(db, "engineers"), {
         ...engineerData,
-        organizationId: organizationId,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      const newEngineer = { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date(), organizationId: organizationId };
+      const newEngineer = { ...engineerData, id: docRef.id, createdAt: new Date(), updatedAt: new Date() } as Engineer;
       return newEngineer;
     } catch (error: any) {
       console.error("Error adding engineer: ", error);
@@ -103,21 +93,18 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [toast, setPendingWrites, decrementPendingWrites, organizationId]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
 
   const updateEngineer = useCallback(async (engineerId: string, engineerData: Partial<Engineer>) => {
-    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
+    if (!db) throw new Error("Firestore is not initialized.");
     
     if (engineerData.username) {
-        const q = query(collection(db, "engineers"), 
-          where("username", "==", engineerData.username),
-          where("organizationId", "==", organizationId)
-        );
+        const q = query(collection(db, "engineers"), where("username", "==", engineerData.username));
         const querySnapshot = await getDocs(q);
         const isUsernameTaken = querySnapshot.docs.some(doc => doc.id !== engineerId);
         if (isUsernameTaken) {
-            toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use within your organization.`, variant: "destructive" });
+            toast({ title: "Username Taken", description: `The username "${engineerData.username}" is already in use.`, variant: "destructive" });
             throw new Error("Username already taken");
         }
     }
@@ -143,7 +130,7 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
     } finally {
         decrementPendingWrites();
     }
-  }, [toast, setPendingWrites, decrementPendingWrites, organizationId]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const deleteEngineer = useCallback(async (engineerId: string) => {
     if (!db) throw new Error("Firestore is not initialized.");

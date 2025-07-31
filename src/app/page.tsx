@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History, UserCog, AlertCircle, Building } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserPlus, History, UserCog, AlertCircle, Building } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -25,9 +25,10 @@ export default function DashboardPage() {
   const { requests, loading: requestsLoading } = useRegistrationRequests();
 
 
+  // This will be removed, but for now, it's a simple redirect guard
   useEffect(() => {
     if (!authLoading && !authenticatedTechnician && !isAdmin && !authenticatedClient) {
-      router.push('/portal');
+      router.push('/auth/technician');
     }
   }, [authLoading, authenticatedTechnician, isAdmin, authenticatedClient, router]);
 
@@ -106,7 +107,13 @@ export default function DashboardPage() {
       icon: <History className="w-8 h-8 text-primary" />,
     },
      {
-      title: "My Portal",
+      title: "Register User",
+      description: "Create a new user account.",
+      href: "/auth/register",
+      icon: <UserPlus className="w-8 h-8 text-primary" />,
+    },
+     {
+      title: "Login Portal",
       description: "Login page for all users.",
       href: "/portal",
       icon: <UserCircle className="w-8 h-8 text-primary" />,

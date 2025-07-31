@@ -31,7 +31,7 @@ function TechnicianForm() {
     const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { addRequest } = useRegistrationRequests();
-    const { branding, organizationId: brandingOrgId } = useBranding();
+    const { branding } = useBranding();
     
     const form = useForm<TechnicianRequestValues>({
         resolver: zodResolver(technicianRegistrationRequestSchema),
@@ -51,14 +51,10 @@ function TechnicianForm() {
     }, [branding.text, form]);
 
     const onSubmit = async (data: TechnicianRequestValues) => {
-        if (!brandingOrgId) {
-            toast({ title: 'Error', description: 'Cannot determine the target organization. Please contact support.', variant: 'destructive' });
-            return;
-        }
         setIsSubmitting(true);
         try {
             const fullUsername = `${data.username}@${branding.text || 'solna'}`;
-            await addRequest({ ...data, username: fullUsername, type: 'technician', organizationId: brandingOrgId });
+            await addRequest({ ...data, username: fullUsername, type: 'technician' });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',
@@ -151,7 +147,7 @@ function ClientContactForm() {
 
         try {
             const fullUsername = `${data.username}@${selectedClient.code || selectedClient.name.toLowerCase()}`;
-            await addRequest({ ...data, username: fullUsername, type: 'client', clientName: selectedClient.name, organizationId: selectedClient.organizationId });
+            await addRequest({ ...data, username: fullUsername, type: 'client', clientName: selectedClient.name });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',

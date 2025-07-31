@@ -16,7 +16,6 @@ const contactPersonSchema = z.object({
   dateOfBirth: z.string().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
-  organizationId: z.string().optional(), // Added for multi-tenancy
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
@@ -32,7 +31,6 @@ export const clientFormSchema = z.object({
 
 export type Client = z.infer<typeof clientFormSchema> & { 
   id: string;
-  organizationId?: string; // An organization IS a client for the system admin, but not for itself.
   createdAt?: Date | any;
   updatedAt?: Date | any;
 };
@@ -65,7 +63,6 @@ export const engineerRegistrationSchema = engineerFormSchema.extend({
 
 export type Engineer = z.infer<typeof engineerFormSchema> & { 
   id: string;
-  organizationId: string;
   createdAt?: Date | any;
   updatedAt?: Date | any;
 };
@@ -161,7 +158,6 @@ export type ReportFormData = ReportFormValues & {
 
 export type Report = ReportFormData & { 
   id: string;
-  organizationId: string;
   isArchived?: boolean;
   folderId?: string | null;
   ownerId?: string;
@@ -176,7 +172,6 @@ export type Folder = {
   name: string;
   createdAt: Date;
   parentId?: string | null;
-  organizationId: string;
 };
 
 export type Category = {
@@ -222,7 +217,6 @@ export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
 
 export type ExpenseReport = ExpenseReportFormValues & {
   id: string;
-  organizationId: string;
   createdAt: Date;
   updatedAt: Date;
   isArchived?: boolean;

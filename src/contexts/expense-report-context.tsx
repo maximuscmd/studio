@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { ExpenseReport, ExpenseReportFormValues } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 import { useAuth } from './auth-context';
 
@@ -37,21 +37,15 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { authenticatedTechnician, loading: authLoading } = useAuth();
-
-  const organizationId = authenticatedTechnician?.organizationId;
-
+  const { isAdmin } = useAuth();
+  
   useEffect(() => {
-    if (authLoading || !db || !organizationId) {
-        setReports([]);
+    if (!db) {
         setLoading(false);
         return;
     }
     
-    setLoading(true);
-    const q = query(collection(db, "expenseReports"), where("organizationId", "==", organizationId));
-
-    const unsubscribe = onSnapshot(q,
+    const unsubscribe = onSnapshot(collection(db, "expenseReports"),
       (querySnapshot) => {
         const reportsData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -74,15 +68,14 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     );
 
     return () => unsubscribe();
-  }, [toast, authLoading, organizationId]);
+  }, [toast, isAdmin]);
 
   const addReport = useCallback(async (reportData: ExpenseReportFormValues) => {
-    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "expenseReports"), {
         ...reportData,
-        organizationId,
         isArchived: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -94,7 +87,7 @@ export function ExpenseReportProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [toast, setPendingWrites, decrementPendingWrites, organizationId]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const updateReport = useCallback(async (reportId: string, reportData: Partial<ExpenseReport>) => {
     if (!db) throw new Error("Firestore is not initialized.");

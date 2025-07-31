@@ -40,7 +40,7 @@ export type RegistrationRequest = (TechnicianRequestData | ClientRequestData) & 
 interface RegistrationRequestContextType {
   requests: RegistrationRequest[];
   loading: boolean;
-  addRequest: (newRequestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => Promise<void>;
+  addRequest: (newRequestData: Omit<RegistrationRequest, 'id' | 'createdAt' | 'organizationId'>) => Promise<void>;
   approveRequest: (requestId: string) => Promise<void>;
   rejectRequest: (requestId: string) => Promise<void>;
 }
@@ -62,22 +62,15 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { authenticatedTechnician, loading: authLoading } = useAuth();
+  const { isAdmin } = useAuth();
   
-  const organizationId = authenticatedTechnician?.organizationId;
-
   useEffect(() => {
-    if (authLoading || !db || !organizationId) {
+    if (!db || !isAdmin) {
         setRequests([]);
         setLoading(false);
         return;
     }
-    
-    setLoading(true);
-    // Filter requests by the logged-in admin's organizationId
-    const q = query(collection(db, "registrationRequests"), where("organizationId", "==", organizationId));
-
-    const unsubscribe = onSnapshot(q,
+    const unsubscribe = onSnapshot(collection(db, "registrationRequests"),
       (querySnapshot) => {
         const requestsData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -97,12 +90,11 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
       }
     );
     return () => unsubscribe();
-  }, [toast, authLoading, organizationId]);
+  }, [toast, isAdmin]);
   
 
-  const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
+  const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt' | 'organizationId'>) => {
     if (!db) throw new Error("Firestore is not initialized.");
-    if (!requestData.organizationId) throw new Error("Organization ID is required for a registration request.");
     
     setPendingWrites(prev => prev + 1);
     try {

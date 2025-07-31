@@ -5,6 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, onSnapshot, collection, query, limit, getDocs } from 'firebase/firestore';
+import type { Engineer } from '@/lib/schema';
 
 const BRANDING_COLLECTION_NAME = 'clients'; 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
@@ -66,18 +67,20 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    let orgIdToFetch: string | null = null;
-    try {
-        const storedTechnician = sessionStorage.getItem(TECHNICIAN_AUTH_KEY);
-        if(storedTechnician){
-            const parsedTechnician = JSON.parse(storedTechnician);
-            orgIdToFetch = parsedTechnician?.organizationId;
+    let orgIdToFetch: string | null | undefined = null;
+    
+    if (typeof window !== 'undefined') {
+      try {
+        const storedTechnicianData = sessionStorage.getItem(TECHNICIAN_AUTH_KEY);
+        if (storedTechnicianData) {
+            const storedTechnician: Engineer = JSON.parse(storedTechnicianData);
+            orgIdToFetch = storedTechnician.organizationId;
         }
-    } catch (e) {
-        console.error("Could not parse technician auth data", e);
+      } catch (e) {
+        console.error("Could not parse technician data from session storage", e);
+      }
     }
     
-
     const fetchBranding = async (id: string | null) => {
         if (!db || !id) {
             setBranding(defaultBranding);
@@ -119,29 +122,29 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         return unsubscribe;
     };
     
-    if (orgIdToFetch) {
-      fetchBranding(orgIdToFetch);
-    } else {
-      // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
-      const fetchFirstOrg = async () => {
-          if (!db) {
-            setLoading(false);
-            return;
-          }
-          const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
-          const querySnapshot = await getDocs(q);
-          if (!querySnapshot.empty) {
-              const firstOrgId = querySnapshot.docs[0].id;
-              fetchBranding(firstOrgId);
-          } else {
-              setBranding(defaultBranding);
-              setLogo(null);
-              setOrganizationId(null);
+      if (orgIdToFetch) {
+        fetchBranding(orgIdToFetch);
+      } else {
+        // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
+        const fetchFirstOrg = async () => {
+            if (!db) {
               setLoading(false);
-          }
-      };
-      fetchFirstOrg();
-    }
+              return;
+            }
+            const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                const firstOrgId = querySnapshot.docs[0].id;
+                fetchBranding(firstOrgId);
+            } else {
+                setBranding(defaultBranding);
+                setLogo(null);
+                setOrganizationId(null);
+                setLoading(false);
+            }
+        };
+        fetchFirstOrg();
+      }
     
   }, [toast]);
 

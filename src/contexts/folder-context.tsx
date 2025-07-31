@@ -35,21 +35,15 @@ export function FolderProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { authenticatedTechnician, loading: authLoading } = useAuth();
-  
-  const organizationId = authenticatedTechnician?.organizationId;
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
-    if (authLoading || !db || !organizationId) {
-        setFolders([]);
-        setLoading(false);
-        return;
+    if (!db || !isAdmin) {
+      setLoading(false);
+      setFolders([]);
+      return;
     }
-    
-    setLoading(true);
-    const q = query(collection(db, "folders"), where("organizationId", "==", organizationId));
-
-    const unsubscribe = onSnapshot(q,
+    const unsubscribe = onSnapshot(collection(db, "folders"),
       (querySnapshot) => {
         const foldersData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -70,19 +64,18 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     );
     
     return () => unsubscribe();
-  }, [toast, authLoading, organizationId]);
+  }, [toast, isAdmin]);
 
   const addFolder = useCallback(async (name: string, parentId: string | null = null): Promise<Folder> => {
-    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
+    if (!db) throw new Error("Firestore is not initialized.");
     setPendingWrites(prev => prev + 1);
     try {
       const docRef = await addDoc(collection(db, "folders"), {
         name,
         parentId,
-        organizationId,
         createdAt: serverTimestamp(),
       });
-      return { id: docRef.id, name, parentId, createdAt: new Date(), organizationId };
+      return { id: docRef.id, name, parentId, createdAt: new Date() } as Folder;
     } catch (error) {
       console.error("Error adding folder: ", error);
       toast({ title: "Error", description: "Could not add new folder.", variant: "destructive" });
@@ -90,15 +83,14 @@ export function FolderProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [toast, setPendingWrites, decrementPendingWrites, organizationId]);
+  }, [toast, setPendingWrites, decrementPendingWrites]);
 
   const findOrCreateFolder = useCallback(async (name: string, parentId: string | null = null): Promise<string> => {
-    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
+    if (!db) throw new Error("Firestore is not initialized.");
     const q = query(
       collection(db, "folders"),
       where("name", "==", name),
-      where("parentId", "==", parentId),
-      where("organizationId", "==", organizationId)
+      where("parentId", "==", parentId)
     );
     const querySnapshot = await getDocs(q);
 
@@ -109,7 +101,7 @@ export function FolderProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Folder Created', description: `New archive folder "${name}" was created automatically.` });
       return newFolder.id;
     }
-  }, [addFolder, toast, organizationId]);
+  }, [addFolder, toast]);
 
   const deleteFolder = useCallback(async (folderId: string) => {
     if (!db) throw new Error("Firestore is not initialized.");
