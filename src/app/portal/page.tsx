@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBranding } from '@/contexts/branding-context';
-import { LogIn, UserPlus, ShieldPlus } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 
 export default function PortalPage() {
   const { branding, logo, loading: brandingLoading } = useBranding();
@@ -44,20 +44,12 @@ export default function PortalPage() {
                     Login
                 </Link>
             </Button>
-            <div className="grid grid-cols-2 gap-4">
-                <Button asChild variant="outline">
-                     <Link href="/auth/request-register">
-                        <UserPlus className="mr-2" />
-                        Register User
-                    </Link>
-                </Button>
-                 <Button asChild variant="outline">
-                     <Link href="/auth/request-admin">
-                        <ShieldPlus className="mr-2" />
-                        Register Admin
-                    </Link>
-                </Button>
-            </div>
+            <Button asChild variant="outline" className="w-full">
+                 <Link href="/auth/request-register">
+                    <UserPlus className="mr-2" />
+                    Register User
+                </Link>
+            </Button>
         </CardContent>
       </Card>
     </main>

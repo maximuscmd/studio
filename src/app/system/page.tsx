@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload, Settings, ShieldCheck } from 'lucide-react';
+import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,7 +35,6 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 
@@ -120,7 +119,7 @@ export default function SystemPage() {
         setSelectedItems(prev => {
             const newSet = new Set(prev[dataTypeId]);
             if (checked) {
-                newSet.add(id);
+                newSet.add(itemId);
             } else {
                 newSet.delete(itemId);
             }
@@ -324,23 +323,6 @@ export default function SystemPage() {
             </div>
 
             <div className="space-y-6 max-w-4xl">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" />Admin Approvals</CardTitle>
-                        <CardDescription>
-                            Approve new organization admins who have requested access to the system.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Button asChild>
-                            <Link href="/system/admin-approvals">
-                                <ShieldCheck className="mr-2 h-4 w-4" />
-                                Review Admin Requests
-                            </Link>
-                        </Button>
-                    </CardContent>
-                </Card>
-
                  <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5" />Backup Data</CardTitle>
