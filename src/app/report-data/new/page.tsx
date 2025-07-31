@@ -1063,7 +1063,7 @@ export default function NewReportPage() {
                         >
                           <div className="flex-1 truncate pr-4">
                             <p className="font-medium text-sm">
-                              Work on {format(work.date, 'PPP')} for{' '}
+                              Work on {work.date ? format(new Date(work.date), 'PPP') : 'Invalid Date'} for{' '}
                               {work.machineName || 'N/A'}
                             </p>
                             <p className="text-xs text-muted-foreground">
@@ -1245,17 +1245,14 @@ export default function NewReportPage() {
                                   >
                                     <PopoverTrigger asChild>
                                       <FormControl>
-                                        <div className="relative">
-                                          <Input
-                                            placeholder="Type or select a contact"
-                                            value={value || ''}
-                                            onChange={(e) =>
-                                              onChange(e.target.value)
-                                            }
-                                            className="pr-10"
-                                          />
-                                          <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                        </div>
+                                        <Button
+                                          variant="outline"
+                                          role="combobox"
+                                          className={cn("w-full justify-between", !value && "text-muted-foreground")}
+                                        >
+                                          {value || "Select a contact"}
+                                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
                                       </FormControl>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
@@ -1273,8 +1270,8 @@ export default function NewReportPage() {
                                               <CommandItem
                                                 value={`${
                                                   contact.firstName || ''
-                                                } ${contact.lastName || ''}`}
-                                                key={contactIndex}
+                                                } ${contact.lastName || ''}`.trim()}
+                                                key={contact.username || contactIndex}
                                                 onSelect={() => {
                                                   onChange(
                                                     `${
