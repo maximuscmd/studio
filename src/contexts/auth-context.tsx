@@ -78,13 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
     
-    // Auto-append domain for technicians if not present
-    let technicianUsername = username;
-    if (!username.includes('@') && branding.text) {
+    // Auto-append domain for technicians if not present, but exclude special 'admin' user.
+    let technicianUsername = username.toLowerCase();
+    if (!username.includes('@') && username.toLowerCase() !== 'admin' && branding.text) {
         technicianUsername = `${username.toLowerCase()}@${branding.text.toLowerCase()}`;
     }
 
     const technician = engineers.find(e => e.username && e.username.toLowerCase() === technicianUsername);
+    
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
         setAuthenticatedTechnician(technician);
