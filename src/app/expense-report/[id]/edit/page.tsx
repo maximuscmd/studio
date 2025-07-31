@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X, Edit, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Loader2, Eye, Check, PlusCircle, Trash2, CalendarIcon, Expand, X, Edit, ChevronsUpDown, User } from 'lucide-react';
 import { useClients } from '@/contexts/client-context';
 import { useEngineers } from '@/contexts/engineer-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -271,6 +271,7 @@ export default function EditExpenseReportPage() {
     defaultValues: {
       title: '',
       clientId: '',
+      ownerId: '',
       engineerSignature: '',
       transactions: [],
     }
@@ -408,6 +409,13 @@ export default function EditExpenseReportPage() {
                         </FormItem>
                     )}
                     />
+                    <FormItem>
+                        <FormLabel>Technician</FormLabel>
+                        <div className="flex items-center gap-2 p-3 bg-muted rounded-md">
+                           <User className="h-5 w-5 text-muted-foreground" />
+                           <span className="font-medium">{engineer ? `${engineer.firstName} ${engineer.lastName || ''}`.trim() : 'N/A'}</span>
+                        </div>
+                    </FormItem>
                     <FormField
                       control={form.control}
                       name="clientId"

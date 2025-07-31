@@ -208,9 +208,9 @@ export const expenseReportFormSchema = z.object({
   reportId: z.string().optional(),
   title: z.string().min(1, 'Report Title is required'),
   clientId: z.string().optional(),
+  ownerId: z.string().min(1, "A technician must be assigned to this report."),
   engineerSignature: z.string().optional(),
   transactions: z.array(transactionSchema).min(1, { message: 'At least one transaction is required' }),
-  ownerId: z.string().optional(),
 });
 export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
 
@@ -220,5 +220,4 @@ export type ExpenseReport = ExpenseReportFormValues & {
   updatedAt: Date;
   isArchived?: boolean;
   folderId?: string | null;
-  ownerId?: string;
 };

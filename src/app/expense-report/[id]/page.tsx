@@ -577,8 +577,8 @@ export default function ExpenseReportPreviewPage() {
         isOpen={isSignatureDialogOpen}
         onClose={() => setIsSignatureDialogOpen(false)}
         onSave={handleSignatureSave}
-        value={report.engineerSignature}
         isSaving={isSaving}
+        value={report.engineerSignature}
     />
     </>
   );
