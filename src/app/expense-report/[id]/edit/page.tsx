@@ -578,9 +578,8 @@ export default function EditExpenseReportPage() {
         onClose={() => setIsSignatureDialogOpen(false)}
         onSave={(sig) => setValue('engineerSignature', sig, { shouldValidate: true, shouldDirty: true })}
         value={signatureValue}
+        isSaving={false}
     />
     </>
   );
 }
-
-    

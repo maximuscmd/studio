@@ -19,12 +19,12 @@ import { useToast } from '@/hooks/use-toast';
 interface SignatureDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (signature: string) => Promise<void>;
+  onSave: (signature: string) => Promise<void> | void;
   value?: string;
-  isSaving: boolean;
+  isSaving?: boolean;
 }
 
-export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving }: SignatureDialogProps) {
+export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving = false }: SignatureDialogProps) {
   const sigPadRef = useRef<SignatureCanvas>(null);
   
   const handleClear = () => {
@@ -93,5 +93,3 @@ export function SignatureDialog({ isOpen, onClose, onSave, value, isSaving }: Si
     </Dialog>
   );
 }
-
-    
