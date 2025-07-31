@@ -739,7 +739,6 @@ export default function NewReportPage() {
     type: 'engineer',
   });
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
-  const [clientSearchValue, setClientSearchValue] = useState("");
   const [openApprovalPopovers, setOpenApprovalPopovers] = useState<Record<number, boolean>>({});
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [
@@ -804,11 +803,6 @@ export default function NewReportPage() {
       (c) => c.name.toLowerCase() === (clientName || '').toLowerCase()
     );
     setSelectedClient(client || null);
-    if(client) {
-      setClientSearchValue(client.name);
-    } else {
-      setClientSearchValue('');
-    }
   }, [clientName, clients]);
 
   const onSubmit = async (data: ReportFormValues) => {
@@ -863,16 +857,6 @@ export default function NewReportPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleClientSelect = () => {
-    const client = clients.find(c => c.name.toLowerCase() === clientSearchValue.toLowerCase());
-    if (client) {
-      setValue('clientName', client.name, { shouldValidate: true });
-    } else {
-       setValue('clientName', clientSearchValue, { shouldValidate: true });
-    }
-    setIsClientDialogOpen(false);
   };
   
   const handleSignatureSave = (newSignature: string) => {
@@ -943,46 +927,44 @@ export default function NewReportPage() {
                           render={({ field }) => (
                               <FormItem className="flex flex-col">
                                   <FormLabel>Company Name</FormLabel>
-                                  <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
-                                      <DialogTrigger asChild>
-                                          <Button variant="outline" className="w-full justify-start font-normal">
-                                              {field.value || "Select a client"}
-                                          </Button>
-                                      </DialogTrigger>
-                                      <DialogContent>
-                                          <DialogHeader>
-                                              <DialogTitle>Select Client</DialogTitle>
-                                          </DialogHeader>
-                                          <Command>
-                                              <CommandInput 
-                                                placeholder="Search or type client..."
-                                                value={clientSearchValue}
-                                                onValueChange={setClientSearchValue}
-                                              />
-                                              <CommandList>
-                                                  <CommandEmpty>No client found. Type to add a new one.</CommandEmpty>
-                                                  <CommandGroup>
-                                                      {clients.filter(c => c.name.toLowerCase().includes(clientSearchValue.toLowerCase())).map((client) => (
-                                                      <CommandItem
-                                                          key={client.id}
-                                                          value={client.name}
-                                                          onSelect={(currentValue) => {
-                                                              setClientSearchValue(currentValue === clientSearchValue ? "" : currentValue);
-                                                          }}
-                                                      >
-                                                          <Check className={cn("mr-2 h-4 w-4", clientSearchValue.toLowerCase() === client.name.toLowerCase() ? "opacity-100" : "opacity-0")} />
-                                                          {client.name}
-                                                      </CommandItem>
-                                                      ))}
-                                                  </CommandGroup>
-                                              </CommandList>
-                                          </Command>
-                                          <DialogFooter>
-                                            <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)}>Cancel</Button>
-                                            <Button onClick={handleClientSelect}>OK</Button>
-                                          </DialogFooter>
-                                      </DialogContent>
-                                  </Dialog>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                                >
+                                                    {field.value || "Select client"}
+                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search client..." />
+                                                <CommandList>
+                                                    <CommandEmpty>No client found.</CommandEmpty>
+                                                    <CommandGroup>
+                                                        {clients.map((client) => (
+                                                            <CommandItem
+                                                                value={client.name}
+                                                                key={client.id}
+                                                                onSelect={() => {
+                                                                    form.setValue("clientName", client.name)
+                                                                }}
+                                                            >
+                                                                <Check
+                                                                    className={cn("mr-2 h-4 w-4", client.name === field.value ? "opacity-100" : "opacity-0")}
+                                                                />
+                                                                {client.name}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
                                   <FormMessage />
                               </FormItem>
                           )}
