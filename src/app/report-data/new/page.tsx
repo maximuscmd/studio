@@ -82,7 +82,6 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
 
@@ -738,7 +737,7 @@ export default function NewReportPage() {
     open: false,
     type: 'engineer',
   });
-  const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
+  const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
   const [openApprovalPopovers, setOpenApprovalPopovers] = useState<Record<number, boolean>>({});
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [
@@ -927,7 +926,7 @@ export default function NewReportPage() {
                           render={({ field }) => (
                               <FormItem className="flex flex-col">
                                   <FormLabel>Company Name</FormLabel>
-                                    <Popover>
+                                    <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
                                         <PopoverTrigger asChild>
                                             <FormControl>
                                                 <Button
@@ -952,6 +951,7 @@ export default function NewReportPage() {
                                                                 key={client.id}
                                                                 onSelect={() => {
                                                                     form.setValue("clientName", client.name)
+                                                                    setIsClientPopoverOpen(false)
                                                                 }}
                                                             >
                                                                 <Check
