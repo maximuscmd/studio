@@ -103,14 +103,18 @@ function ClientContactRegisterForm() {
         },
     });
 
+    const selectedClientId = form.watch('clientId');
+    const selectedClient = clients.find(c => c.id === selectedClientId);
+
     const onSubmit = async (data: ClientContactFormValues) => {
         setIsSubmitting(true);
         try {
-            const client = clients.find(c => c.id === data.clientId);
-            if (!client) throw new Error("Client not found");
+            if (!selectedClient) throw new Error("Client not found");
+
+            const fullUsername = `${data.username}@${selectedClient.code || selectedClient.name.toLowerCase()}`;
 
             const newContact = {
-                username: data.username,
+                username: fullUsername,
                 firstName: data.firstName,
                 lastName: data.lastName,
                 email: data.email,
@@ -119,12 +123,12 @@ function ClientContactRegisterForm() {
                 securityCode: data.securityCode,
             };
 
-            const updatedContactPersons = [...(client.contactPersons || []), newContact];
-            await updateClient(client.id, { contactPersons: updatedContactPersons });
+            const updatedContactPersons = [...(selectedClient.contactPersons || []), newContact];
+            await updateClient(selectedClient.id, { contactPersons: updatedContactPersons });
 
             toast({
                 title: 'Registration Successful',
-                description: `Client contact ${data.username} has been created for ${client.name}.`,
+                description: `Client contact ${data.username} has been created for ${selectedClient.name}.`,
             });
             form.reset();
 
@@ -144,7 +148,31 @@ function ClientContactRegisterForm() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                  <FormField control={form.control} name="clientId" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Company</FormLabel><Popover open={openPopover} onOpenChange={setOpenPopover}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" disabled={clientsLoading} className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value ? clients.find((c) => c.id === field.value)?.name : 'Select Company'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search company..." /><CommandList><CommandEmpty>No company found.</CommandEmpty><CommandGroup>{clients.map((client) => (<CommandItem value={client.name} key={client.id} onSelect={() => { form.setValue('clientId', client.id); setOpenPopover(false);}}><Check className={cn('mr-2 h-4 w-4', client.id === field.value ? 'opacity-100' : 'opacity-0')} />{client.name}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="e.g. janedoe" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Username</FormLabel>
+                                <div className="relative">
+                                    <FormControl>
+                                        <Input
+                                            {...field}
+                                            type="text"
+                                            placeholder="e.g. janedoe"
+                                            className="pr-24"
+                                            disabled={!selectedClient}
+                                        />
+                                    </FormControl>
+                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                        @{selectedClient?.code || selectedClient?.name.toLowerCase() || '...'}
+                                    </div>
+                                </div>
+                                {!selectedClient && <FormDescription className="text-xs text-destructive">Select a company first.</FormDescription>}
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="e.g. Jane" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="e.g. Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Position / Occupation</FormLabel><FormControl><Input placeholder="e.g., Project Manager" {...field} /></FormControl><FormMessage /></FormItem>)} />

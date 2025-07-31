@@ -23,16 +23,6 @@ type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 const defaultContactPerson = { username: '', firstName: '', lastName: '', email: '', phone: '', address: '', occupation: '', securityCode: 'solna1234' };
 
-// Function to clean undefined values from an object
-const cleanUndefined = (obj: any) => {
-    const newObj: any = {};
-    for (const key in obj) {
-        if (obj[key] !== undefined) {
-            newObj[key] = obj[key];
-        }
-    }
-    return newObj;
-};
 
 export default function EditClientPage() {
   const router = useRouter();
@@ -55,11 +45,16 @@ export default function EditClientPage() {
       contactPersons: [],
     },
   });
+  
+  const { control, watch } = form;
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "contactPersons",
   });
+  
+  const clientCode = watch('code');
+  const clientName = watch('name');
 
   useEffect(() => {
     if (clientsLoading) {
@@ -75,14 +70,9 @@ export default function EditClientPage() {
           phone: client.phone || '',
           address: client.address || '',
           contactPersons: client.contactPersons?.length ? client.contactPersons.map(cp => ({
-            username: cp.username || '',
-            firstName: cp.firstName || '',
-            lastName: cp.lastName || '',
-            email: cp.email || '',
-            phone: cp.phone || '',
-            address: cp.address || '',
-            occupation: cp.occupation || '',
-            securityCode: cp.securityCode || '',
+            ...cp,
+            // Strip the company code from the username for editing
+            username: cp.username?.split('@')[0] || '',
           })) : [defaultContactPerson],
       });
     }
@@ -108,13 +98,17 @@ export default function EditClientPage() {
         address: data.address || '',
       };
 
-      // Filter and clean contact persons
+      // Filter and clean contact persons, and format the username
       const updatedData = { 
         ...cleanedData, 
-        contactPersons: filterEmptyContactPersons(data.contactPersons).map(cp => ({
+        contactPersons: filterEmptyContactPersons(data.contactPersons).map(cp => {
+          const fullUsername = cp.username ? `${cp.username}@${data.code || data.name.toLowerCase()}` : '';
+          return {
             ...cp,
+            username: fullUsername,
             securityCode: cp.securityCode || 'solna1234'
-        })),
+          };
+        }),
       };
 
       await updateClient(clientId, updatedData);
@@ -299,9 +293,19 @@ export default function EditClientPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. janedoe" {...field} />
-                          </FormControl>
+                           <div className="relative">
+                              <FormControl>
+                                  <Input
+                                      {...field}
+                                      type="text"
+                                      placeholder="e.g. janedoe"
+                                      className="pr-24"
+                                  />
+                              </FormControl>
+                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                  @{clientCode || clientName?.toLowerCase() || '...'}
+                              </div>
+                          </div>
                           <FormDescription>Username for client portal login.</FormDescription>
                           <FormMessage />
                         </FormItem>

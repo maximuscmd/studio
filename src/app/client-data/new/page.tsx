@@ -40,6 +40,8 @@ export default function NewClientPage() {
       contactPersons: [defaultContactPerson],
     },
   });
+  
+  const { control, watch } = form;
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -52,6 +54,9 @@ export default function NewClientPage() {
     return contactPersons.filter(p => p && typeof p.username === 'string' && p.username.trim() !== '');
   };
 
+  const clientCode = watch('code');
+  const clientName = watch('name');
+
   const onSubmit = async (data: ClientFormValues) => {
     setIsSubmitting(true);
     try {
@@ -63,10 +68,14 @@ export default function NewClientPage() {
         email: data.email || '',
         phone: data.phone || '',
         address: data.address || '',
-        contactPersons: filteredContacts.map(cp => ({
+        contactPersons: filteredContacts.map(cp => {
+          const fullUsername = cp.username ? `${cp.username}@${data.code || data.name.toLowerCase()}` : '';
+          return {
             ...cp,
+            username: fullUsername,
             securityCode: cp.securityCode || 'solna1234'
-        })),
+          };
+        }),
       };
       
       await addClient(newClientData);
@@ -224,9 +233,19 @@ export default function NewClientPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. janedoe" {...field} />
-                          </FormControl>
+                           <div className="relative">
+                              <FormControl>
+                                  <Input
+                                      {...field}
+                                      type="text"
+                                      placeholder="e.g. janedoe"
+                                      className="pr-24"
+                                  />
+                              </FormControl>
+                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                  @{clientCode || clientName?.toLowerCase() || '...'}
+                              </div>
+                          </div>
                           <FormDescription>Username for client portal login.</FormDescription>
                           <FormMessage />
                         </FormItem>
