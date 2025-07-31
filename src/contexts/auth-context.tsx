@@ -133,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!isChangingPassword) {
       toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
-      router.push('/auth/technician');
+      router.push('/portal');
     } else {
        router.push('/auth/technician');
     }

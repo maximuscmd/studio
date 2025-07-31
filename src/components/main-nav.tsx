@@ -65,11 +65,23 @@ export function MainNav() {
   const isAuthenticated = isAdmin || authenticatedTechnician || authenticatedClient;
 
   const getWelcomeInfo = () => {
-      if(isAdmin) return { name: "Admin", role: "Administrator", profilePhoto: null, initials: 'A' };
-      if(authenticatedTechnician) return { name: authenticatedTechnician.firstName, role: "Technician", profilePhoto: authenticatedTechnician.profilePhoto, initials: authenticatedTechnician.firstName?.[0] };
-      if(authenticatedClient) return { name: authenticatedClient.contact.firstName, role: `Client - ${authenticatedClient.client.name}`, profilePhoto: authenticatedClient.contact.profilePhoto, initials: authenticatedClient.contact.firstName?.[0] };
-      return { name: '', role: '', profilePhoto: null, initials: ''};
-  }
+    if (authenticatedTechnician) {
+        const name = authenticatedTechnician.firstName;
+        const role = authenticatedTechnician.role === 'admin' ? 'Admin' : 'Teknisi';
+        const profilePhoto = authenticatedTechnician.profilePhoto;
+        const initials = name?.[0];
+        return { name, role, profilePhoto, initials };
+    }
+    if (authenticatedClient) {
+        const name = authenticatedClient.contact.firstName;
+        const role = `Client - ${authenticatedClient.client.name}`;
+        const profilePhoto = authenticatedClient.contact.profilePhoto;
+        const initials = name?.[0];
+        return { name, role, profilePhoto, initials };
+    }
+    return { name: '', role: '', profilePhoto: null, initials: '' };
+};
+
 
   const { name, role, profilePhoto, initials } = getWelcomeInfo();
   
