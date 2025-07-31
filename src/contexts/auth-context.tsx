@@ -74,9 +74,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
 
+    // System admin login, distinct from technician admin role
     if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+        // A placeholder technician object for the system admin
+        const systemAdminUser: Engineer = {
+            id: 'system-admin',
+            username: 'admin',
+            firstName: 'System',
+            lastName: 'Admin',
+            role: 'admin',
+            securityCode: ''
+        };
+        setAuthenticatedTechnician(systemAdminUser);
+        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(systemAdminUser));
         return { success: true, name: 'Admin' };
     }
 

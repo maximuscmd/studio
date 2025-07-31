@@ -67,7 +67,7 @@ export default function DashboardPage() {
   };
 
 
-  const adminFeatures = [
+  const adminFeaturesBase = [
     {
       title: "Client Data",
       description: "Manage your client information.",
@@ -111,13 +111,26 @@ export default function DashboardPage() {
       href: "/auth/technician",
       icon: <UserCircle className="w-8 h-8 text-primary" />,
     },
-     {
-      title: "System",
-      description: "Manage system settings and data.",
-      href: "/system",
-      icon: <Server className="w-8 h-8 text-primary" />,
-    },
   ];
+
+  const systemAdminFeature = {
+    title: "System",
+    description: "Manage system settings and data.",
+    href: "/system",
+    icon: <Server className="w-8 h-8 text-primary" />,
+  };
+  
+  const getAdminFeatures = () => {
+    let features = [...adminFeaturesBase];
+    // Check if the logged-in user is the specific system admin 'admin'
+    if (authenticatedTechnician?.username === 'admin@solna' || authenticatedTechnician?.username === 'admin') {
+      features.push(systemAdminFeature);
+    }
+    return features;
+  };
+  
+  const adminFeatures = getAdminFeatures();
+
 
   const technicianFeatures = [
     profileFeature,
