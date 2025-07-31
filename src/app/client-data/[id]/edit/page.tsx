@@ -42,6 +42,7 @@ export default function EditClientPage() {
       email: '',
       phone: '',
       address: '',
+      sector: '',
       contactPersons: [],
     },
   });
@@ -69,6 +70,7 @@ export default function EditClientPage() {
           email: client.email || '',
           phone: client.phone || '',
           address: client.address || '',
+          sector: client.sector || '',
           contactPersons: client.contactPersons?.length ? client.contactPersons.map(cp => ({
             ...cp,
             // Strip the company code from the username for editing
@@ -96,6 +98,7 @@ export default function EditClientPage() {
         email: data.email || '',
         phone: data.phone || '',
         address: data.address || '',
+        sector: data.sector || '',
       };
 
       // Filter and clean contact persons, and format the username
@@ -216,6 +219,19 @@ export default function EditClientPage() {
                       <FormLabel>Code (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. ACME-001" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="sector"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Sector (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. General Contractor, IT Services" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

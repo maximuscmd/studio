@@ -37,6 +37,7 @@ export default function NewClientPage() {
       email: '',
       phone: '',
       address: '',
+      sector: '',
       contactPersons: [defaultContactPerson],
     },
   });
@@ -68,6 +69,7 @@ export default function NewClientPage() {
         email: data.email || '',
         phone: data.phone || '',
         address: data.address || '',
+        sector: data.sector || '',
         contactPersons: filteredContacts.map(cp => ({
             username: cp.username ? `${cp.username}@${data.code || data.name.toLowerCase()}` : '',
             securityCode: cp.securityCode || 'solna1234',
@@ -158,6 +160,19 @@ export default function NewClientPage() {
                       <FormLabel>Code (Optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. ACME-001" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="sector"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Sector (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. General Contractor, IT Services" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

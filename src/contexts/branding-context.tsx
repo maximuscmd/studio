@@ -7,7 +7,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, onSnapshot, collection, query, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from './auth-context';
 
-const BRANDING_COLLECTION_NAME = 'organizations'; 
+const BRANDING_COLLECTION_NAME = 'clients'; 
 
 export interface BrandingSettings {
   text: string;
@@ -51,7 +51,12 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     if (!db || !organizationId) return;
     const docRef = doc(db, BRANDING_COLLECTION_NAME, organizationId);
     try {
-        await setDoc(docRef, newBranding, { merge: true });
+        const updateData: Partial<BrandingSettings> & { name?: string } = { ...newBranding };
+        if (newBranding.text) {
+          updateData.name = newBranding.text;
+        }
+
+        await setDoc(docRef, updateData, { merge: true });
     } catch (error) {
         console.error("Error updating branding:", error);
         toast({ title: 'Error', description: 'Could not save branding settings.', variant: 'destructive' });
@@ -83,7 +88,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
             if (docSnap.exists()) {
               const data = docSnap.data();
               const settings: BrandingSettings = {
-                  text: data.text || defaultBranding.text,
+                  text: data.name || defaultBranding.text, // Use name as the branding text
                   color: data.color || defaultBranding.color,
                   fontSize: data.fontSize || defaultBranding.fontSize,
                   fontFamily: data.fontFamily || defaultBranding.fontFamily,

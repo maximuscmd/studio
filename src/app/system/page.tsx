@@ -36,10 +36,12 @@ import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 const dataTypes = [
     { id: 'engineers', label: 'Engineers' },
-    { id: 'clients', label: 'Clients' },
+    { id: 'clients', label: 'Clients & Organizations' },
     { id: 'jobReports', label: 'Job Reports' },
     { id: 'expenseReports', label: 'Expense Reports' },
     { id: 'folders', label: 'Folders' },
@@ -59,6 +61,9 @@ export default function SystemPage() {
     const [backupFileName, setBackupFileName] = useState('');
     const { toast } = useToast();
     const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const router = useRouter();
+    const { authenticatedTechnician, loading: authLoading } = useAuth();
+
 
     const [isRestorePreviewOpen, setIsRestorePreviewOpen] = useState(false);
     const [backupPreviewData, setBackupPreviewData] = useState<BackupData | null>(null);
@@ -74,6 +79,12 @@ export default function SystemPage() {
     const { folders, loading: foldersLoading, deleteFolder } = useFolders();
     const { requests, loading: requestsLoading, rejectRequest } = useRegistrationRequests();
     const { engineers, loading: engineersLoading, deleteEngineers } = useEngineers();
+    
+    useEffect(() => {
+        if (!authLoading && authenticatedTechnician?.username !== 'admin') {
+            router.push('/');
+        }
+    }, [authenticatedTechnician, authLoading, router]);
     
     const dataSources = useMemo(() => ({
         engineers,
@@ -109,7 +120,7 @@ export default function SystemPage() {
         setSelectedItems(prev => {
             const newSet = new Set(prev[dataTypeId]);
             if (checked) {
-                newSet.add(itemId);
+                newSet.add(id);
             } else {
                 newSet.delete(itemId);
             }
@@ -287,6 +298,14 @@ export default function SystemPage() {
     const getItemName = (key: string, data: any): string => {
         if (Array.isArray(data) && data.length > 0) return `${data.length} items`;
         return key;
+    }
+
+    if (authLoading || (!authLoading && authenticatedTechnician?.username !== 'admin')) {
+        return (
+            <main className="flex min-h-screen flex-col items-center justify-center p-24">
+                <Loader2 className="h-16 w-16 animate-spin" />
+            </main>
+        );
     }
 
 
@@ -497,7 +516,7 @@ export default function SystemPage() {
                                 const totalCount = items.length;
                                 const selectedCount = items.filter(item => selectedRestoreItems[item.key]).length;
                                 const isAllSelected = totalCount > 0 && selectedCount === totalCount;
-                                const isPartiallySelected = selectedCount > 0 && selectedCount < itemCount;
+                                const isPartiallySelected = selectedCount > 0 && selectedCount < totalCount;
 
                                 return (
                                 <AccordionItem value={categoryLabel} key={categoryLabel}>

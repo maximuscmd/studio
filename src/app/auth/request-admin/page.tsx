@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, ShieldPlus } from 'lucide-react';
@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 
 const adminRequestSchema = z.object({
   companyName: z.string().min(2, "Company name is required."),
+  companySector: z.string().min(2, "Company sector/field is required."),
   adminName: z.string().min(2, "Your full name is required."),
   adminEmail: z.string().email("Please enter a valid email address."),
   adminPhone: z.string().min(5, "A valid phone number is required."),
@@ -34,6 +35,7 @@ export default function RequestAdminPage() {
         resolver: zodResolver(adminRequestSchema),
         defaultValues: {
             companyName: '',
+            companySector: '',
             adminName: '',
             adminEmail: '',
             adminPhone: '',
@@ -91,6 +93,20 @@ export default function RequestAdminPage() {
                                         <FormControl>
                                             <Input placeholder="e.g., PT Jaya Abadi" {...field} />
                                         </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="companySector"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Company Sector</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="e.g., General Contractor, IT Services, Manufacturing" {...field} />
+                                        </FormControl>
+                                         <FormDescription>What field does your company operate in?</FormDescription>
                                         <FormMessage />
                                     </FormItem>
                                 )}

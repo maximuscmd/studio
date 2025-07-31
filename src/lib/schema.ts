@@ -26,12 +26,13 @@ export const clientFormSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
+  sector: z.string().optional(), // Added for company sector
   contactPersons: z.array(contactPersonSchema).optional(),
 });
 
 export type Client = z.infer<typeof clientFormSchema> & { 
   id: string;
-  organizationId: string;
+  organizationId?: string; // An organization IS a client for the system admin, but not for itself.
   createdAt?: Date | any;
   updatedAt?: Date | any;
 };

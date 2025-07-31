@@ -119,11 +119,18 @@ export default function ClientPreviewPage() {
               </div>
               <div>
                 <CardTitle className="text-2xl">{client.name}</CardTitle>
-                {client.code && (
-                  <CardDescription className="flex items-center gap-1">
-                    <Code className="h-4 w-4" /> {client.code}
-                  </CardDescription>
-                )}
+                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    {client.code && (
+                        <CardDescription className="flex items-center gap-1">
+                            <Code className="h-4 w-4" /> {client.code}
+                        </CardDescription>
+                    )}
+                    {client.sector && (
+                        <CardDescription className="flex items-center gap-1">
+                            <Briefcase className="h-4 w-4" /> {client.sector}
+                        </CardDescription>
+                    )}
+                </div>
               </div>
             </div>
           </CardHeader>

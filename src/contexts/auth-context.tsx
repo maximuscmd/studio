@@ -85,11 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (adminUserSnapshot.empty) {
             // First time super admin logs in, create organization and user
-            const orgDocRef = await addDoc(collection(db, "organizations"), {
-                name: "Default Organization",
+            const clientDocRef = await addDoc(collection(db, "clients"), {
+                name: "System Administration",
+                code: "SYSADM",
                 createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
             });
-            const organizationId = orgDocRef.id;
+            const organizationId = clientDocRef.id;
 
             const adminData = {
                 username: 'admin',
@@ -98,11 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 role: 'admin' as const,
                 securityCode: 'admin123',
                 organizationId: organizationId,
+                companyName: "System Administration",
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
             const adminDocRef = await addDoc(collection(db, "engineers"), adminData);
-            systemAdminUser = { ...adminData, id: adminDocRef.id };
+            systemAdminUser = { ...adminData, id: adminDocRef.id, organizationId };
         } else {
             const adminDoc = adminUserSnapshot.docs[0];
             systemAdminUser = { ...adminDoc.data(), id: adminDoc.id } as Engineer;

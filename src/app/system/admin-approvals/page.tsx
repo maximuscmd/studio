@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Loader2, Home, UserPlus, Check, X, Mail, Phone, Building } from 'lucide-react';
+import { Loader2, Home, UserPlus, Check, X, Mail, Phone, Building, Briefcase } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, deleteDoc, addDoc, serverTimestamp, query } from 'firebase/firestore';
@@ -19,6 +19,7 @@ interface AdminRequest {
     adminName: string;
     adminPhone: string;
     companyName: string;
+    companySector: string;
     createdAt: Date;
 }
 
@@ -29,12 +30,19 @@ const RequestCard = ({ request }: { request: AdminRequest }) => {
     const handleApprove = async () => {
         setIsProcessing(true);
         try {
-            // 1. Create a new organization
-            const orgDocRef = await addDoc(collection(db, "organizations"), {
+            // 1. Create a new organization/client entry
+            const clientDocRef = await addDoc(collection(db, "clients"), {
                 name: request.companyName,
+                email: request.adminEmail,
+                phone: request.adminPhone,
+                address: `Office of ${request.companyName}`, // Default address
+                code: request.companyName.toUpperCase().replace(/\s+/g, '').substring(0, 5),
+                sector: request.companySector,
+                contactPersons: [],
                 createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
             });
-            const organizationId = orgDocRef.id;
+            const organizationId = clientDocRef.id;
 
             // 2. Create the new admin user
             const adminData = {
@@ -46,6 +54,7 @@ const RequestCard = ({ request }: { request: AdminRequest }) => {
                 email: request.adminEmail,
                 phone: request.adminPhone,
                 organizationId: organizationId,
+                companyName: request.companyName,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
@@ -89,6 +98,7 @@ const RequestCard = ({ request }: { request: AdminRequest }) => {
                 <CardDescription>Request from: {request.adminName}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
+                <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {request.companySector}</p>
                 <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {request.adminEmail}</p>
                 <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {request.adminPhone}</p>
             </CardContent>
@@ -110,6 +120,7 @@ export default function AdminApprovalsPage() {
     const [loading, setLoading] = useState(true);
     const { authenticatedTechnician, loading: authLoading } = useAuth();
     const router = useRouter();
+    const { toast } = useToast();
 
     useEffect(() => {
         if (!authLoading && authenticatedTechnician?.username !== 'admin') {
@@ -136,7 +147,7 @@ export default function AdminApprovalsPage() {
         });
 
         return () => unsubscribe();
-    }, [authenticatedTechnician]);
+    }, [authenticatedTechnician, toast]);
 
     if (loading || authLoading) {
         return (
