@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload, Settings } from 'lucide-react';
+import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload, Settings, ShieldCheck } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -305,25 +305,22 @@ export default function SystemPage() {
             </div>
 
             <div className="space-y-6 max-w-4xl">
-                <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Penting: Perbaiki Izin Firestore</AlertTitle>
-                    <AlertDescription>
-                        Jika Anda melihat error 'Missing or insufficient permissions' atau 'Could not reach Cloud Firestore backend', itu berarti Aturan Keamanan Firestore Anda perlu diperbarui. Buka Firebase Console Anda, navigasi ke **Firestore Database → Rules**, dan ganti semua aturan yang ada dengan yang berikut ini:
-                        <pre className="mt-2 p-2 bg-background/50 text-destructive-foreground rounded-md text-xs overflow-x-auto">
-                            {`rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Allow read, write for any user that is signed in.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}`}
-                        </pre>
-                         <p className="mt-2">Ini akan mengizinkan setiap pengguna yang telah login untuk membaca dan menulis data, yang diperlukan agar aplikasi ini berfungsi dengan benar.</p>
-                    </AlertDescription>
-                </Alert>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" />Admin Approvals</CardTitle>
+                        <CardDescription>
+                            Approve new organization admins who have requested access to the system.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild>
+                            <Link href="/system/admin-approvals">
+                                <ShieldCheck className="mr-2 h-4 w-4" />
+                                Review Admin Requests
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
 
                  <Card>
                     <CardHeader>

@@ -3,7 +3,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History, UserCog, AlertCircle } from "lucide-react";
+import { Users, Wrench, FileText, Image as ImageIcon, DollarSign, Upload, ShieldCheck, LogOut, FileArchive, ListChecks, Server, UserCircle, UserCheck, PlusCircle, BrainCircuit, UserPlus, History, UserCog, AlertCircle, Building } from "lucide-react";
 import Link from "next/link";
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -123,7 +123,7 @@ export default function DashboardPage() {
   const getAdminFeatures = () => {
     let features = [...adminFeaturesBase];
     // Check if the logged-in user is the specific system admin 'admin'
-    if (authenticatedTechnician?.username === 'admin') {
+    if (authenticatedTechnician?.username === 'admin@solna') {
       features.push(systemAdminFeature);
     }
     return features;
