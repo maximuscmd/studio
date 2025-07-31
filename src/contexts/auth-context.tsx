@@ -80,44 +80,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const lowerCaseUsername = username.toLowerCase();
 
-    // Explicitly handle the 'admin' user case first
-    if (lowerCaseUsername === 'admin') {
-      const adminUser = engineers.find(e => e.username.toLowerCase() === 'admin' && e.role === 'admin');
-      if (adminUser && adminUser.securityCode === passwordOrCode) {
-        setAuthenticatedTechnician(adminUser);
-        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(adminUser));
-        setIsAdmin(true);
-        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        return { success: true, name: adminUser.firstName };
-      }
-    }
-    
-    // Attempt to find a technician
-    let technician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
+    // Check for admin or technician login first
+    const potentialTechnician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
+    let matchedTechnician = potentialTechnician;
 
     // If not found and no '@' symbol, try appending the domain from branding
-    if (!technician && !lowerCaseUsername.includes('@') && branding.text) {
+    if (!matchedTechnician && !lowerCaseUsername.includes('@') && branding.text) {
         const domainUsername = `${lowerCaseUsername}@${branding.text.toLowerCase()}`;
-        technician = engineers.find(e => e.username && e.username.toLowerCase() === domainUsername);
+        matchedTechnician = engineers.find(e => e.username && e.username.toLowerCase() === domainUsername);
     }
-    
-    if (technician) {
-      if (technician.securityCode === passwordOrCode) {
-        setAuthenticatedTechnician(technician);
-        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(technician));
 
-        if (technician.role === 'admin') {
-           setIsAdmin(true);
-           sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+    if (matchedTechnician) {
+        if (matchedTechnician.securityCode === passwordOrCode) {
+            setAuthenticatedTechnician(matchedTechnician);
+            sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(matchedTechnician));
+
+            if (matchedTechnician.role === 'admin') {
+                setIsAdmin(true);
+                sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+            }
+            return { success: true, name: matchedTechnician.firstName };
         }
-
-        return { success: true, name: technician.firstName };
-      } else {
-        return { success: false, message: 'Invalid security code for technician.' };
-      }
     }
 
-    // Client login doesn't need domain appending logic modification, it's already specific
+
+    // Client login
     for (const client of clients) {
       const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === lowerCaseUsername);
       
