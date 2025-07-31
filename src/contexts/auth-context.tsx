@@ -78,13 +78,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
     
-    // Auto-append domain for technicians if not present, but exclude special 'admin' user.
-    let technicianUsername = username.toLowerCase();
-    if (!username.includes('@') && username.toLowerCase() !== 'admin' && branding.text) {
-        technicianUsername = `${username.toLowerCase()}@${branding.text.toLowerCase()}`;
-    }
+    const lowerCaseUsername = username.toLowerCase();
+    
+    // Attempt to find a technician
+    let technician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
 
-    const technician = engineers.find(e => e.username && e.username.toLowerCase() === technicianUsername);
+    // If not found and no '@' symbol, try appending the domain from branding
+    if (!technician && !lowerCaseUsername.includes('@') && branding.text) {
+        const domainUsername = `${lowerCaseUsername}@${branding.text.toLowerCase()}`;
+        technician = engineers.find(e => e.username && e.username.toLowerCase() === domainUsername);
+    }
     
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
@@ -104,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Client login doesn't need domain appending logic modification, it's already specific
     for (const client of clients) {
-      const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === username.toLowerCase());
+      const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === lowerCaseUsername);
       
       if (contactPerson && contactPerson.securityCode === passwordOrCode) {
         const authData = { client, contact: contactPerson };
