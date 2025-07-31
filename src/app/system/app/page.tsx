@@ -80,7 +80,9 @@ export default function AppSettingsPage() {
                                                     key={currency.value}
                                                     value={currency.value}
                                                     onSelect={(currentValue) => {
-                                                        setSelectedCurrency(currentValue === selectedCurrency ? '' : currentValue);
+                                                        setSelectedCurrency(
+                                                            currentValue.toUpperCase() === selectedCurrency ? '' : currentValue.toUpperCase()
+                                                        );
                                                         setOpen(false);
                                                     }}
                                                 >
