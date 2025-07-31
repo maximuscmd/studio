@@ -922,48 +922,62 @@ export default function NewReportPage() {
                     <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                        <FormField
-                          control={control}
-                          name="clientName"
-                          render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                              <FormLabel>Company Name</FormLabel>
-                              <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
-                                <DialogTrigger asChild>
-                                  <FormControl>
-                                    <Button variant="outline" className={cn("w-full justify-start font-normal", !field.value && "text-muted-foreground")}>
-                                      {field.value || "Select a client"}
-                                    </Button>
-                                  </FormControl>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader><DialogTitle>Select Client</DialogTitle></DialogHeader>
-                                    <Command>
-                                        <CommandInput placeholder="Search client..." />
-                                        <CommandList>
-                                            <CommandEmpty>No client found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {clients.map((client) => (
-                                                <CommandItem
-                                                    value={client.name}
-                                                    key={client.id}
-                                                    onSelect={() => {
-                                                        setValue("clientName", client.name);
-                                                        setOpenClientDialog(false);
-                                                    }}
-                                                >
-                                                    <Check className={cn("mr-2 h-4 w-4", client.name === field.value ? "opacity-100" : "opacity-0")}/>
-                                                    {client.name}
-                                                </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </DialogContent>
-                              </Dialog>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        control={form.control}
+                        name="clientName"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-col">
+                            <FormLabel>Company Name</FormLabel>
+                            <Popover open={openClientDialog} onOpenChange={setOpenClientDialog}>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className={cn(
+                                      'w-full justify-between',
+                                      !field.value && 'text-muted-foreground'
+                                    )}
+                                  >
+                                    {field.value || 'Select a client'}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                  <CommandInput placeholder="Search client..." />
+                                  <CommandList>
+                                    <CommandEmpty>No client found.</CommandEmpty>
+                                    <CommandGroup>
+                                      {clients.map((client) => (
+                                        <CommandItem
+                                          value={client.name}
+                                          key={client.id}
+                                          onSelect={(currentValue) => {
+                                            setValue('clientName', currentValue === field.value ? '' : client.name, { shouldValidate: true });
+                                            setOpenClientDialog(false);
+                                          }}
+                                        >
+                                          <Check
+                                            className={cn(
+                                              'mr-2 h-4 w-4',
+                                              client.name === field.value
+                                                ? 'opacity-100'
+                                                : 'opacity-0'
+                                            )}
+                                          />
+                                          {client.name}
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       <FormField
                         control={form.control}
                         name="date"
