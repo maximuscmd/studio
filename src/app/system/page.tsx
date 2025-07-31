@@ -305,6 +305,26 @@ export default function SystemPage() {
             </div>
 
             <div className="space-y-6 max-w-4xl">
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Penting: Perbaiki Izin Firestore</AlertTitle>
+                    <AlertDescription>
+                        Jika Anda melihat error 'Missing or insufficient permissions' atau 'Could not reach Cloud Firestore backend', itu berarti Aturan Keamanan Firestore Anda perlu diperbarui. Buka Firebase Console Anda, navigasi ke **Firestore Database → Rules**, dan ganti semua aturan yang ada dengan yang berikut ini:
+                        <pre className="mt-2 p-2 bg-background/50 text-destructive-foreground rounded-md text-xs overflow-x-auto">
+                            {`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow read, write for any user that is signed in.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}`}
+                        </pre>
+                         <p className="mt-2">Ini akan mengizinkan setiap pengguna yang telah login untuk membaca dan menulis data, yang diperlukan agar aplikasi ini berfungsi dengan benar.</p>
+                    </AlertDescription>
+                </Alert>
+
                  <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Download className="h-5 w-5" />Backup Data</CardTitle>
@@ -346,25 +366,6 @@ export default function SystemPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <Alert variant="destructive">
-                            <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Penting: Perbaiki Izin Firestore</AlertTitle>
-                            <AlertDescription>
-                                Jika Anda melihat error 'Missing or insufficient permissions', itu berarti Aturan Keamanan Firestore Anda perlu diperbarui. Buka Firebase Console Anda, navigasi ke **Firestore Database → Rules**, dan ganti semua aturan yang ada dengan yang berikut ini:
-                                <pre className="mt-2 p-2 bg-background/50 text-destructive-foreground rounded-md text-xs overflow-x-auto">
-                                    {`rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Allow read, write for any user that is signed in.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}`}
-                                </pre>
-                                 <p className="mt-2">Ini akan mengizinkan setiap pengguna yang telah login untuk membaca dan menulis data, yang diperlukan agar aplikasi ini berfungsi dengan benar.</p>
-                            </AlertDescription>
-                        </Alert>
                         <div className="space-y-4 rounded-lg border p-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="font-semibold">Select data to clear:</h3>
@@ -550,7 +551,3 @@ service cloud.firestore {
         </main>
     );
 }
-
-    
-
-    
