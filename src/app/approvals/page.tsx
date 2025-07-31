@@ -203,9 +203,11 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                         </div>
                         <AlertDialogFooter className="flex-col sm:flex-row gap-2">
                             <AlertDialogCancel onClick={() => setApprovedUser(null)}>Close</AlertDialogCancel>
-                            <a href={formatWhatsAppLink(approvedUser.phone, credentialMessage)} target="_blank" rel="noopener noreferrer">
-                                <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
-                            </a>
+                            {approvedUser.phone && (
+                                <a href={formatWhatsAppLink(approvedUser.phone, credentialMessage)} target="_blank" rel="noopener noreferrer">
+                                    <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
+                                </a>
+                            )}
                             <a href={`mailto:${approvedUser.email}?subject=Your%20Account%20is%20Ready&body=${encodeURIComponent(credentialMessage)}`}>
                                 <Button className="w-full"><Mail className="mr-2 h-4 w-4" /> Send to Email</Button>
                             </a>
@@ -245,9 +247,11 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                         </div>
                         <AlertDialogFooter className="flex-col sm:flex-row gap-2">
                             <AlertDialogCancel onClick={() => { setRejectedUser(null); processRejection(); }}>Skip & Reject</AlertDialogCancel>
-                            <a href={formatWhatsAppLink(rejectedUser.phone, rejectionMessage)} target="_blank" rel="noopener noreferrer">
-                                <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
-                            </a>
+                            {rejectedUser.phone && (
+                                <a href={formatWhatsAppLink(rejectedUser.phone, rejectionMessage)} target="_blank" rel="noopener noreferrer">
+                                    <Button className="w-full"><Send className="mr-2 h-4 w-4" /> Send to WhatsApp</Button>
+                                </a>
+                            )}
                             <a href={`mailto:${rejectedUser.email}?subject=Registration%20Request%20Update&body=${encodeURIComponent(rejectionMessage)}`}>
                                 <Button className="w-full"><Mail className="mr-2 h-4 w-4" /> Send to Email</Button>
                             </a>
@@ -333,5 +337,3 @@ export default function RegistrationApprovalsPage() {
         </main>
     );
 }
-
-    

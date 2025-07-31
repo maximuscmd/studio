@@ -158,7 +158,7 @@ export default function ForgotPasswordPage() {
                       >
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
-                            <RadioGroupItem value="email" />
+                            <RadioGroupItem value="email" disabled={!selectedTechnician?.email} />
                           </FormControl>
                           <FormLabel className="font-normal">
                              Send to Email {selectedTechnician?.email ? `(${selectedTechnician.email})` : '(Not available)'}
@@ -166,7 +166,7 @@ export default function ForgotPasswordPage() {
                         </FormItem>
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
-                            <RadioGroupItem value="phone" />
+                            <RadioGroupItem value="phone" disabled={!selectedTechnician?.phone} />
                           </FormControl>
                           <FormLabel className="font-normal">
                             Send to WhatsApp {selectedTechnician?.phone ? `(${selectedTechnician.phone})` : '(Not available)'}

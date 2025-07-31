@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { collection, addDoc, serverTimestamp, getDocs, query, where, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useBranding } from './branding-context';
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -43,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const router = useRouter();
+  const { branding } = useBranding();
 
   useEffect(() => {
     setLoading(true);
@@ -75,50 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
  const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
-
-    // System admin login, distinct from technician admin role
-    if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
-        const q = query(collection(db, "engineers"), where("username", "==", "admin"));
-        const adminUserSnapshot = await getDocs(q);
-
-        let systemAdminUser: Engineer;
-
-        if (adminUserSnapshot.empty) {
-            // First time super admin logs in, create organization and user
-            const clientDocRef = await addDoc(collection(db, "clients"), {
-                name: "System Administration",
-                code: "SYSADM",
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-            });
-            const organizationId = clientDocRef.id;
-
-            const adminData = {
-                username: 'admin',
-                firstName: 'System',
-                lastName: 'Admin',
-                role: 'admin' as const,
-                securityCode: 'admin123',
-                organizationId: organizationId,
-                companyName: "System Administration",
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-            };
-            const adminDocRef = await addDoc(collection(db, "engineers"), adminData);
-            systemAdminUser = { ...adminData, id: adminDocRef.id, organizationId };
-        } else {
-            const adminDoc = adminUserSnapshot.docs[0];
-            systemAdminUser = { ...adminDoc.data(), id: adminDoc.id } as Engineer;
-        }
-
-        setIsAdmin(true);
-        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        setAuthenticatedTechnician(systemAdminUser);
-        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(systemAdminUser));
-        return { success: true, name: 'Admin' };
+    
+    // Auto-append domain for technicians if not present
+    let technicianUsername = username;
+    if (!username.includes('@') && branding.text) {
+        technicianUsername = `${username.toLowerCase()}@${branding.text.toLowerCase()}`;
     }
 
-    const technician = engineers.find(e => e.username && e.username.toLowerCase() === username.toLowerCase());
+    const technician = engineers.find(e => e.username && e.username.toLowerCase() === technicianUsername);
     if (technician) {
       if (technician.securityCode === passwordOrCode) {
         setAuthenticatedTechnician(technician);
@@ -135,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // Client login doesn't need domain appending logic modification, it's already specific
     for (const client of clients) {
       const contactPerson = client.contactPersons?.find(cp => cp.username && cp.username.toLowerCase() === username.toLowerCase());
       
@@ -152,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return { success: false, message: 'User not found or password incorrect.' };
-  }, []);
+  }, [branding.text]);
 
 
   const logout = useCallback((isChangingPassword = false) => {

@@ -138,11 +138,13 @@ export function EngineerCard({ engineer }: EngineerCardProps) {
                 </div>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <a href={formatWhatsAppLink(engineer.phone!, credentialMessage)} target="_blank" rel="noopener noreferrer" onClick={() => setIsSendCredentialsOpen(false)}>
-                        <AlertDialogAction>
-                            <Send className="mr-2 h-4 w-4" /> Send to WhatsApp
-                        </AlertDialogAction>
-                    </a>
+                    {engineer.phone && (
+                        <a href={formatWhatsAppLink(engineer.phone, credentialMessage)} target="_blank" rel="noopener noreferrer" onClick={() => setIsSendCredentialsOpen(false)}>
+                            <AlertDialogAction>
+                                <Send className="mr-2 h-4 w-4" /> Send to WhatsApp
+                            </AlertDialogAction>
+                        </a>
+                    )}
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
