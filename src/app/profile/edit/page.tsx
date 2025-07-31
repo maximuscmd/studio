@@ -39,6 +39,8 @@ const profileSchemaBase = z.object({
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
   dateOfBirth: z.string().optional().nullable(),
+  ktpPhoto: z.string().optional(),
+  profilePhoto: z.string().optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
   confirmPassword: z.string().optional(),
@@ -101,9 +103,6 @@ export default function EditProfilePage() {
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
   const [isCameraDialogOpen, setIsCameraDialogOpen] = useState(false);
 
-  const [ktpPhotoPreview, setKtpPhotoPreview] = useState<string | null>(null);
-  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
-
   const isTechnician = !!authenticatedTechnician;
   const isClient = !!authenticatedClient;
 
@@ -113,13 +112,17 @@ export default function EditProfilePage() {
       firstName: '', lastName: '', email: '', phone: '',
       specialization: '', occupation: '',
       domicile: '', placeOfBirth: '', dateOfBirth: null,
+      ktpPhoto: '', profilePhoto: '',
       currentPassword: '', newPassword: '', confirmPassword: '',
     },
   });
   
-  const { control, reset, setValue } = form;
+  const { control, reset, setValue, watch } = form;
 
   const user = isTechnician ? authenticatedTechnician : authenticatedClient?.contact;
+
+  const profilePhotoPreview = watch('profilePhoto');
+  const ktpPhotoPreview = watch('ktpPhoto');
 
   useEffect(() => {
     if (user) {
@@ -128,14 +131,14 @@ export default function EditProfilePage() {
         lastName: user.lastName || '',
         email: user.email || '',
         phone: user.phone || '',
-        specialization: isTechnician ? (user as Engineer).specialization || '' : '',
-        occupation: isClient ? (user as ContactPerson).occupation || '' : '',
+        specialization: isTechnician ? (user as Engineer).specialization || '' : undefined,
+        occupation: isClient ? (user as ContactPerson).occupation || '' : undefined,
         domicile: user.domicile || '',
         placeOfBirth: user.placeOfBirth || '',
-        dateOfBirth: user.dateOfBirth,
+        dateOfBirth: user.dateOfBirth || null,
+        profilePhoto: user.profilePhoto || '',
+        ktpPhoto: user.ktpPhoto || '',
       });
-      setProfilePhotoPreview(user.profilePhoto || null);
-      setKtpPhotoPreview(user.ktpPhoto || null);
     }
   }, [user, reset, isTechnician, isClient]);
 
@@ -144,47 +147,16 @@ export default function EditProfilePage() {
       if (file) {
           try {
               const dataUri = await fileToDataUri(file);
-              
-              if (fieldName === 'profilePhoto') setProfilePhotoPreview(dataUri);
-              if (fieldName === 'ktpPhoto') setKtpPhotoPreview(dataUri);
-
-              const updateData = { [fieldName]: dataUri };
-
-              if (isTechnician && authenticatedTechnician) {
-                  await updateEngineer(authenticatedTechnician.id, updateData);
-              } else if (isClient && authenticatedClient) {
-                  const { client, contact } = authenticatedClient;
-                  const updatedContact = { ...contact, ...updateData };
-                  const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
-                  await updateClient(client.id, { contactPersons: updatedContactPersons });
-              }
-
-              toast({ title: `${fieldName === 'ktpPhoto' ? 'KTP Photo' : 'Profile Photo'} Updated`, description: "Your new photo has been saved." });
+              setValue(fieldName, dataUri, { shouldDirty: true, shouldValidate: true });
           } catch (error) {
-              toast({ title: "Upload Failed", description: "Could not read or save the file.", variant: "destructive" });
+              toast({ title: "Upload Failed", description: "Could not read the file.", variant: "destructive" });
           }
       }
   };
   
   const handlePhotoFromCamera = async (dataUri: string) => {
-    try {
-        setProfilePhotoPreview(dataUri);
-        const updateData = { profilePhoto: dataUri };
-
-        if (isTechnician && authenticatedTechnician) {
-            await updateEngineer(authenticatedTechnician.id, updateData);
-        } else if (isClient && authenticatedClient) {
-            const { client, contact } = authenticatedClient;
-            const updatedContact = { ...contact, ...updateData };
-            const updatedContactPersons = client.contactPersons?.map(cp => cp.username === contact.username ? updatedContact : cp) || [updatedContact];
-            await updateClient(client.id, { contactPersons: updatedContactPersons });
-        }
-        toast({ title: 'Profile Photo Captured', description: 'Your new profile photo has been saved.' });
-    } catch (error) {
-        toast({ title: 'Save Failed', description: 'Could not save the captured photo.', variant: 'destructive' });
-    } finally {
-        setIsCameraDialogOpen(false);
-    }
+    setValue('profilePhoto', dataUri, { shouldDirty: true, shouldValidate: true });
+    setIsCameraDialogOpen(false);
   };
 
   const onSubmit = async (data: ProfileFormValues) => {
@@ -203,8 +175,6 @@ export default function EditProfilePage() {
         }
         
         const updateData: Partial<Engineer | ContactPerson> = { ...data };
-        updateData.profilePhoto = profilePhotoPreview;
-        updateData.ktpPhoto = ktpPhotoPreview;
 
         if (passwordChanged && data.newPassword) {
             updateData.securityCode = data.newPassword;
@@ -272,7 +242,7 @@ export default function EditProfilePage() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                    <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
@@ -378,7 +348,7 @@ export default function EditProfilePage() {
                         <FormLabel>Current Password</FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <Input type={showCurrentPassword ? 'text' : 'password'} {...field} />
+                            <Input type={showCurrentPassword ? 'text' : 'password'} {...field} value={field.value ?? ''} />
                             <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3" onClick={() => setShowCurrentPassword(p => !p)}>
                               {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
@@ -396,7 +366,7 @@ export default function EditProfilePage() {
                         <FormLabel>New Password</FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <Input type={showNewPassword ? 'text' : 'password'} {...field} />
+                            <Input type={showNewPassword ? 'text' : 'password'} {...field} value={field.value ?? ''} />
                             <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3" onClick={() => setShowNewPassword(p => !p)}>
                               {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
@@ -414,7 +384,7 @@ export default function EditProfilePage() {
                         <FormLabel>Confirm New Password</FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <Input type={showConfirmPassword ? 'text' : 'password'} {...field} />
+                            <Input type={showConfirmPassword ? 'text' : 'password'} {...field} value={field.value ?? ''} />
                             <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3" onClick={() => setShowConfirmPassword(p => !p)}>
                               {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
