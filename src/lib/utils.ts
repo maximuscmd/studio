@@ -8,6 +8,10 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatWhatsAppLink(phone: string, text?: string) {
+  // Prevent crash if phone is undefined or null
+  if (!phone) {
+    return '';
+  }
   // Remove all non-digit characters from phone number
   const cleanedPhone = phone.replace(/\D/g, '');
   const baseUrl = `https://wa.me/${cleanedPhone}`;
