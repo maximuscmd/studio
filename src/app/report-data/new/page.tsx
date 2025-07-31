@@ -1420,4 +1420,3 @@ export default function NewReportPage() {
     </>
   );
 }
-
