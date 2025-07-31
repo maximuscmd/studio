@@ -123,7 +123,7 @@ export default function DashboardPage() {
   const getAdminFeatures = () => {
     let features = [...adminFeaturesBase];
     // Check if the logged-in user is the specific system admin 'admin'
-    if (authenticatedTechnician?.username === 'admin@solna' || authenticatedTechnician?.username === 'admin') {
+    if (authenticatedTechnician?.username === 'admin') {
       features.push(systemAdminFeature);
     }
     return features;
@@ -157,7 +157,7 @@ export default function DashboardPage() {
   const clientFeatures = [
     profileFeature,
     {
-      title: "My Reports",
+      title: "Reports to Me",
       description: "View all job reports for your company.",
       href: "/report-data/overview",
       icon: <FileText className="w-8 h-8 text-primary" />,
@@ -188,7 +188,7 @@ export default function DashboardPage() {
     if (authenticatedClient) {
         return `${authenticatedClient.contact.firstName} Client`;
     }
-    return 'Guest';
+    return '';
   };
   const welcomeName = getWelcomeName();
 
