@@ -259,6 +259,7 @@ export default function EditExpenseReportPage() {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientPopover, setOpenClientPopover] = useState(false);
+  const [openEngineerPopover, setOpenEngineerPopover] = useState(false);
   const [isFormReady, setIsFormReady] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
@@ -409,13 +410,52 @@ export default function EditExpenseReportPage() {
                         </FormItem>
                     )}
                     />
-                    <FormItem>
-                        <FormLabel>Technician</FormLabel>
-                        <div className="flex items-center gap-2 p-3 bg-muted rounded-md">
-                           <User className="h-5 w-5 text-muted-foreground" />
-                           <span className="font-medium">{engineer ? `${engineer.firstName} ${engineer.lastName || ''}`.trim() : 'N/A'}</span>
-                        </div>
-                    </FormItem>
+                    <FormField
+                        control={form.control}
+                        name="ownerId"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                                <FormLabel>Technician</FormLabel>
+                                {isAdmin ? (
+                                    <Popover open={openEngineerPopover} onOpenChange={setOpenEngineerPopover}>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                                                    {field.value ? engineers.find(e => e.id === field.value)?.firstName : "Select Technician"}
+                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search technician..." />
+                                                <CommandList>
+                                                    <CommandEmpty>No technician found.</CommandEmpty>
+                                                    <CommandGroup>
+                                                        {engineers.map((e) => (
+                                                            <CommandItem value={e.firstName} key={e.id} onSelect={() => {
+                                                                setValue("ownerId", e.id);
+                                                                setOpenEngineerPopover(false);
+                                                            }}>
+                                                                <Check className={cn("mr-2 h-4 w-4", e.id === field.value ? "opacity-100" : "opacity-0")} />
+                                                                {e.firstName} {e.lastName || ''}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                ) : (
+                                    <div className="flex items-center gap-2 p-3 bg-muted rounded-md">
+                                       <User className="h-5 w-5 text-muted-foreground" />
+                                       <span className="font-medium">{engineer ? `${engineer.firstName} ${engineer.lastName || ''}`.trim() : 'N/A'}</span>
+                                    </div>
+                                )}
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                     <FormField
                       control={form.control}
                       name="clientId"

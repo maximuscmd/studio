@@ -87,10 +87,10 @@ export default function NewExpenseReportPage() {
 
   useEffect(() => {
     // If a non-admin technician is logged in, set their ID as the engineer.
-    if (authenticatedTechnician) {
+    if (authenticatedTechnician && !isAdmin) {
         setValue('ownerId', authenticatedTechnician.id);
     }
-  }, [authenticatedTechnician, setValue]);
+  }, [authenticatedTechnician, isAdmin, setValue]);
 
   const selectedClientId = watch('clientId');
   const signatureValue = watch('engineerSignature');
