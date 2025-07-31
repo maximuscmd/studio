@@ -43,7 +43,7 @@ export function MainNav() {
 
   const clientNavLinks = [
     { href: '/', label: 'Dashboard' },
-    { href: '/report-data/overview', label: 'My Reports' },
+    { href: '/report-data/overview', label: 'Reports to Me' },
   ];
 
   const getNavLinks = () => {
