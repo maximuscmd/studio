@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload } from 'lucide-react';
+import { Home, Loader2, Trash2, AlertTriangle, DatabaseZap, Download, Upload, Settings } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -305,6 +305,23 @@ export default function SystemPage() {
             </div>
 
             <div className="space-y-6 max-w-4xl">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Settings className="h-5 w-5" />App</CardTitle>
+                        <CardDescription>
+                            Manage general application settings and branding.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild>
+                            <Link href="/system/app">
+                                <Settings className="mr-2 h-4 w-4" />
+                                Go to App Settings
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+
                 <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
                     <AlertTitle>Penting: Perbaiki Izin Firestore</AlertTitle>
