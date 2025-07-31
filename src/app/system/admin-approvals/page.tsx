@@ -112,12 +112,14 @@ export default function AdminApprovalsPage() {
     const router = useRouter();
 
     useEffect(() => {
-        if (!authLoading && authenticatedTechnician?.username !== 'admin@solna') {
+        if (!authLoading && authenticatedTechnician?.username !== 'admin') {
             router.push('/');
         }
     }, [authenticatedTechnician, authLoading, router]);
 
     useEffect(() => {
+        if (authenticatedTechnician?.username !== 'admin') return;
+
         const q = query(collection(db, "adminRequests"));
         const unsubscribe = onSnapshot(q, (querySnapshot) => {
             const requestsData = querySnapshot.docs.map(doc => ({
@@ -127,10 +129,14 @@ export default function AdminApprovalsPage() {
             } as AdminRequest));
             setRequests(requestsData);
             setLoading(false);
+        }, (error) => {
+            console.error("Error fetching admin requests:", error);
+            toast({ title: "Error", description: "Failed to load admin requests.", variant: "destructive" });
+            setLoading(false);
         });
 
         return () => unsubscribe();
-    }, []);
+    }, [authenticatedTechnician]);
 
     if (loading || authLoading) {
         return (
@@ -140,7 +146,7 @@ export default function AdminApprovalsPage() {
         );
     }
     
-    if (authenticatedTechnician?.username !== 'admin@solna') {
+    if (authenticatedTechnician?.username !== 'admin') {
         return null;
     }
 
