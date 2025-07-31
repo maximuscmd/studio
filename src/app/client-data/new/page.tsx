@@ -68,14 +68,21 @@ export default function NewClientPage() {
         email: data.email || '',
         phone: data.phone || '',
         address: data.address || '',
-        contactPersons: filteredContacts.map(cp => {
-          const fullUsername = cp.username ? `${cp.username}@${data.code || data.name.toLowerCase()}` : '';
-          return {
-            ...cp,
-            username: fullUsername,
-            securityCode: cp.securityCode || 'solna1234'
-          };
-        }),
+        contactPersons: filteredContacts.map(cp => ({
+            username: cp.username ? `${cp.username}@${data.code || data.name.toLowerCase()}` : '',
+            securityCode: cp.securityCode || 'solna1234',
+            firstName: cp.firstName || '',
+            lastName: cp.lastName || '',
+            email: cp.email || '',
+            phone: cp.phone || '',
+            address: cp.address || '',
+            occupation: cp.occupation || '',
+            domicile: cp.domicile || '',
+            placeOfBirth: cp.placeOfBirth || '',
+            dateOfBirth: cp.dateOfBirth || null,
+            ktpPhoto: cp.ktpPhoto || '',
+            profilePhoto: cp.profilePhoto || '',
+        })),
       };
       
       await addClient(newClientData);
