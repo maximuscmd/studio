@@ -80,16 +80,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const lowerCaseUsername = username.toLowerCase();
 
-    // Check for any user with admin role first
     const adminUser = engineers.find(e => e.role === 'admin' && e.username.toLowerCase() === lowerCaseUsername);
-    if (adminUser && adminUser.securityCode === passwordOrCode) {
-        setAuthenticatedTechnician(adminUser);
-        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(adminUser));
-        setIsAdmin(true);
-        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        return { success: true, name: adminUser.firstName };
-    }
 
+    if (adminUser) {
+        if (adminUser.securityCode === passwordOrCode) {
+            setAuthenticatedTechnician(adminUser);
+            sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(adminUser));
+            setIsAdmin(true);
+            sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+            return { success: true, name: adminUser.firstName };
+        }
+    }
+    
     // Check for technician login
     let matchedTechnician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
     if (!matchedTechnician && !lowerCaseUsername.includes('@') && branding.text) {

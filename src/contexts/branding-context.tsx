@@ -7,7 +7,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, onSnapshot, collection, query, limit, getDocs } from 'firebase/firestore';
 import type { Engineer } from '@/lib/schema';
 
-const BRANDING_COLLECTION_NAME = 'clients'; 
+const ORGANIZATION_COLLECTION_NAME = 'organizations'; 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 
 export interface BrandingSettings {
@@ -30,7 +30,7 @@ interface BrandingContextType {
   branding: BrandingSettings;
   logo: string | null;
   loading: boolean;
-  organizationId: string | null; // Expose organizationId
+  organizationId: string | null;
   updateBranding: (newBranding: Partial<BrandingSettings>) => void;
   resetBranding: () => void;
   setLogo: (newLogo: string | null) => void;
@@ -47,7 +47,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
   const updateBranding = useCallback(async (newBranding: Partial<BrandingSettings>) => {
     if (!db || !organizationId) return;
-    const docRef = doc(db, BRANDING_COLLECTION_NAME, organizationId);
+    const docRef = doc(db, ORGANIZATION_COLLECTION_NAME, organizationId);
     try {
         const updateData: Partial<BrandingSettings> & { name?: string } = { ...newBranding };
         if (newBranding.text) {
@@ -91,14 +91,14 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         }
 
         setLoading(true);
-        const docRef = doc(db, BRANDING_COLLECTION_NAME, id);
+        const docRef = doc(db, ORGANIZATION_COLLECTION_NAME, id);
 
         const unsubscribe = onSnapshot(docRef, 
           (docSnap) => {
             if (docSnap.exists()) {
               const data = docSnap.data();
               const settings: BrandingSettings = {
-                  text: data.name || defaultBranding.text, // Use name as the branding text
+                  text: data.name || defaultBranding.text,
                   color: data.color || defaultBranding.color,
                   fontSize: data.fontSize || defaultBranding.fontSize,
                   fontFamily: data.fontFamily || defaultBranding.fontFamily,
@@ -125,13 +125,12 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if (orgIdToFetch) {
         fetchBranding(orgIdToFetch);
       } else {
-        // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
         const fetchFirstOrg = async () => {
             if (!db) {
               setLoading(false);
               return;
             }
-            const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
+            const q = query(collection(db, ORGANIZATION_COLLECTION_NAME), limit(1));
             const querySnapshot = await getDocs(q);
             if (!querySnapshot.empty) {
                 const firstOrgId = querySnapshot.docs[0].id;
