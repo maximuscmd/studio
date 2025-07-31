@@ -5,6 +5,8 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import type { Engineer, Client, ContactPerson } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { collection, addDoc, serverTimestamp, getDocs, query, where, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 const TECHNICIAN_AUTH_KEY = 'auth-technician';
 const CLIENT_AUTH_KEY = 'auth-client';
@@ -71,22 +73,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(ADMIN_AUTH_KEY);
   };
   
-  const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
+ const login = useCallback(async (username: string, passwordOrCode: string, engineers: Engineer[], clients: Client[]): Promise<LoginResult> => {
     clearAllAuth();
 
     // System admin login, distinct from technician admin role
     if (username.toLowerCase() === 'admin' && passwordOrCode === 'admin123') {
+        const q = query(collection(db, "engineers"), where("username", "==", "admin"));
+        const adminUserSnapshot = await getDocs(q);
+
+        let systemAdminUser: Engineer;
+
+        if (adminUserSnapshot.empty) {
+            // First time super admin logs in, create organization and user
+            const orgDocRef = await addDoc(collection(db, "organizations"), {
+                name: "Default Organization",
+                createdAt: serverTimestamp(),
+            });
+            const organizationId = orgDocRef.id;
+
+            const adminData = {
+                username: 'admin',
+                firstName: 'System',
+                lastName: 'Admin',
+                role: 'admin' as const,
+                securityCode: 'admin123',
+                organizationId: organizationId,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            };
+            const adminDocRef = await addDoc(collection(db, "engineers"), adminData);
+            systemAdminUser = { ...adminData, id: adminDocRef.id };
+        } else {
+            const adminDoc = adminUserSnapshot.docs[0];
+            systemAdminUser = { ...adminDoc.data(), id: adminDoc.id } as Engineer;
+        }
+
         setIsAdmin(true);
         sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-        // A placeholder technician object for the system admin
-        const systemAdminUser: Engineer = {
-            id: 'system-admin',
-            username: 'admin',
-            firstName: 'System',
-            lastName: 'Admin',
-            role: 'admin',
-            securityCode: ''
-        };
         setAuthenticatedTechnician(systemAdminUser);
         sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(systemAdminUser));
         return { success: true, name: 'Admin' };
@@ -127,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return { success: false, message: 'User not found or password incorrect.' };
   }, []);
+
 
   const logout = useCallback((isChangingPassword = false) => {
     clearAllAuth();

@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import type { Client } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 import { useAuth } from './auth-context';
 
@@ -36,17 +36,21 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { loading: authLoading } = useAuth();
+  const { authenticatedTechnician, loading: authLoading } = useAuth();
+  
+  const organizationId = authenticatedTechnician?.organizationId;
 
   useEffect(() => {
-    // Exit early if Firebase isn't configured or auth is still loading.
-    if (authLoading || !db) {
+    if (authLoading || !db || !organizationId) {
+      setClients([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const unsubscribe = onSnapshot(collection(db, "clients"), 
+    const q = query(collection(db, "clients"), where("organizationId", "==", organizationId));
+    
+    const unsubscribe = onSnapshot(q, 
       (querySnapshot) => {
         const clientsData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -68,14 +72,15 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     );
 
     return () => unsubscribe();
-  }, [toast, authLoading]);
+  }, [toast, authLoading, organizationId]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (!db) throw new Error("Firestore is not initialized.");
+    if (!db || !organizationId) throw new Error("Firestore is not initialized or user is not in an organization.");
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "clients"), {
         ...clientData,
+        organizationId,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -86,7 +91,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     } finally {
       decrementPendingWrites();
     }
-  }, [toast, setPendingWrites, decrementPendingWrites]);
+  }, [toast, setPendingWrites, decrementPendingWrites, organizationId]);
 
   const updateClient = useCallback(async (clientId: string, clientData: Partial<Client>) => {
     if (!db) throw new Error("Firestore is not initialized.");

@@ -4,11 +4,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { useAuth } from './auth-context';
 
-const BRANDING_DOC_ID = 'app_branding_settings';
-const BRANDING_COLLECTION_NAME = 'settings';
+const BRANDING_COLLECTION_NAME = 'organizations'; 
 
 export interface BrandingSettings {
   text: string;
@@ -20,7 +19,7 @@ export interface BrandingSettings {
 
 const defaultBranding: BrandingSettings = {
   text: 'SOLNA',
-  color: '#2563eb', // Equivalent to primary color
+  color: '#2563eb',
   fontSize: 36,
   fontFamily: 'Space Grotesk',
   logo: null,
@@ -42,21 +41,20 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [logo, setLogo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const { isAdmin, loading: authLoading } = useAuth();
-
+  const { authenticatedTechnician, loading: authLoading } = useAuth();
+  
+  const organizationId = authenticatedTechnician?.organizationId;
 
   const updateBranding = useCallback(async (newBranding: Partial<BrandingSettings>) => {
-    if (!db) return;
-    const docRef = doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID);
+    if (!db || !organizationId) return;
+    const docRef = doc(db, BRANDING_COLLECTION_NAME, organizationId);
     try {
-        const currentData = { ...branding, ...newBranding };
-        await setDoc(docRef, currentData, { merge: true });
-        // The onSnapshot listener will update the state automatically.
+        await setDoc(docRef, newBranding, { merge: true });
     } catch (error) {
         console.error("Error updating branding:", error);
         toast({ title: 'Error', description: 'Could not save branding settings.', variant: 'destructive' });
     }
-  }, [branding, toast]);
+  }, [organizationId, toast]);
 
   const setLogoCallback = useCallback((newLogo: string | null) => {
     updateBranding({ logo: newLogo });
@@ -64,26 +62,35 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    if (authLoading || !db) {
+    if (authLoading || !organizationId || !db) {
+        setBranding(defaultBranding);
+        setLogo(null);
         setLoading(false);
         return;
     }
     
     setLoading(true);
-    const docRef = doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID);
+    const docRef = doc(db, BRANDING_COLLECTION_NAME, organizationId);
 
     const unsubscribe = onSnapshot(docRef, 
       (docSnap) => {
         if (docSnap.exists()) {
-          const data = docSnap.data() as BrandingSettings;
-          setBranding(data);
-          setLogo(data.logo || null);
+          const data = docSnap.data();
+          const settings: BrandingSettings = {
+              text: data.text || defaultBranding.text,
+              color: data.color || defaultBranding.color,
+              fontSize: data.fontSize || defaultBranding.fontSize,
+              fontFamily: data.fontFamily || defaultBranding.fontFamily,
+              logo: data.logo || null,
+          };
+          setBranding(settings);
+          setLogo(settings.logo);
         } else {
-          // If no settings exist in Firestore, initialize with defaults
+          // If no settings exist in Firestore for this org, initialize with defaults
           setBranding(defaultBranding);
           setLogo(null);
-          if(isAdmin) { // Only admin can create the initial doc
-             setDoc(docRef, defaultBranding).catch(e => console.error("Could not init branding", e));
+          if (authenticatedTechnician?.role === 'admin') {
+             setDoc(docRef, { name: authenticatedTechnician.companyName || 'My Company', ...defaultBranding }, { merge: true }).catch(e => console.error("Could not init branding for org", e));
           }
         }
         setLoading(false);
@@ -96,18 +103,18 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     );
 
     return () => unsubscribe();
-  }, [isAdmin, authLoading, toast]);
+  }, [organizationId, authLoading, toast, authenticatedTechnician]);
 
 
   const resetBranding = useCallback(async () => {
-    if (!db) return;
+    if (!db || !organizationId) return;
     try {
-        await setDoc(doc(db, BRANDING_COLLECTION_NAME, BRANDING_DOC_ID), defaultBranding);
-        toast({ title: "Branding Reset", description: "Branding settings have been reset." });
+        await updateBranding(defaultBranding);
+        toast({ title: "Branding Reset", description: "Branding settings have been reset to default." });
     } catch(e) {
         toast({ title: 'Error', description: 'Could not reset branding.', variant: 'destructive' });
     }
-  }, [toast]);
+  }, [organizationId, updateBranding, toast]);
 
   return (
     <BrandingContext.Provider value={{ branding, logo, loading, updateBranding, resetBranding, setLogo: setLogoCallback }}>

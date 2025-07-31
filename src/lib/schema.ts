@@ -13,13 +13,13 @@ const contactPersonSchema = z.object({
   securityCode: z.string().optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.string().optional().nullable(), // Storing as YYYY-MM-DD string
+  dateOfBirth: z.string().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
+  organizationId: z.string().optional(), // Added for multi-tenancy
 });
 export type ContactPerson = z.infer<typeof contactPersonSchema>;
 
-// Schema for form validation
 export const clientFormSchema = z.object({
   name: z.string().min(2, { message: "Company name must be at least 2 characters." }),
   code: z.string().optional(),
@@ -29,14 +29,13 @@ export const clientFormSchema = z.object({
   contactPersons: z.array(contactPersonSchema).optional(),
 });
 
-// Type for the full client data object, including what comes from Firebase
 export type Client = z.infer<typeof clientFormSchema> & { 
   id: string;
-  createdAt?: Date | any; // Allow for Firebase Timestamp
-  updatedAt?: Date | any; // Allow for Firebase Timestamp
+  organizationId: string;
+  createdAt?: Date | any;
+  updatedAt?: Date | any;
 };
 
-// Engineer schema for form validation
 export const engineerFormSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters." }),
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
@@ -51,7 +50,7 @@ export const engineerFormSchema = z.object({
   role: z.enum(['admin', 'engineer']).default('engineer').optional(),
   domicile: z.string().optional(),
   placeOfBirth: z.string().optional(),
-  dateOfBirth: z.string().optional().nullable(), // Storing as YYYY-MM-DD string
+  dateOfBirth: z.string().optional().nullable(),
   ktpPhoto: z.string().optional(),
   profilePhoto: z.string().optional(),
 });
@@ -63,15 +62,13 @@ export const engineerRegistrationSchema = engineerFormSchema.extend({
     path: ["confirmSecurityCode"],
 });
 
-
-// Type for the full engineer data object
 export type Engineer = z.infer<typeof engineerFormSchema> & { 
   id: string;
+  organizationId: string;
   createdAt?: Date | any;
   updatedAt?: Date | any;
 };
 
-// New schema for technician registration request
 export const technicianRegistrationRequestSchema = z.object({
   firstName: z.string().min(2, "First name is required."),
   lastName: z.string().min(2, "Last name is required."),
@@ -82,7 +79,6 @@ export const technicianRegistrationRequestSchema = z.object({
   companyName: z.string().optional(),
 });
 
-// New schema for client contact registration request
 export const clientRegistrationRequestSchema = z.object({
   clientId: z.string().min(1, "Please select your company."),
   firstName: z.string().min(2, "First name is required."),
@@ -93,7 +89,6 @@ export const clientRegistrationRequestSchema = z.object({
   occupation: z.string().min(2, "Your position/occupation is required."),
 });
 
-// New schema for client contact registration by an admin
 export const clientContactRegistrationSchema = z.object({
     clientId: z.string().min(1, "Please select a client company."),
     firstName: z.string().min(2, "First name is required."),
@@ -105,8 +100,6 @@ export const clientContactRegistrationSchema = z.object({
     securityCode: z.string().min(4, "Security code must be at least 4 digits."),
 });
 
-
-// Schema for manually entered engineer in report
 export const manualEngineerSchema = z.object({
   firstName: z.string().min(1, { message: "First name is required." }),
   lastName: z.string().optional().default(''),
@@ -117,7 +110,7 @@ export type ManualEngineer = z.infer<typeof manualEngineerSchema>;
 const attachmentSchema = z.object({
   name: z.string(),
   type: z.string(),
-  url: z.string(), // This will now store a Base64 Data URI
+  url: z.string(),
   comment: z.string().optional(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
@@ -147,7 +140,6 @@ const approvalSchema = z.object({
 });
 export type Approval = z.infer<typeof approvalSchema>;
 
-// Schema for report form validation
 export const reportFormSchema = z.object({
   title: z.string().min(3, { message: "Report title must be at least 3 characters." }),
   reportCode: z.string().optional(),
@@ -162,20 +154,18 @@ export const reportFormSchema = z.object({
 });
 export type ReportFormValues = z.infer<typeof reportFormSchema>;
 
-// This is the data structure that gets sent to Firebase (without id)
 export type ReportFormData = ReportFormValues & {
   client: Partial<Client>;
 }
 
-// This is the full report data object, including what comes from Firebase
 export type Report = ReportFormData & { 
   id: string;
+  organizationId: string;
   isArchived?: boolean;
   folderId?: string | null;
   ownerId?: string;
 };
 
-// Schema for folder
 export const folderSchema = z.object({
   name: z.string().min(1, { message: "Folder name cannot be empty." }),
 });
@@ -185,8 +175,7 @@ export type Folder = {
   name: string;
   createdAt: Date;
   parentId?: string | null;
-  // Add a type property to distinguish between folder types if needed in the future
-  // type: 'report' | 'expense' | 'pdf'; 
+  organizationId: string;
 };
 
 export type Category = {
@@ -195,7 +184,7 @@ export type Category = {
 };
 
 export const transactionSchema = z.object({
-  id: z.string().optional(), // for useFieldArray key
+  id: z.string().optional(),
   title: z.string().min(1, 'Description is required'),
   amount: z.number().positive('Amount must be positive'),
   type: z.enum(['credit', 'debit']),
@@ -205,7 +194,6 @@ export const transactionSchema = z.object({
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 
-// This schema is for tracking the PDF file itself in the archive
 export const archivedPdfSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -233,6 +221,7 @@ export type ExpenseReportFormValues = z.infer<typeof expenseReportFormSchema>;
 
 export type ExpenseReport = ExpenseReportFormValues & {
   id: string;
+  organizationId: string;
   createdAt: Date;
   updatedAt: Date;
   isArchived?: boolean;

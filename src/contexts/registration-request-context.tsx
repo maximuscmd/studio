@@ -34,6 +34,7 @@ export type ClientRequestData = {
 export type RegistrationRequest = (TechnicianRequestData | ClientRequestData) & {
   id: string;
   createdAt: Date;
+  organizationId?: string; // Add organizationId
 };
 
 interface RegistrationRequestContextType {
@@ -70,6 +71,9 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
     }
 
     setLoading(true);
+    // In a multi-tenant app, requests are global for now.
+    // A super-admin or specific logic would be needed to isolate them.
+    // For simplicity, we fetch all.
     const unsubscribe = onSnapshot(collection(db, "registrationRequests"),
       (querySnapshot) => {
         const requestsData = querySnapshot.docs.map(doc => {
