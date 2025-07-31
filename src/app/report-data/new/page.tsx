@@ -956,6 +956,9 @@ export default function NewReportPage() {
                                   </FormControl>
                                 </DialogTrigger>
                                 <DialogContent className="p-0">
+                                  <DialogHeader className="p-4 pb-0">
+                                      <DialogTitle>Select a Client</DialogTitle>
+                                  </DialogHeader>
                                   <Command>
                                     <CommandInput 
                                       placeholder="Search client..." 
@@ -1404,4 +1407,3 @@ export default function NewReportPage() {
     </>
   );
 }
-
