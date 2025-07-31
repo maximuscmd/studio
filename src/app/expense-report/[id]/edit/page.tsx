@@ -441,7 +441,7 @@ export default function EditExpenseReportPage() {
                                         value={client.name}
                                         key={client.id}
                                         onSelect={() => {
-                                          form.setValue("clientId", client.id);
+                                          form.setValue("clientId", field.value === client.id ? "" : client.id);
                                           setOpenClientPopover(false);
                                         }}
                                       >
