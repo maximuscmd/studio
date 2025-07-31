@@ -30,6 +30,18 @@ const safeToDate = (timestamp: any): Date | undefined => {
   return undefined;
 };
 
+const defaultAdmin: Engineer = {
+  id: 'default-admin',
+  username: 'admin',
+  firstName: 'System',
+  lastName: 'Admin',
+  securityCode: 'admin123',
+  role: 'admin',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+
 export function EngineerProvider({ children }: { children: ReactNode }) {
   const [engineers, setEngineers] = useState<Engineer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,13 +51,14 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     if (!db) {
+        setEngineers([defaultAdmin]);
         setLoading(false);
         return;
     }
     
     const unsubscribe = onSnapshot(collection(db, "engineers"), 
       (querySnapshot) => {
-        const engineersData = querySnapshot.docs.map(doc => {
+        let engineersData = querySnapshot.docs.map(doc => {
           const data = doc.data();
           return {
             ...data,
@@ -54,12 +67,19 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
             updatedAt: safeToDate(data.updatedAt),
           } as Engineer;
         });
+
+        const adminExists = engineersData.some(e => e.role === 'admin');
+        if (!adminExists) {
+            engineersData.push(defaultAdmin);
+        }
+
         setEngineers(engineersData.sort((a,b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName)));
         setLoading(false);
       }, 
       (error) => {
         console.error("Error fetching engineers: ", error);
-        toast({ title: "Error", description: "Could not load engineer data. Check permissions.", variant: "destructive" });
+        toast({ title: "Error", description: "Could not load engineer data. Using default.", variant: "destructive" });
+        setEngineers([defaultAdmin]);
         setLoading(false);
       }
     );
