@@ -79,6 +79,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAllAuth();
     
     const lowerCaseUsername = username.toLowerCase();
+
+    // Explicitly handle the 'admin' user case first
+    if (lowerCaseUsername === 'admin') {
+      const adminUser = engineers.find(e => e.role === 'admin' && e.username.toLowerCase() === 'admin');
+      if (adminUser && adminUser.securityCode === passwordOrCode) {
+        setAuthenticatedTechnician(adminUser);
+        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(adminUser));
+        setIsAdmin(true);
+        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+        return { success: true, name: adminUser.firstName };
+      }
+    }
     
     // Attempt to find a technician
     let technician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
