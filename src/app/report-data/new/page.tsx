@@ -78,6 +78,7 @@ import { useReports } from '@/contexts/report-context';
 import { SignatureDialog } from '@/components/signature-dialog';
 import {
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
