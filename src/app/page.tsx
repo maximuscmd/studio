@@ -106,9 +106,9 @@ export default function DashboardPage() {
       icon: <History className="w-8 h-8 text-primary" />,
     },
      {
-      title: "Welcome Portal",
+      title: "My Portal",
       description: "Login page for all users.",
-      href: "/auth/technician",
+      href: "/portal",
       icon: <UserCircle className="w-8 h-8 text-primary" />,
     },
   ];
@@ -181,9 +181,13 @@ export default function DashboardPage() {
   const features = getFeatures();
 
   const getWelcomeName = () => {
-    if (isAdmin) return 'Admin';
-    if (authenticatedTechnician) return authenticatedTechnician.firstName;
-    if (authenticatedClient) return authenticatedClient.contact.firstName;
+    if (authenticatedTechnician) {
+      const role = authenticatedTechnician.role === 'admin' ? 'Admin' : 'Teknisi';
+      return `${authenticatedTechnician.firstName} ${role}`;
+    }
+    if (authenticatedClient) {
+        return `${authenticatedClient.contact.firstName} Client`;
+    }
     return 'Guest';
   };
   const welcomeName = getWelcomeName();
