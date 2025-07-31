@@ -135,10 +135,12 @@ function ClientContactForm() {
         resolver: zodResolver(clientRegistrationRequestSchema),
         defaultValues: { clientId: '', firstName: '', lastName: '', username: '', email: '', phone: '', occupation: '' },
     });
+
+    const selectedClientId = form.watch('clientId');
+    const selectedClient = clients.find(c => c.id === selectedClientId);
     
     const onSubmit = async (data: ClientRequestValues) => {
         setIsSubmitting(true);
-        const selectedClient = clients.find(c => c.id === data.clientId);
         if (!selectedClient) {
             toast({ title: "Error", description: "Selected company not found.", variant: "destructive"});
             setIsSubmitting(false);
@@ -146,7 +148,8 @@ function ClientContactForm() {
         }
 
         try {
-            await addRequest({ ...data, type: 'client', clientName: selectedClient.name });
+            const fullUsername = `${data.username}@${selectedClient.code || selectedClient.name.toLowerCase()}`;
+            await addRequest({ ...data, username: fullUsername, type: 'client', clientName: selectedClient.name });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',
@@ -225,7 +228,33 @@ function ClientContactForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="Jane" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="username" render={({ field }) => (<FormItem><FormLabel>Username</FormLabel><FormControl><Input placeholder="janedoe" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    
+                    <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Username</FormLabel>
+                                <div className="relative">
+                                    <FormControl>
+                                        <Input
+                                            {...field}
+                                            type="text"
+                                            placeholder="janedoe"
+                                            className="pr-24"
+                                            disabled={!selectedClient}
+                                        />
+                                    </FormControl>
+                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
+                                        @{selectedClient?.code || selectedClient?.name.toLowerCase() || '...'}
+                                    </div>
+                                </div>
+                                {!selectedClient && <FormDescription className="text-xs text-destructive">Select a company first.</FormDescription>}
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    
                     <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="jane.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="+123456789" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="occupation" render={({ field }) => (<FormItem><FormLabel>Position / Occupation</FormLabel><FormControl><Input placeholder="e.g., Project Manager" {...field} /></FormControl><FormMessage /></FormItem>)} />
