@@ -1,17 +1,15 @@
 
 'use client';
 
-import { ClientProvider } from '@/contexts/client-context';
-import { FolderProvider } from '@/contexts/folder-context';
-
+// All providers are now in the root layout. This file is for potential future layout components specific to client data.
 export default function ClientDataLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <ClientProvider>
-      <FolderProvider>{children}</FolderProvider>
-    </ClientProvider>
+    <>
+        {children}
+    </>
   );
 }

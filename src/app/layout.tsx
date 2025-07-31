@@ -2,9 +2,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { LayoutDashboard, Users, Wrench, FileText } from 'lucide-react';
 import { MainNav } from '@/components/main-nav';
 import { BrandingProvider } from '@/contexts/branding-context';
 import { AuthProvider } from '@/contexts/auth-context';
@@ -14,6 +11,7 @@ import { ReportProvider } from '@/contexts/report-context';
 import { ExpenseReportProvider } from '@/contexts/expense-report-context';
 import { RegistrationRequestProvider } from '@/contexts/registration-request-context';
 import { SyncStatusProvider } from '@/contexts/sync-status-context';
+import { FolderProvider } from '@/contexts/folder-context';
 
 
 export const metadata: Metadata = {
@@ -38,27 +36,29 @@ export default function RootLayout({
         <SyncStatusProvider>
           <AuthProvider>
             <BrandingProvider>
-              <EngineerProvider>
                 <ClientProvider>
-                  <RegistrationRequestProvider>
-                    <ReportProvider>
-                      <ExpenseReportProvider>
-                        <div className="flex flex-col min-h-screen">
-                          <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                            <div className="container flex h-16 items-center">
-                              <MainNav />
-                            </div>
-                          </header>
-                          <main className="flex-1">
-                            {children}
-                          </main>
-                        </div>
-                        <Toaster />
-                      </ExpenseReportProvider>
-                    </ReportProvider>
-                  </RegistrationRequestProvider>
+                    <EngineerProvider>
+                        <RegistrationRequestProvider>
+                            <FolderProvider>
+                                <ReportProvider>
+                                    <ExpenseReportProvider>
+                                        <div className="flex flex-col min-h-screen">
+                                        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                                            <div className="container flex h-16 items-center">
+                                            <MainNav />
+                                            </div>
+                                        </header>
+                                        <main className="flex-1">
+                                            {children}
+                                        </main>
+                                        </div>
+                                        <Toaster />
+                                    </ExpenseReportProvider>
+                                </ReportProvider>
+                            </FolderProvider>
+                        </RegistrationRequestProvider>
+                    </EngineerProvider>
                 </ClientProvider>
-              </EngineerProvider>
             </BrandingProvider>
           </AuthProvider>
         </SyncStatusProvider>

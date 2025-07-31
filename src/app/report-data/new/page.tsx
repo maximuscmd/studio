@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -949,8 +950,8 @@ export default function NewReportPage() {
                                                             <CommandItem
                                                                 value={client.name}
                                                                 key={client.id}
-                                                                onSelect={(currentValue) => {
-                                                                    form.setValue("clientName", currentValue === field.value ? "" : client.name);
+                                                                onSelect={() => {
+                                                                    form.setValue("clientName", client.name);
                                                                     setIsClientPopoverOpen(false);
                                                                 }}
                                                             >
