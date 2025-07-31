@@ -61,7 +61,7 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
   });
   
   const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
-  const [openCurrencyDialog, setOpenCurrencyDialog] = useState<Record<number, boolean>>({});
+  const [openCurrencyPopover, setOpenCurrencyPopover] = useState<Record<number, boolean>>({});
   const [openTypeDialog, setOpenTypeDialog] = useState<Record<number, boolean>>({});
 
   const transactionValues = watch('transactions');
@@ -191,15 +191,15 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
                               />
                           </TableCell>
                           <TableCell>
-                              <Dialog open={openCurrencyDialog[index]} onOpenChange={(isOpen) => setOpenCurrencyDialog(prev => ({...prev, [index]: isOpen}))}>
-                                  <DialogTrigger asChild>
-                                      <Button variant="outline" className="w-full justify-start font-normal">
-                                          {getCurrencyLabel(transactionValues[index]?.currency) || "Select Currency"}
+                              <Popover open={openCurrencyPopover[index]} onOpenChange={(isOpen) => setOpenCurrencyPopover(prev => ({...prev, [index]: isOpen}))}>
+                                  <PopoverTrigger asChild>
+                                      <Button variant="outline" role="combobox" aria-expanded={openCurrencyPopover[index]} className="w-full justify-between font-normal">
+                                          {getCurrencyLabel(transactionValues[index]?.currency).split(' - ')[0] || "Select..."}
+                                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                       </Button>
-                                  </DialogTrigger>
-                                  <DialogContent>
-                                      <DialogHeader><DialogTitle>Select Currency</DialogTitle></DialogHeader>
-                                      <Command>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                       <Command>
                                           <CommandInput placeholder="Search currency..." />
                                           <CommandList>
                                               <CommandEmpty>No currency found.</CommandEmpty>
@@ -209,8 +209,8 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
                                                       key={curr.value}
                                                       value={curr.label}
                                                       onSelect={() => {
-                                                          setValue(`transactions.${index}.currency`, curr.value);
-                                                          setOpenCurrencyDialog(prev => ({...prev, [index]: false}));
+                                                          setValue(`transactions.${index}.currency`, curr.value === transactionValues[index]?.currency ? '' : curr.value);
+                                                          setOpenCurrencyPopover(prev => ({...prev, [index]: false}));
                                                       }}
                                                   >
                                                       <Check className={cn("mr-2 h-4 w-4", transactionValues[index]?.currency === curr.value ? "opacity-100" : "opacity-0")} />
@@ -220,8 +220,8 @@ const TransactionsTable = ({ form, isSubmitting }: { form: any, isSubmitting: bo
                                               </CommandGroup>
                                           </CommandList>
                                       </Command>
-                                  </DialogContent>
-                              </Dialog>
+                                  </PopoverContent>
+                              </Popover>
                           </TableCell>
                           <TableCell>
                               <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
