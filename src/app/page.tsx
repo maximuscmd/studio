@@ -129,8 +129,8 @@ export default function DashboardPage() {
   
   const getAdminFeatures = () => {
     let features = [...adminFeaturesBase];
-    // Check if the logged-in user is the specific system admin 'admin'
-    if (authenticatedTechnician?.username === 'admin@solna') {
+    // Use the isAdmin flag to determine if the user has admin privileges
+    if (isAdmin) {
       features.push(systemAdminFeature);
     }
     return features;
