@@ -68,8 +68,10 @@ export function EngineerProvider({ children }: { children: ReactNode }) {
           } as Engineer;
         });
 
-        const adminExists = engineersData.some(e => e.role === 'admin');
-        if (!adminExists) {
+        // Always include the default admin in the list for login purposes.
+        // It won't be displayed if another admin exists with the same username.
+        const defaultAdminExists = engineersData.some(e => e.username === defaultAdmin.username);
+        if (!defaultAdminExists) {
             engineersData.push(defaultAdmin);
         }
 

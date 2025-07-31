@@ -80,25 +80,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const lowerCaseUsername = username.toLowerCase();
 
-    // Check for admin or technician login first
-    const potentialTechnician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
-    let matchedTechnician = potentialTechnician;
+    // Check for any user with admin role first
+    const adminUser = engineers.find(e => e.role === 'admin' && e.username.toLowerCase() === lowerCaseUsername);
+    if (adminUser && adminUser.securityCode === passwordOrCode) {
+        setAuthenticatedTechnician(adminUser);
+        sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(adminUser));
+        setIsAdmin(true);
+        sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
+        return { success: true, name: adminUser.firstName };
+    }
 
-    // If not found and no '@' symbol, try appending the domain from branding
+    // Check for technician login
+    let matchedTechnician = engineers.find(e => e.username && e.username.toLowerCase() === lowerCaseUsername);
     if (!matchedTechnician && !lowerCaseUsername.includes('@') && branding.text) {
         const domainUsername = `${lowerCaseUsername}@${branding.text.toLowerCase()}`;
         matchedTechnician = engineers.find(e => e.username && e.username.toLowerCase() === domainUsername);
     }
 
-    if (matchedTechnician) {
+    if (matchedTechnician && matchedTechnician.role !== 'admin') {
         if (matchedTechnician.securityCode === passwordOrCode) {
             setAuthenticatedTechnician(matchedTechnician);
             sessionStorage.setItem(TECHNICIAN_AUTH_KEY, JSON.stringify(matchedTechnician));
-
-            if (matchedTechnician.role === 'admin') {
-                setIsAdmin(true);
-                sessionStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(true));
-            }
             return { success: true, name: matchedTechnician.firstName };
         }
     }
