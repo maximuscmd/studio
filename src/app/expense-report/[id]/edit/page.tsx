@@ -461,40 +461,40 @@ export default function EditExpenseReportPage() {
                       )}
                     />
                     <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
-                    <DialogTrigger asChild>
-                            <FormItem>
-                            <FormLabel>Engineer</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
-                                {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
-                            </Button>
+                      <DialogTrigger asChild>
+                        <FormItem>
+                          <FormLabel>Engineer</FormLabel>
+                          <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
+                              {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
+                          </Button>
                         </FormItem>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Select Engineer</DialogTitle>
-                        </DialogHeader>
-                        <Command>
-                            <CommandInput placeholder="Search engineer..." />
-                            <CommandList>
-                                <CommandEmpty>No engineer found.</CommandEmpty>
-                                <CommandGroup>
-                                    {engineers.map((engineer) => (
-                                    <CommandItem
-                                        key={engineer.id}
-                                        value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                        onSelect={() => {
-                                            setValue('engineerId', engineer.id);
-                                            setOpenEngineerDialog(false);
-                                        }}
-                                    >
-                                        <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
-                                        {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                    </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </DialogContent>
+                      </DialogTrigger>
+                      <DialogContent>
+                          <DialogHeader>
+                              <DialogTitle>Select Engineer</DialogTitle>
+                          </DialogHeader>
+                          <Command>
+                              <CommandInput placeholder="Search engineer..." />
+                              <CommandList>
+                                  <CommandEmpty>No engineer found.</CommandEmpty>
+                                  <CommandGroup>
+                                      {engineers.map((engineer) => (
+                                      <CommandItem
+                                          key={engineer.id}
+                                          value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
+                                          onSelect={() => {
+                                              setValue('engineerId', engineer.id);
+                                              setOpenEngineerDialog(false);
+                                          }}
+                                      >
+                                          <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
+                                          {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
+                                      </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </DialogContent>
                     </Dialog>
                      <div className="space-y-2 pt-2">
                         <div className="flex justify-between items-center">
