@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
 import { useSyncStatus } from './sync-status-context';
 import { useAuth } from './auth-context';
 
@@ -34,7 +34,7 @@ export type ClientRequestData = {
 export type RegistrationRequest = (TechnicianRequestData | ClientRequestData) & {
   id: string;
   createdAt: Date;
-  organizationId?: string; // Add organizationId
+  organizationId: string; 
 };
 
 interface RegistrationRequestContextType {
@@ -62,19 +62,22 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { setPendingWrites, decrementPendingWrites } = useSyncStatus();
-  const { loading: authLoading } = useAuth();
+  const { authenticatedTechnician, loading: authLoading } = useAuth();
+  
+  const organizationId = authenticatedTechnician?.organizationId;
 
   useEffect(() => {
-    if (authLoading || !db) {
+    if (authLoading || !db || !organizationId) {
+        setRequests([]);
         setLoading(false);
         return;
     }
-
+    
     setLoading(true);
-    // In a multi-tenant app, requests are global for now.
-    // A super-admin or specific logic would be needed to isolate them.
-    // For simplicity, we fetch all.
-    const unsubscribe = onSnapshot(collection(db, "registrationRequests"),
+    // Filter requests by the logged-in admin's organizationId
+    const q = query(collection(db, "registrationRequests"), where("organizationId", "==", organizationId));
+
+    const unsubscribe = onSnapshot(q,
       (querySnapshot) => {
         const requestsData = querySnapshot.docs.map(doc => {
           const data = doc.data();
@@ -94,11 +97,13 @@ export function RegistrationRequestProvider({ children }: { children: ReactNode 
       }
     );
     return () => unsubscribe();
-  }, [toast, authLoading]);
+  }, [toast, authLoading, organizationId]);
   
 
   const addRequest = useCallback(async (requestData: Omit<RegistrationRequest, 'id' | 'createdAt'>) => {
     if (!db) throw new Error("Firestore is not initialized.");
+    if (!requestData.organizationId) throw new Error("Organization ID is required for a registration request.");
+    
     setPendingWrites(prev => prev + 1);
     try {
       await addDoc(collection(db, "registrationRequests"), {

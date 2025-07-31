@@ -31,7 +31,7 @@ function TechnicianForm() {
     const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { addRequest } = useRegistrationRequests();
-    const { branding } = useBranding();
+    const { branding, organizationId: brandingOrgId } = useBranding();
     
     const form = useForm<TechnicianRequestValues>({
         resolver: zodResolver(technicianRegistrationRequestSchema),
@@ -46,17 +46,19 @@ function TechnicianForm() {
         },
     });
     
-    const usernameValue = form.watch('username');
-
     useEffect(() => {
         form.setValue('companyName', branding.text || 'SOLNA');
     }, [branding.text, form]);
 
     const onSubmit = async (data: TechnicianRequestValues) => {
+        if (!brandingOrgId) {
+            toast({ title: 'Error', description: 'Cannot determine the target organization. Please contact support.', variant: 'destructive' });
+            return;
+        }
         setIsSubmitting(true);
         try {
             const fullUsername = `${data.username}@${branding.text || 'solna'}`;
-            await addRequest({ ...data, username: fullUsername, type: 'technician' });
+            await addRequest({ ...data, username: fullUsername, type: 'technician', organizationId: brandingOrgId });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',
@@ -149,7 +151,7 @@ function ClientContactForm() {
 
         try {
             const fullUsername = `${data.username}@${selectedClient.code || selectedClient.name.toLowerCase()}`;
-            await addRequest({ ...data, username: fullUsername, type: 'client', clientName: selectedClient.name });
+            await addRequest({ ...data, username: fullUsername, type: 'client', clientName: selectedClient.name, organizationId: selectedClient.organizationId });
             toast({
                 title: 'Request Submitted',
                 description: 'Your registration request is pending administrator approval.',

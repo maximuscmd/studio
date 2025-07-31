@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot, collection, query, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from './auth-context';
 
 const BRANDING_COLLECTION_NAME = 'organizations'; 
@@ -29,6 +29,7 @@ interface BrandingContextType {
   branding: BrandingSettings;
   logo: string | null;
   loading: boolean;
+  organizationId: string | null; // Expose organizationId
   updateBranding: (newBranding: Partial<BrandingSettings>) => void;
   resetBranding: () => void;
   setLogo: (newLogo: string | null) => void;
@@ -40,10 +41,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [branding, setBranding] = useState<BrandingSettings>(defaultBranding);
   const [logo, setLogo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
   const { toast } = useToast();
   const { authenticatedTechnician, loading: authLoading } = useAuth();
   
-  const organizationId = authenticatedTechnician?.organizationId;
+  const loggedInOrganizationId = authenticatedTechnician?.organizationId;
 
   const updateBranding = useCallback(async (newBranding: Partial<BrandingSettings>) => {
     if (!db || !organizationId) return;
@@ -62,48 +64,76 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    if (authLoading || !organizationId || !db) {
-        setBranding(defaultBranding);
-        setLogo(null);
-        setLoading(false);
-        return;
+    let orgIdToFetch: string | null = loggedInOrganizationId;
+
+    const fetchBranding = async (id: string | null) => {
+        if (!db || !id) {
+            setBranding(defaultBranding);
+            setLogo(null);
+            setOrganizationId(null);
+            setLoading(false);
+            return;
+        }
+
+        setLoading(true);
+        const docRef = doc(db, BRANDING_COLLECTION_NAME, id);
+
+        const unsubscribe = onSnapshot(docRef, 
+          (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              const settings: BrandingSettings = {
+                  text: data.text || defaultBranding.text,
+                  color: data.color || defaultBranding.color,
+                  fontSize: data.fontSize || defaultBranding.fontSize,
+                  fontFamily: data.fontFamily || defaultBranding.fontFamily,
+                  logo: data.logo || null,
+              };
+              setBranding(settings);
+              setLogo(settings.logo);
+              setOrganizationId(id);
+            } else {
+              setBranding(defaultBranding);
+              setLogo(null);
+            }
+            setLoading(false);
+          },
+          (error) => {
+            console.error("Error fetching branding settings:", error);
+            setLoading(false);
+          }
+        );
+
+        return unsubscribe;
+    };
+    
+    if (!authLoading) {
+      if (loggedInOrganizationId) {
+        fetchBranding(loggedInOrganizationId);
+      } else {
+        // If no user is logged in (e.g., on registration page), fetch the first organization as a default display.
+        const fetchFirstOrg = async () => {
+            if (!db) {
+              setLoading(false);
+              return;
+            }
+            const q = query(collection(db, BRANDING_COLLECTION_NAME), limit(1));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                const firstOrgId = querySnapshot.docs[0].id;
+                fetchBranding(firstOrgId);
+            } else {
+                setBranding(defaultBranding);
+                setLogo(null);
+                setOrganizationId(null);
+                setLoading(false);
+            }
+        };
+        fetchFirstOrg();
+      }
     }
     
-    setLoading(true);
-    const docRef = doc(db, BRANDING_COLLECTION_NAME, organizationId);
-
-    const unsubscribe = onSnapshot(docRef, 
-      (docSnap) => {
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          const settings: BrandingSettings = {
-              text: data.text || defaultBranding.text,
-              color: data.color || defaultBranding.color,
-              fontSize: data.fontSize || defaultBranding.fontSize,
-              fontFamily: data.fontFamily || defaultBranding.fontFamily,
-              logo: data.logo || null,
-          };
-          setBranding(settings);
-          setLogo(settings.logo);
-        } else {
-          // If no settings exist in Firestore for this org, initialize with defaults
-          setBranding(defaultBranding);
-          setLogo(null);
-          if (authenticatedTechnician?.role === 'admin') {
-             setDoc(docRef, { name: authenticatedTechnician.companyName || 'My Company', ...defaultBranding }, { merge: true }).catch(e => console.error("Could not init branding for org", e));
-          }
-        }
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Error fetching branding settings:", error);
-        toast({ title: "Error", description: "Could not load branding data.", variant: "destructive" });
-        setLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [organizationId, authLoading, toast, authenticatedTechnician]);
+  }, [loggedInOrganizationId, authLoading, toast]);
 
 
   const resetBranding = useCallback(async () => {
@@ -117,7 +147,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [organizationId, updateBranding, toast]);
 
   return (
-    <BrandingContext.Provider value={{ branding, logo, loading, updateBranding, resetBranding, setLogo: setLogoCallback }}>
+    <BrandingContext.Provider value={{ branding, logo, loading, organizationId, updateBranding, resetBranding, setLogo: setLogoCallback }}>
       {children}
     </BrandingContext.Provider>
   );

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatWhatsAppLink } from '@/lib/utils';
 import type { ContactPerson } from '@/lib/schema';
+import { useAuth } from '@/contexts/auth-context';
 
 type ApprovedUserDetails = {
     firstName: string;
@@ -46,15 +47,24 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
     const { engineers, addEngineer } = useEngineers();
     const { clients, updateClient } = useClients();
     const { toast } = useToast();
+    const { authenticatedTechnician } = useAuth();
+    
     const [isProcessing, setIsProcessing] = useState(false);
     const [approvedUser, setApprovedUser] = useState<ApprovedUserDetails | null>(null);
     const [rejectedUser, setRejectedUser] = useState<RejectedUserDetails | null>(null);
     const [isRejectConfirmOpen, setIsRejectConfirmOpen] = useState(false);
     
     const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/auth/technician` : '';
+    const organizationId = authenticatedTechnician?.organizationId;
 
     const handleApprove = async () => {
         setIsProcessing(true);
+        if (!organizationId) {
+            toast({ title: 'Error', description: 'Could not determine organization.', variant: 'destructive'});
+            setIsProcessing(false);
+            return;
+        }
+
         try {
             if (request.type === 'technician') {
                 const existingEngineer = engineers.find(e => e.username.toLowerCase() === request.username.toLowerCase());
@@ -68,6 +78,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                     companyName: engineerData.companyName || '',
                     securityCode: 'solna1234', // Default password
                     role: 'engineer',
+                    organizationId: organizationId,
                 });
                 setApprovedUser({
                     firstName: newEngineer.firstName,
@@ -88,6 +99,7 @@ const RequestCard = ({ request }: { request: RegistrationRequest }) => {
                     phone: request.phone,
                     occupation: request.occupation,
                     securityCode: 'solna1234', // Default password
+                    organizationId: organizationId,
                 };
 
                 const updatedContactPersons = [...(client.contactPersons || []), newContact];
