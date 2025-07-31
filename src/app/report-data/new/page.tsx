@@ -938,24 +938,17 @@ export default function NewReportPage() {
                             >
                               <PopoverTrigger asChild>
                                 <FormControl>
-                                  <div className="relative">
-                                    <Input
-                                      placeholder="Type or select a client"
-                                      {...field}
-                                      onChange={(e) => {
-                                        const typedValue = e.target.value;
-                                        field.onChange(typedValue);
-                                        if (!openPopovers.client) {
-                                          setOpenPopovers((prev) => ({
-                                            ...prev,
-                                            client: true,
-                                          }));
-                                        }
-                                      }}
-                                      className="pr-10"
-                                    />
-                                    <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className={cn(
+                                      'w-full justify-between',
+                                      !field.value && 'text-muted-foreground'
+                                    )}
+                                  >
+                                    {field.value || 'Select a client'}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
                                 </FormControl>
                               </PopoverTrigger>
                               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
@@ -963,7 +956,7 @@ export default function NewReportPage() {
                                   <CommandInput placeholder="Search client..." />
                                   <CommandList>
                                     <CommandEmpty>
-                                      No client found. You can add a new one.
+                                      No client found.
                                     </CommandEmpty>
                                     <CommandGroup>
                                       {clients.map((client) => (
@@ -1413,6 +1406,7 @@ export default function NewReportPage() {
             : ''
         }
         onSave={handleSignatureSave}
+        isSaving={false}
       />
       {workDialogState.isOpen && (
         <WorkEntryDialog
