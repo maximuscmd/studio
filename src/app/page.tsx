@@ -123,7 +123,7 @@ export default function DashboardPage() {
   const getAdminFeatures = () => {
     let features = [...adminFeaturesBase];
     // Check if the logged-in user is the specific system admin 'admin'
-    if (authenticatedTechnician?.username === 'admin@solna') {
+    if (authenticatedTechnician?.username === 'admin') {
       features.push(systemAdminFeature);
     }
     return features;
