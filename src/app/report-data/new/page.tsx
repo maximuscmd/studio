@@ -738,7 +738,8 @@ export default function NewReportPage() {
     open: false,
     type: 'engineer',
   });
-  const [openClientDialog, setOpenClientDialog] = useState(false);
+  const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
+  const [clientSearchValue, setClientSearchValue] = useState("");
   const [openApprovalPopovers, setOpenApprovalPopovers] = useState<Record<number, boolean>>({});
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [
@@ -803,7 +804,12 @@ export default function NewReportPage() {
       (c) => c.name.toLowerCase() === (clientName || '').toLowerCase()
     );
     setSelectedClient(client || null);
-  }, [clientName, clients, setValue]);
+    if(client) {
+      setClientSearchValue(client.name);
+    } else {
+      setClientSearchValue('');
+    }
+  }, [clientName, clients]);
 
   const onSubmit = async (data: ReportFormValues) => {
     setIsSubmitting(true);
@@ -859,6 +865,16 @@ export default function NewReportPage() {
     }
   };
 
+  const handleClientSelect = () => {
+    const client = clients.find(c => c.name.toLowerCase() === clientSearchValue.toLowerCase());
+    if (client) {
+      setValue('clientName', client.name, { shouldValidate: true });
+    } else {
+       setValue('clientName', clientSearchValue, { shouldValidate: true });
+    }
+    setIsClientDialogOpen(false);
+  };
+  
   const handleSignatureSave = (newSignature: string) => {
     if (signatureDialog.type === 'engineer') {
       setValue('signature', newSignature, {
@@ -921,42 +937,56 @@ export default function NewReportPage() {
                   <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                       <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
-                        <DialogTrigger asChild>
-                            <FormItem>
-                            <FormLabel>Company Name</FormLabel>
-                            <Button variant="outline" className="w-full justify-start font-normal">
-                                {clientName || "Select a client"}
-                            </Button>
-                            </FormItem>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Select Client</DialogTitle>
-                            </DialogHeader>
-                            <Command>
-                                <CommandInput placeholder="Search client..." />
-                                <CommandList>
-                                    <CommandEmpty>No client found.</CommandEmpty>
-                                    <CommandGroup>
-                                        {clients.map((client) => (
-                                        <CommandItem
-                                            key={client.id}
-                                            value={client.name}
-                                            onSelect={() => {
-                                                setValue('clientName', client.name, { shouldValidate: true });
-                                                setOpenClientDialog(false);
-                                            }}
-                                        >
-                                            <Check className={cn("mr-2 h-4 w-4", clientName === client.name ? "opacity-100" : "opacity-0")} />
-                                            {client.name}
-                                        </CommandItem>
-                                        ))}
-                                    </CommandGroup>
-                                </CommandList>
-                            </Command>
-                        </DialogContent>
-                        </Dialog>
+                       <FormField
+                          control={control}
+                          name="clientName"
+                          render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                  <FormLabel>Company Name</FormLabel>
+                                  <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
+                                      <DialogTrigger asChild>
+                                          <Button variant="outline" className="w-full justify-start font-normal">
+                                              {field.value || "Select a client"}
+                                          </Button>
+                                      </DialogTrigger>
+                                      <DialogContent>
+                                          <DialogHeader>
+                                              <DialogTitle>Select Client</DialogTitle>
+                                          </DialogHeader>
+                                          <Command>
+                                              <CommandInput 
+                                                placeholder="Search or type client..."
+                                                value={clientSearchValue}
+                                                onValueChange={setClientSearchValue}
+                                              />
+                                              <CommandList>
+                                                  <CommandEmpty>No client found. Type to add a new one.</CommandEmpty>
+                                                  <CommandGroup>
+                                                      {clients.filter(c => c.name.toLowerCase().includes(clientSearchValue.toLowerCase())).map((client) => (
+                                                      <CommandItem
+                                                          key={client.id}
+                                                          value={client.name}
+                                                          onSelect={(currentValue) => {
+                                                              setClientSearchValue(currentValue === clientSearchValue ? "" : currentValue);
+                                                          }}
+                                                      >
+                                                          <Check className={cn("mr-2 h-4 w-4", clientSearchValue.toLowerCase() === client.name.toLowerCase() ? "opacity-100" : "opacity-0")} />
+                                                          {client.name}
+                                                      </CommandItem>
+                                                      ))}
+                                                  </CommandGroup>
+                                              </CommandList>
+                                          </Command>
+                                          <DialogFooter>
+                                            <Button variant="ghost" onClick={() => setIsClientDialogOpen(false)}>Cancel</Button>
+                                            <Button onClick={handleClientSelect}>OK</Button>
+                                          </DialogFooter>
+                                      </DialogContent>
+                                  </Dialog>
+                                  <FormMessage />
+                              </FormItem>
+                          )}
+                        />
                       <FormField
                         control={form.control}
                         name="date"
