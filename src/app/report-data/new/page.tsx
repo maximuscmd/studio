@@ -788,7 +788,6 @@ export default function NewReportPage() {
   const worksValue = watch('works');
   
   useEffect(() => {
-    // If there's an authenticated technician, set them as the default for the first work entry
     if (authenticatedTechnician && getValues('works').length === 0) {
       append({
         ...defaultWorkEntry,
@@ -817,7 +816,7 @@ export default function NewReportPage() {
 
       const newReportData: ReportFormData = {
         ...data,
-        ownerId: authenticatedTechnician?.id, // Assign ownerId if technician is logged in
+        ownerId: authenticatedTechnician?.id, 
         reportCode: `${clientForReport?.code || 'REP'}-${format(
           data.date,
           'yyyyMMdd'
@@ -930,23 +929,11 @@ export default function NewReportPage() {
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
                             <FormLabel>Company Name</FormLabel>
-                            <Popover
-                              open={openPopovers.client}
-                              onOpenChange={(isOpen) =>
-                                setOpenPopovers((prev) => ({ ...prev, client: isOpen }))
-                              }
-                            >
+                            <Popover open={openPopovers.client} onOpenChange={(isOpen) => setOpenPopovers((prev) => ({ ...prev, client: isOpen }))}>
                               <PopoverTrigger asChild>
                                 <FormControl>
-                                  <Button
-                                    variant="outline"
-                                    role="combobox"
-                                    className={cn(
-                                      'w-full justify-between',
-                                      !field.value && 'text-muted-foreground'
-                                    )}
-                                  >
-                                    {field.value || 'Select a client'}
+                                  <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                                    {field.value || "Select a client"}
                                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
                                 </FormControl>
@@ -955,38 +942,18 @@ export default function NewReportPage() {
                                 <Command>
                                   <CommandInput placeholder="Search client..." />
                                   <CommandList>
-                                    <CommandEmpty>
-                                      No client found.
-                                    </CommandEmpty>
+                                    <CommandEmpty>No client found.</CommandEmpty>
                                     <CommandGroup>
                                       {clients.map((client) => (
                                         <CommandItem
                                           value={client.name}
                                           key={client.id}
                                           onSelect={() => {
-                                            form.setValue(
-                                              'clientName',
-                                              client.name
-                                            );
-                                            setOpenPopovers((prev) => ({
-                                              ...prev,
-                                              client: false,
-                                            }));
+                                            form.setValue("clientName", client.name);
+                                            setOpenPopovers(p => ({...p, client: false}));
                                           }}
                                         >
-                                          <Check
-                                            className={cn(
-                                              'mr-2 h-4 w-4',
-                                              client.name.toLowerCase() ===
-                                                (
-                                                  form.getValues(
-                                                    'clientName'
-                                                  ) || ''
-                                                ).toLowerCase()
-                                                ? 'opacity-100'
-                                                : 'opacity-0'
-                                            )}
-                                          />
+                                          <Check className={cn("mr-2 h-4 w-4", client.name === field.value ? "opacity-100" : "opacity-0")} />
                                           {client.name}
                                         </CommandItem>
                                       ))}
