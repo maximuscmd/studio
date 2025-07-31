@@ -79,8 +79,13 @@ export default function AppSettingsPage() {
                                                 <CommandItem
                                                     key={currency.value}
                                                     value={currency.label}
-                                                    onSelect={() => {
-                                                        setSelectedCurrency(currency.value);
+                                                    onSelect={(currentValue) => {
+                                                        const selectedValue = currencies.find(c => c.label.toLowerCase() === currentValue)?.value;
+                                                        if (selectedValue) {
+                                                            setSelectedCurrency(
+                                                                selectedValue === selectedCurrency ? '' : selectedValue
+                                                            );
+                                                        }
                                                         setOpen(false);
                                                     }}
                                                 >
