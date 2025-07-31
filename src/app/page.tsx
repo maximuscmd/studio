@@ -27,7 +27,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!authLoading && !authenticatedTechnician && !isAdmin && !authenticatedClient) {
-      router.push('/auth/technician');
+      router.push('/portal');
     }
   }, [authLoading, authenticatedTechnician, isAdmin, authenticatedClient, router]);
 
