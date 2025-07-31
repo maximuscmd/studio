@@ -73,8 +73,19 @@ export default function EditClientPage() {
           sector: client.sector || '',
           contactPersons: client.contactPersons?.length ? client.contactPersons.map(cp => ({
             ...cp,
-            // Strip the company code from the username for editing
             username: cp.username?.split('@')[0] || '',
+            firstName: cp.firstName || '',
+            lastName: cp.lastName || '',
+            email: cp.email || '',
+            phone: cp.phone || '',
+            address: cp.address || '',
+            occupation: cp.occupation || '',
+            securityCode: cp.securityCode || 'solna1234',
+            domicile: cp.domicile || '',
+            placeOfBirth: cp.placeOfBirth || '',
+            dateOfBirth: cp.dateOfBirth || null,
+            ktpPhoto: cp.ktpPhoto || '',
+            profilePhoto: cp.profilePhoto || '',
           })) : [defaultContactPerson],
       });
     }

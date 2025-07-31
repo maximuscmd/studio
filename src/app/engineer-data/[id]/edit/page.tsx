@@ -71,6 +71,13 @@ export default function EditEngineerPage() {
       form.reset({
         ...engineer,
         username: baseUsername,
+        lastName: engineer.lastName || '',
+        companyName: engineer.companyName || '',
+        code: engineer.code || '',
+        email: engineer.email || '',
+        phone: engineer.phone || '',
+        address: engineer.address || '',
+        specialization: engineer.specialization || '',
       });
       setLoading(false);
     }

@@ -125,12 +125,19 @@ export default function EditProfilePage() {
     if (user) {
       reset({
         ...user,
+        lastName: user.lastName || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        specialization: isTechnician ? (user as Engineer).specialization || '' : '',
+        occupation: isClient ? (user as ContactPerson).occupation || '' : '',
+        domicile: user.domicile || '',
+        placeOfBirth: user.placeOfBirth || '',
         dateOfBirth: user.dateOfBirth,
       });
       setProfilePhotoPreview(user.profilePhoto || null);
       setKtpPhotoPreview(user.ktpPhoto || null);
     }
-  }, [user, reset]);
+  }, [user, reset, isTechnician, isClient]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'ktpPhoto' | 'profilePhoto') => {
       const file = e.target.files?.[0];
