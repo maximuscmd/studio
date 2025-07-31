@@ -61,7 +61,6 @@ export default function NewExpenseReportPage() {
   const { authenticatedTechnician, isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientPopover, setOpenClientPopover] = useState(false);
-  const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [openCategoryDialog, setOpenCategoryDialog] = useState<Record<number, boolean>>({});
   const [openCurrencyPopover, setOpenCurrencyPopover] = useState<Record<number, boolean>>({});
   const [openTypeDialog, setOpenTypeDialog] = useState<Record<number, boolean>>({});
@@ -72,7 +71,6 @@ export default function NewExpenseReportPage() {
     defaultValues: {
       title: '',
       clientId: '',
-      engineerId: '',
       engineerSignature: '',
       transactions: [],
       ownerId: '',
@@ -88,18 +86,16 @@ export default function NewExpenseReportPage() {
 
   useEffect(() => {
     // If a non-admin technician is logged in, set their ID as the engineer.
-    if (authenticatedTechnician && !isAdmin) {
-        setValue('engineerId', authenticatedTechnician.id);
+    if (authenticatedTechnician) {
         setValue('ownerId', authenticatedTechnician.id);
     }
-  }, [authenticatedTechnician, isAdmin, setValue]);
+  }, [authenticatedTechnician, setValue]);
 
   const selectedClientId = watch('clientId');
-  const selectedEngineerId = watch('engineerId');
   const signatureValue = watch('engineerSignature');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
-  const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
+  const engineer = engineers.find(e => e.id === form.getValues('ownerId'));
   const transactionValues = watch('transactions');
 
   const transactionTypes = [
@@ -114,7 +110,7 @@ export default function NewExpenseReportPage() {
       // If technician is creating, owner is themselves.
       const reportDataWithOwner = {
         ...data,
-        ownerId: isAdmin ? data.engineerId : authenticatedTechnician?.id,
+        ownerId: data.ownerId || authenticatedTechnician?.id,
       };
 
       await addReport(reportDataWithOwner);
@@ -229,42 +225,6 @@ export default function NewExpenseReportPage() {
                         </FormItem>
                       )}
                     />
-                    <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
-                      <DialogTrigger asChild>
-                        <FormItem>
-                          <FormLabel>Engineer</FormLabel>
-                          <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
-                              {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
-                          </Button>
-                        </FormItem>
-                      </DialogTrigger>
-                      <DialogContent>
-                          <DialogHeader>
-                              <DialogTitle>Select Engineer</DialogTitle>
-                          </DialogHeader>
-                          <Command>
-                              <CommandInput placeholder="Search engineer..." />
-                              <CommandList>
-                                  <CommandEmpty>No engineer found.</CommandEmpty>
-                                  <CommandGroup>
-                                      {engineers.map((engineer) => (
-                                      <CommandItem
-                                          key={engineer.id}
-                                          value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                          onSelect={() => {
-                                              setValue('engineerId', engineer.id);
-                                              setOpenEngineerDialog(false);
-                                          }}
-                                      >
-                                          <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
-                                          {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                      </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                              </CommandList>
-                          </Command>
-                      </DialogContent>
-                    </Dialog>
                     <div className="space-y-2 pt-2">
                         <div className="flex justify-between items-center">
                             <FormLabel>Engineer Signature</FormLabel>
@@ -280,10 +240,10 @@ export default function NewExpenseReportPage() {
                                 <span className="text-sm text-muted-foreground">No signature provided</span>
                             )}
                         </div>
-                        {selectedEngineer && (
+                        {engineer && (
                             <div className="pt-2 text-right text-sm">
                                 <p className="font-medium leading-none">
-                                    {selectedEngineer.firstName} {selectedEngineer.lastName || ''}
+                                    {engineer.firstName} {engineer.lastName || ''}
                                 </p>
                             </div>
                         )}

@@ -59,7 +59,7 @@ export default function ExpenseReportPreviewPage() {
   }, [reportId, expenseReports, loading]);
 
   const client = report?.clientId ? clients.find(c => c.id === report.clientId) : null;
-  const engineer = report?.engineerId ? engineers.find(e => e.id === report.engineerId) : null;
+  const engineer = report?.ownerId ? engineers.find(e => e.id === report.ownerId) : null;
 
   const totalCredit = report?.transactions.reduce((acc, tx) => tx.type === 'credit' ? acc + tx.amount : acc, 0) || 0;
   const totalDebit = report?.transactions.reduce((acc, tx) => tx.type === 'debit' ? acc + tx.amount : acc, 0) || 0;
@@ -345,16 +345,12 @@ export default function ExpenseReportPreviewPage() {
                                 </div>
                             </div>
                         )}
-                        {engineer && (
-                            <div className="text-right">
-                                <h3 className="font-semibold text-gray-800 flex items-center justify-end gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Engineer</h3>
-                                <div className="pr-6 text-gray-600 space-y-1">
-                                    <p className="font-medium text-gray-900">{engineer.firstName} {engineer.lastName || ''}</p>
-                                    {engineer.specialization && <p>{engineer.specialization}</p>}
-                                    {engineer.email && <p>{engineer.email}</p>}
-                                </div>
+                        <div className="text-right">
+                            <h3 className="font-semibold text-gray-800 flex items-center justify-end gap-2 mb-2"><User className="h-4 w-4 text-muted-foreground"/> Created By</h3>
+                            <div className="pr-6 text-gray-600 space-y-1">
+                                <p className="font-medium text-gray-900">{engineer?.firstName} {engineer?.lastName || ''}</p>
                             </div>
-                        )}
+                        </div>
                     </section>
 
                     <section>
@@ -587,5 +583,4 @@ export default function ExpenseReportPreviewPage() {
     </>
   );
 }
-
     

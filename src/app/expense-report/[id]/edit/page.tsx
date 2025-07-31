@@ -259,7 +259,6 @@ export default function EditExpenseReportPage() {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openClientPopover, setOpenClientPopover] = useState(false);
-  const [openEngineerDialog, setOpenEngineerDialog] = useState(false);
   const [isFormReady, setIsFormReady] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
@@ -272,7 +271,6 @@ export default function EditExpenseReportPage() {
     defaultValues: {
       title: '',
       clientId: '',
-      engineerId: '',
       engineerSignature: '',
       transactions: [],
     }
@@ -300,11 +298,10 @@ export default function EditExpenseReportPage() {
 
 
   const selectedClientId = watch('clientId');
-  const selectedEngineerId = watch('engineerId');
   const signatureValue = watch('engineerSignature');
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
-  const selectedEngineer = engineers.find(e => e.id === selectedEngineerId);
+  const engineer = engineers.find(e => e.id === form.getValues('ownerId'));
   
   const onSubmit = async (data: ExpenseReportFormValues) => {
     setIsSubmitting(true);
@@ -460,42 +457,6 @@ export default function EditExpenseReportPage() {
                         </FormItem>
                       )}
                     />
-                    <Dialog open={openEngineerDialog} onOpenChange={setOpenEngineerDialog}>
-                      <DialogTrigger asChild>
-                        <FormItem>
-                          <FormLabel>Engineer</FormLabel>
-                          <Button variant="outline" className="w-full justify-start font-normal" disabled={!isAdmin}>
-                              {selectedEngineer ? `${selectedEngineer.firstName} ${selectedEngineer.lastName || ''}`.trim() : "Select Engineer"}
-                          </Button>
-                        </FormItem>
-                      </DialogTrigger>
-                      <DialogContent>
-                          <DialogHeader>
-                              <DialogTitle>Select Engineer</DialogTitle>
-                          </DialogHeader>
-                          <Command>
-                              <CommandInput placeholder="Search engineer..." />
-                              <CommandList>
-                                  <CommandEmpty>No engineer found.</CommandEmpty>
-                                  <CommandGroup>
-                                      {engineers.map((engineer) => (
-                                      <CommandItem
-                                          key={engineer.id}
-                                          value={`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                          onSelect={() => {
-                                              setValue('engineerId', engineer.id);
-                                              setOpenEngineerDialog(false);
-                                          }}
-                                      >
-                                          <Check className={cn("mr-2 h-4 w-4", selectedEngineerId === engineer.id ? "opacity-100" : "opacity-0")} />
-                                          {`${engineer.firstName} ${engineer.lastName || ''}`.trim()}
-                                      </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                              </CommandList>
-                          </Command>
-                      </DialogContent>
-                    </Dialog>
                      <div className="space-y-2 pt-2">
                         <div className="flex justify-between items-center">
                             <FormLabel>Engineer Signature</FormLabel>
@@ -511,10 +472,10 @@ export default function EditExpenseReportPage() {
                                 <span className="text-sm text-muted-foreground">No signature provided</span>
                             )}
                         </div>
-                        {selectedEngineer && (
+                        {engineer && (
                             <div className="pt-2 text-right text-sm">
                                 <p className="font-medium leading-none">
-                                    {selectedEngineer.firstName} {selectedEngineer.lastName || ''}
+                                    {engineer.firstName} {engineer.lastName || ''}
                                 </p>
                             </div>
                         )}
