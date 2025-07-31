@@ -111,6 +111,7 @@ export default function EditEngineerPage() {
            </Button>
         ),
       });
+      router.push('/engineer-data');
     } catch (error) {
       toast({
         title: 'Error',
@@ -181,7 +182,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Company (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. PT. Sentral Service" {...field} />
+                        <Input placeholder="e.g. PT. Sentral Service" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -195,7 +196,7 @@ export default function EditEngineerPage() {
                       <FormLabel>Username</FormLabel>
                       <FormControl>
                         <div className="relative">
-                            <Input placeholder="e.g. johndoe" {...field} className="pr-24" />
+                            <Input placeholder="e.g. johndoe" {...field} className="pr-24" value={field.value ?? ''} />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-muted-foreground">
                                 @{branding.text || 'solna'}
                             </div>
@@ -213,7 +214,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>First Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. John" {...field} />
+                        <Input placeholder="e.g. John" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -226,7 +227,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Last Name (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Doe" {...field} />
+                        <Input placeholder="e.g. Doe" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -239,7 +240,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Code (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. ENG-001" {...field} />
+                        <Input placeholder="e.g. ENG-001" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -252,7 +253,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Specialization (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Electrical Engineer" {...field} />
+                        <Input placeholder="e.g. Electrical Engineer" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -266,7 +267,7 @@ export default function EditEngineerPage() {
                       <FormLabel>Security Code (PIN)</FormLabel>
                       <FormControl>
                          <div className="relative">
-                            <Input type={showPassword ? 'text' : 'password'} placeholder="****" {...field} />
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="****" {...field} value={field.value ?? ''} />
                             <Button
                               type="button"
                               variant="ghost"
@@ -347,7 +348,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Email (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="john.doe@example.com" {...field} />
+                        <Input placeholder="john.doe@example.com" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -360,7 +361,7 @@ export default function EditEngineerPage() {
                     <FormItem>
                       <FormLabel>Phone (Optional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="+1 234 567 890" {...field} />
+                        <Input placeholder="+1 234 567 890" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormDescription>
                         This number will be linked to WhatsApp.
@@ -380,6 +381,7 @@ export default function EditEngineerPage() {
                           placeholder="123 Main St, Anytown, USA"
                           className="resize-none"
                           {...field}
+                          value={field.value ?? ''}
                         />
                       </FormControl>
                       <FormMessage />
