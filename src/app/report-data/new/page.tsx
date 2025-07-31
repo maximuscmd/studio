@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -83,6 +82,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
 
@@ -738,10 +738,8 @@ export default function NewReportPage() {
     open: false,
     type: 'engineer',
   });
-  const [openPopovers, setOpenPopovers] = useState<{
-    client: boolean;
-    approval: { [key: number]: boolean };
-  }>({ client: false, approval: {} });
+  const [openClientDialog, setOpenClientDialog] = useState(false);
+  const [openApprovalPopovers, setOpenApprovalPopovers] = useState<Record<number, boolean>>({});
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [
     workDialogState,
@@ -923,49 +921,49 @@ export default function NewReportPage() {
                   <div className="space-y-4 rounded-md border p-4">
                     <h3 className="text-lg font-medium">Client</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
-                        control={form.control}
-                        name="clientName"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-col">
-                            <FormLabel>Company Name</FormLabel>
-                            <Popover open={openPopovers.client} onOpenChange={(isOpen) => setOpenPopovers((prev) => ({ ...prev, client: isOpen }))}>
-                              <PopoverTrigger asChild>
-                                <FormControl>
-                                  <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
-                                    {field.value || "Select a client"}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                  </Button>
-                                </FormControl>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                  <CommandInput placeholder="Search client..." />
-                                  <CommandList>
-                                    <CommandEmpty>No client found.</CommandEmpty>
-                                    <CommandGroup>
-                                      {clients.map((client) => (
-                                        <CommandItem
-                                          value={client.name}
-                                          key={client.id}
-                                          onSelect={() => {
-                                            form.setValue("clientName", client.name);
-                                            setOpenPopovers(p => ({...p, client: false}));
-                                          }}
-                                        >
-                                          <Check className={cn("mr-2 h-4 w-4", client.name === field.value ? "opacity-100" : "opacity-0")} />
-                                          {client.name}
-                                        </CommandItem>
-                                      ))}
-                                    </CommandGroup>
-                                  </CommandList>
-                                </Command>
-                              </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                       <FormField
+                          control={control}
+                          name="clientName"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                              <FormLabel>Company Name</FormLabel>
+                              <Dialog open={openClientDialog} onOpenChange={setOpenClientDialog}>
+                                <DialogTrigger asChild>
+                                  <FormControl>
+                                    <Button variant="outline" className={cn("w-full justify-start font-normal", !field.value && "text-muted-foreground")}>
+                                      {field.value || "Select a client"}
+                                    </Button>
+                                  </FormControl>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader><DialogTitle>Select Client</DialogTitle></DialogHeader>
+                                    <Command>
+                                        <CommandInput placeholder="Search client..." />
+                                        <CommandList>
+                                            <CommandEmpty>No client found.</CommandEmpty>
+                                            <CommandGroup>
+                                                {clients.map((client) => (
+                                                <CommandItem
+                                                    value={client.name}
+                                                    key={client.id}
+                                                    onSelect={() => {
+                                                        setValue("clientName", client.name);
+                                                        setOpenClientDialog(false);
+                                                    }}
+                                                >
+                                                    <Check className={cn("mr-2 h-4 w-4", client.name === field.value ? "opacity-100" : "opacity-0")}/>
+                                                    {client.name}
+                                                </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </DialogContent>
+                              </Dialog>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       <FormField
                         control={form.control}
                         name="date"
@@ -1232,14 +1230,11 @@ export default function NewReportPage() {
                                 <FormItem className="flex flex-col">
                                   <FormLabel>Contact Person Name</FormLabel>
                                   <Popover
-                                    open={openPopovers.approval[index]}
+                                    open={openApprovalPopovers[index]}
                                     onOpenChange={(isOpen) =>
-                                      setOpenPopovers((prev) => ({
+                                      setOpenApprovalPopovers((prev) => ({
                                         ...prev,
-                                        approval: {
-                                          ...prev.approval,
-                                          [index]: isOpen,
-                                        },
+                                        [index]: isOpen,
                                       }))
                                     }
                                   >
@@ -1284,12 +1279,9 @@ export default function NewReportPage() {
                                                     `approvals.${index}.position`,
                                                     contact.occupation || ''
                                                   );
-                                                  setOpenPopovers((prev) => ({
+                                                  setOpenApprovalPopovers((prev) => ({
                                                     ...prev,
-                                                    approval: {
-                                                      ...prev.approval,
-                                                      [index]: false,
-                                                    },
+                                                    [index]: false,
                                                   }));
                                                 }}
                                               >
